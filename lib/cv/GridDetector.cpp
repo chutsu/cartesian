@@ -8,6 +8,10 @@ void GridDetector::detect(const cv::Mat &image,
   // Asserts
   assert(image.channels() == 1);
 
+  // The new keypoints are the output, spread_keypoints() below would filter
+  // anything that is already in there
+  kps_new.clear();
+
   // Calculate number of grid cells and max corners per cell
   const int img_w = image.size().width;
   const int img_h = image.size().height;
@@ -17,7 +21,7 @@ void GridDetector::detect(const cv::Mat &image,
   const int max_per_cell = floor(max_keypoints / num_cells);
 
   // Create feature grid of previous keypoints
-  FeatureGrid grid{img_w, img_h};
+  FeatureGrid grid{img_w, img_h, grid_rows, grid_cols};
   for (const auto &kp : kps_prev) {
     const int pixel_x = kp.pt.x;
     const int pixel_y = kp.pt.y;
@@ -25,9 +29,15 @@ void GridDetector::detect(const cv::Mat &image,
   }
 
   // Detect corners in each grid cell
-  int cell_idx = 0;
-  for (int y = 0; y < img_h; y += dy) {
-    for (int x = 0; x < img_w; x += dx) {
+  for (int row = 0; row < grid_rows; row++) {
+    for (int col = 0; col < grid_cols; col++) {
+      const int x = col * dx;
+      const int y = row * dy;
+      const int cell_idx = row * grid_cols + col;
+      if (x >= img_w || y >= img_h) {
+        continue;
+      }
+
       // Make sure roi width and height are not out of bounds
       const int w = (x + dx > img_w) ? img_w - x : dx;
       const int h = (y + dy > img_h) ? img_h - y : dy;
@@ -82,11 +92,9 @@ void GridDetector::detect(const cv::Mat &image,
         kps_new.push_back(kp);
         grid.add(kp.pt.x, kp.pt.y);
       }
-
-      // Update cell_idx
-      cell_idx += 1;
     }
   }
+
   kps_new = spread_keypoints(image, kps_new, min_distance, kps_prev);
 }
 
@@ -96,7 +104,7 @@ cv::Mat GridDetector::debug(const cv::Mat &image,
   // Form feature grid
   const int img_w = image.size().width;
   const int img_h = image.size().height;
-  FeatureGrid grid{img_w, img_h};
+  FeatureGrid grid{img_w, img_h, grid_rows, grid_cols};
   for (const auto &kp : kps_prev) {
     const int pixel_x = kp.pt.x;
     const int pixel_y = kp.pt.y;
@@ -115,24 +123,24 @@ cv::Mat GridDetector::debug(const cv::Mat &image,
   cv::Mat viz;
   cv::cvtColor(image, viz, cv::COLOR_GRAY2RGB);
 
-  // Draw horizontal lines
-  for (int x = 0; x < img_w; x += dx) {
-    cv::line(viz, cv::Point2f(x, 0), cv::Point2f(x, img_w), red, 1, line);
+  // Draw vertical lines
+  for (int col = 0; col < grid_cols; col++) {
+    const int x = col * dx;
+    cv::line(viz, cv::Point2f(x, 0), cv::Point2f(x, img_h), red, 1, line);
   }
 
-  // Draw vertical lines
-  for (int y = 0; y < img_h; y += dy) {
+  // Draw horizontal lines
+  for (int row = 0; row < grid_rows; row++) {
+    const int y = row * dy;
     cv::line(viz, cv::Point2f(0, y), cv::Point2f(img_w, y), red, 1, line);
   }
 
   // Draw bin numbers
-  int cell_idx = 0;
-  for (int y = 0; y < img_h; y += dy) {
-    for (int x = 0; x < img_w; x += dx) {
-      auto text = std::to_string(grid.count(cell_idx));
-      auto origin = cv::Point2f{x + 10.0f, y + 20.0f};
+  for (int row = 0; row < grid_rows; row++) {
+    for (int col = 0; col < grid_cols; col++) {
+      const auto text = std::to_string(grid.count(row * grid_cols + col));
+      const auto origin = cv::Point2f{col * dx + 10.0f, row * dy + 20.0f};
       cv::putText(viz, text, origin, font, 0.5, red, 1, line);
-      cell_idx += 1;
     }
   }
 
