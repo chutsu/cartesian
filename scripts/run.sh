@@ -28,8 +28,8 @@ run_memcheck() {
 # CMD="./build/unittests --gtest_filter=CalibProblem.*"
 # CMD="./build/unittests --gtest_filter=CameraChain.*"
 # CMD="./build/unittests --gtest_filter=LissajousTrajectory.*"
-# CMD="./build/unittests --gtest_filter=Sfm.*"
-CMD="./build/unittests --gtest_filter=Sfm.euroc_vio"
+# CMD="./build/unittests --gtest_filter=Swf.*"
+CMD="./build/unittests --gtest_filter=Swf.euroc_vio"
 # // camera
 # CMD="./build/unittests --gtest_filter=BrownConrady4.*"
 # CMD="./build/unittests --gtest_filter=KannalaBrandt4.*"

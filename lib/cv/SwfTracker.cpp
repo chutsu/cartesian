@@ -1,9 +1,9 @@
-#include "SfmTracker.hpp"
+#include "SwfTracker.hpp"
 #include "Ransac.hpp"
 
 namespace cartesian {
 
-void SfmTracker::track_features(const timestamp_t ts,
+void SwfTracker::track_features(const timestamp_t ts,
                                 const cv::Mat &image,
                                 const CameraGeometry &camera_geom,
                                 const int max_features) {
@@ -20,7 +20,7 @@ void SfmTracker::track_features(const timestamp_t ts,
     std::vector<cv::KeyPoint> kps_new;
     detector.detect(image, kps_new, kps_prev);
     for (const auto &kp : kps_new) {
-      SfmTrack track;
+      FeatureTrack track;
       track.camera_id = camera_geom.camera_id;
       track.track_id = next_track_id++;
       track.keypoints[ts] = kp;
@@ -63,7 +63,7 @@ void SfmTracker::track_features(const timestamp_t ts,
     std::vector<uchar> keep(tracked.size(), 1);
     if (tracked.size() >= 8) {
       std::vector<uchar> ransac_inliers;
-      ransac(camera_geom, kps_i, kps_j, ransac_inliers);
+      Ransac::run(camera_geom, kps_i, kps_j, ransac_inliers);
       if (ransac_inliers.size() == keep.size()) {
         keep = ransac_inliers;
       }

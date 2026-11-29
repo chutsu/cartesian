@@ -106,9 +106,9 @@ add_library(
   lib/cv/FeatureGrid.cpp
   lib/cv/GridDetector.cpp
   lib/cv/Ransac.cpp
-  lib/cv/Sfm.cpp
-  lib/cv/SfmTrack.cpp
-  lib/cv/SfmTracker.cpp
+  lib/cv/Swf.cpp
+  lib/cv/FeatureTrack.cpp
+  lib/cv/SwfTracker.cpp
   # dataset
   lib/dataset/Euroc.cpp
   lib/dataset/Kitti.cpp
@@ -163,7 +163,7 @@ add_executable(unittests
   # cv
   tests/cv/TestFeatureGrid.cpp
   tests/cv/TestGridDetector.cpp
-  tests/cv/TestSfm.cpp
+  tests/cv/TestSwf.cpp
   # dataset
   tests/dataset/TestEuroc.cpp
   tests/dataset/TestKitti.cpp

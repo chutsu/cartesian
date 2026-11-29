@@ -27,7 +27,7 @@ packages, then build the dependencies from source, and build and test
 ``make debug`` and ``make relwithdeb`` builds, alternatively just type
 ``make help`` to bring up info on make targets.
 
-Some tests (``Sfm``, ``CalibInit`` and the ``CalibCameraImu`` ones with
+Some tests (``Swf``, ``CalibInit`` and the ``CalibCameraImu`` ones with
 ``euroc`` in the name) use the EuRoC ``imu_april`` sequence in
 ``/data/euroc/imu_april``, and the AprilGrid detections of it in
 ``mav0/target0``. Download the sequence and detect the targets with:

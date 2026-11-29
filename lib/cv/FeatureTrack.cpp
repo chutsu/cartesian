@@ -1,13 +1,13 @@
-#include "SfmTrack.hpp"
+#include "FeatureTrack.hpp"
 
 namespace cartesian {
 
-bool SfmTrack::triangulate(const CameraGeometry &camera_geom,
-                           const Mat4 &T_WC_first,
-                           const Mat4 &T_WC_last,
-                           const double min_parallax_deg,
-                           const double max_reproj_error,
-                           Vec3 &p_W) const {
+bool FeatureTrack::triangulate(const CameraGeometry &camera_geom,
+                               const Mat4 &T_WC_first,
+                               const Mat4 &T_WC_last,
+                               const double min_parallax_deg,
+                               const double max_reproj_error,
+                               Vec3 &p_W) const {
   // Use the first and last measurements, which have the largest baseline
   if (keypoints.size() < 2) {
     return false;

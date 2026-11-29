@@ -13,39 +13,24 @@
 #include "../imu/ImuGeometry.hpp"
 
 #include "camera/CameraGeometry.hpp"
-#include "SfmTrack.hpp"
-#include "SfmTracker.hpp"
+#include "FeatureTrack.hpp"
+#include "SwfTracker.hpp"
 
 namespace cartesian {
 
 /**
- * Visual-inertial structure from motion
+ * Visual-inertial structure from motion, poses are T_WS (imu frame)
  *
- * The body frame is the imu frame, the poses are T_WS. The camera extrinsic is
- * the pose of the camera in the imu frame T_SCi. The imu extrinsic is not used.
+ * Add imu measurements and camera frames in time order. Each frame is
+ * predicted with the preintegrated imu, its features are tracked and
+ * triangulated, and the state is optimized every few frames. The sensor is
+ * assumed to start at rest, at the origin.
  *
- * Imu measurements and camera frames are added in time order. A camera frame
- * is processed once imu data at or after its timestamp has been added, since
- * the imu measurements between two frames are preintegrated. The first pose
- * is the origin, and the sensor is assumed to start at rest: the attitude comes
- * from the gravity direction and the gyroscope bias from the mean gyroscope
- * measurement of the first samples. Every new pose
- * is predicted with the imu, features are tracked in the images and
- * triangulated once they have parallax. The predictions drift quickly, so
- * the poses, speeds, biases and points are optimized every few frames, with
- * the reprojection and imu errors, and the next pose is predicted from the
- * optimized state. `solve()` optimizes everything until convergence.
- *
- * With `window_size` set, only the most recent `window_size` frames are in the
- * problem, so the cost of the optimization stays bounded for long sequences.
- * A frame that leaves the window is removed from the problem with its factors,
- * and the points that no frame in the window sees anymore. Its estimate is
- * kept. With `marginalize` set, its state and its factors are marginalized into
- * a `MarginalError` prior on the next frame and on the points that the frames
- * in the window still see. Without `marginalize` the oldest frame in the window
- * is held fixed instead, as the anchor of the window.
+ * With `window_size` set, only the latest frames are optimized. The frame that
+ * leaves the window is marginalized into a prior (`marginalize`), or else the
+ * oldest frame in the window is held fixed.
  */
-struct Sfm {
+class Swf {
 private:
   /*****************************************************************************
    * PRIVATE MEMBERS
@@ -65,7 +50,7 @@ private:
   };
 
   std::deque<PendingFrame> pending_frames_;
-  std::map<int, SfmTracker> trackers_;
+  std::map<int, SwfTracker> trackers_;
   std::map<timestamp_t, std::vector<Factor>> factors_; // By the frame it is of
   std::map<size_t, int> point_refs_; // Number of factors of the points
   std::shared_ptr<MarginalError> prior_; // Marginalization of the old frames
@@ -92,10 +77,10 @@ private:
   void add_visual_factors(const int camera_id, const timestamp_t ts);
 
   /** Guess the point of a track, at `init_depth` along its first ray */
-  bool initial_guess(const SfmTrack &track, Vec3 &p_W) const;
+  bool initial_guess(const FeatureTrack &track, Vec3 &p_W) const;
 
   /** Add the reprojection factor of the track measurement at `ts` */
-  void add_reproj_factor(const SfmTrack &track, const timestamp_t ts);
+  void add_reproj_factor(const FeatureTrack &track, const timestamp_t ts);
 
   /*****************************************************************************
    * WINDOW METHODS
@@ -163,8 +148,8 @@ public:
    * SETUP METHODS
    ****************************************************************************/
 
-  Sfm();
-  ~Sfm() = default;
+  Swf();
+  ~Swf() = default;
 
   /** Add camera, `extrinsic` is the camera pose in the imu frame T_SCi */
   void add_camera(const int camera_id,

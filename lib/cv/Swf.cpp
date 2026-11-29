@@ -1,7 +1,7 @@
 #include <algorithm>
 #include <set>
 
-#include "Sfm.hpp"
+#include "Swf.hpp"
 #include "../imu/ImuPreintegrate.hpp"
 
 namespace cartesian {
@@ -10,7 +10,7 @@ namespace cartesian {
  * FRAME PROCESSING METHODS
  ******************************************************************************/
 
-void Sfm::process_frame(const PendingFrame &frame) {
+void Swf::process_frame(const PendingFrame &frame) {
   if (camera_geoms.count(frame.camera_id) == 0) {
     FATAL("Camera [%d] was not added!", frame.camera_id);
   }
@@ -40,7 +40,7 @@ void Sfm::process_frame(const PendingFrame &frame) {
   }
 }
 
-void Sfm::process_pending_frames() {
+void Swf::process_pending_frames() {
   // A frame can be processed once there is imu data at or after its timestamp
   while (pending_frames_.empty() == false) {
     if (imu_buffer.size() == 0) {
@@ -56,7 +56,7 @@ void Sfm::process_pending_frames() {
   }
 }
 
-bool Sfm::add_node(const timestamp_t ts) {
+bool Swf::add_node(const timestamp_t ts) {
   if (imu_geoms.empty()) {
     FATAL("Imu was not added!");
   }
@@ -136,9 +136,9 @@ bool Sfm::add_node(const timestamp_t ts) {
  * VISUAL FACTOR METHODS
  ******************************************************************************/
 
-void Sfm::add_visual_factors(const int camera_id, const timestamp_t ts) {
+void Swf::add_visual_factors(const int camera_id, const timestamp_t ts) {
   // Triangulate a track from the poses at its first and last measurements
-  auto triangulate = [&](const SfmTrack &track, Vec3 &p_W) {
+  auto triangulate = [&](const FeatureTrack &track, Vec3 &p_W) {
     const timestamp_t ts1 = track.keypoints.begin()->first;
     const timestamp_t ts2 = track.keypoints.rbegin()->first;
     if (ts1 == ts2 || poses.count(ts1) == 0 || poses.count(ts2) == 0) {
@@ -195,7 +195,7 @@ void Sfm::add_visual_factors(const int camera_id, const timestamp_t ts) {
   }
 }
 
-bool Sfm::initial_guess(const SfmTrack &track, Vec3 &p_W) const {
+bool Swf::initial_guess(const FeatureTrack &track, Vec3 &p_W) const {
   const timestamp_t ts1 = track.keypoints.begin()->first;
   if (poses.count(ts1) == 0) {
     return false;
@@ -208,7 +208,7 @@ bool Sfm::initial_guess(const SfmTrack &track, Vec3 &p_W) const {
   return true;
 }
 
-void Sfm::add_reproj_factor(const SfmTrack &track, const timestamp_t ts) {
+void Swf::add_reproj_factor(const FeatureTrack &track, const timestamp_t ts) {
   const auto &kp = track.keypoints.at(ts);
   auto resblock = ReprojError::create(camera_geoms.at(track.camera_id),
                                       poses.at(ts).data(),
@@ -226,11 +226,11 @@ void Sfm::add_reproj_factor(const SfmTrack &track, const timestamp_t ts) {
  * WINDOW METHODS
  ******************************************************************************/
 
-bool Sfm::in_window(const timestamp_t ts) const {
+bool Swf::in_window(const timestamp_t ts) const {
   return std::find(window.begin(), window.end(), ts) != window.end();
 }
 
-void Sfm::slide_window() {
+void Swf::slide_window() {
   const timestamp_t ts = window.front();
   window.pop_front();
 
@@ -304,7 +304,7 @@ void Sfm::slide_window() {
  * OPTIMIZATION METHODS
  ******************************************************************************/
 
-void Sfm::set_constant_params() {
+void Swf::set_constant_params() {
   for (auto &[camera_id, camera] : camera_geoms) {
     if (estimate_camera == false) {
       problem->SetParameterBlockConstant(camera->intrinsic.data());
@@ -316,7 +316,7 @@ void Sfm::set_constant_params() {
   }
 }
 
-bool Sfm::optimize(const int max_iters, const bool verbose) {
+bool Swf::optimize(const int max_iters, const bool verbose) {
   if (timestamps.empty()) {
     return false;
   }
@@ -355,7 +355,7 @@ bool Sfm::optimize(const int max_iters, const bool verbose) {
  * SETUP METHODS
  ******************************************************************************/
 
-Sfm::Sfm() {
+Swf::Swf() {
   // Setup solver
   prob_options.manifold_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   prob_options.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
@@ -365,7 +365,7 @@ Sfm::Sfm() {
   loss = std::make_unique<ceres::HuberLoss>(2.0);
 }
 
-void Sfm::add_camera(const int camera_id,
+void Swf::add_camera(const int camera_id,
                      const std::string &camera_model,
                      const Vec2i &resolution,
                      const VecX &intrinsic,
@@ -390,7 +390,7 @@ void Sfm::add_camera(const int camera_id,
   }
 }
 
-void Sfm::add_imu(const int imu_id,
+void Swf::add_imu(const int imu_id,
                   const ImuParams &imu_params,
                   const Vec7 &extrinsic) {
   // Add imu geometry
@@ -406,19 +406,19 @@ void Sfm::add_imu(const int imu_id,
  * DATA METHODS
  ******************************************************************************/
 
-void Sfm::add_point(const Vec3 &point) {
+void Swf::add_point(const Vec3 &point) {
   const size_t point_id = points.size();
   points[point_id] = point;
   problem->AddParameterBlock(points.at(point_id).data(), 3);
 }
 
-void Sfm::add_pose(const timestamp_t ts, const Mat4 &pose) {
+void Swf::add_pose(const timestamp_t ts, const Mat4 &pose) {
   poses[ts] = tf_vec(pose);
   problem->AddParameterBlock(poses.at(ts).data(), 7);
   problem->SetManifold(poses.at(ts).data(), &pose_plus);
 }
 
-void Sfm::add_speed_and_biases(const timestamp_t ts,
+void Swf::add_speed_and_biases(const timestamp_t ts,
                                const Vec3 &v_WS,
                                const Vec3 &bias_acc,
                                const Vec3 &bias_gyr) {
@@ -428,21 +428,21 @@ void Sfm::add_speed_and_biases(const timestamp_t ts,
   problem->AddParameterBlock(speed_biases.at(ts).data(), 9);
 }
 
-void Sfm::add_camera_frame(const timestamp_t ts,
+void Swf::add_camera_frame(const timestamp_t ts,
                            const int camera_id,
                            const cv::Mat &image) {
   pending_frames_.push_back({ts, camera_id, image.clone()});
   process_pending_frames();
 }
 
-void Sfm::add_imu_measurement(const timestamp_t ts,
+void Swf::add_imu_measurement(const timestamp_t ts,
                               const Vec3 &imu_acc,
                               const Vec3 &imu_gyr) {
   imu_buffer.add(ts, imu_acc, imu_gyr);
   process_pending_frames();
 }
 
-Mat4 Sfm::get_camera_pose(const timestamp_t ts, const int camera_id) const {
+Mat4 Swf::get_camera_pose(const timestamp_t ts, const int camera_id) const {
   const Mat4 T_WS = tf(poses.at(ts));
   const Mat4 T_SCi = tf(camera_geoms.at(camera_id)->extrinsic);
   return T_WS * T_SCi;
@@ -452,6 +452,6 @@ Mat4 Sfm::get_camera_pose(const timestamp_t ts, const int camera_id) const {
  * OPTIMIZATION METHODS
  ******************************************************************************/
 
-bool Sfm::solve(const bool verbose) { return optimize(50, verbose); }
+bool Swf::solve(const bool verbose) { return optimize(50, verbose); }
 
 } // namespace cartesian

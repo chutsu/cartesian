@@ -6,11 +6,12 @@
 namespace cartesian {
 
 /** A feature tracked through the frames of one camera */
-struct SfmTrack {
-  int camera_id = 0;
-  size_t track_id = 0;
+struct FeatureTrack {
+  int camera_id = -1;   // Camera that tracks the feature
+  size_t track_id = -1; // Id of the track, unique within its camera
+  int point_id = -1;    // Id of the point, -1 if the track has none
+
   std::map<timestamp_t, cv::KeyPoint> keypoints; // Measurements (ts -> pixel)
-  int point_id = -1;         // Id of the point, -1 if the track has none
   bool triangulated = false; // Point was triangulated, not just initialized
 
   /**
@@ -18,6 +19,8 @@ struct SfmTrack {
    * camera poses T_WC at their times. Fails if there is not enough parallax
    * (`min_parallax_deg`), the point is behind a camera, or it reprojects more
    * than `max_reproj_error` [px] from the measurements.
+   *
+   * @return true with the point in the world frame in `p_W`, else false
    */
   bool triangulate(const CameraGeometry &camera_geom,
                    const Mat4 &T_WC_first,

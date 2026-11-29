@@ -2,13 +2,13 @@
 
 namespace cartesian {
 
-void ransac(const CameraGeometry &cam0_geom,
-            const CameraGeometry &cam1_geom,
-            const std::vector<cv::KeyPoint> &kps0,
-            const std::vector<cv::KeyPoint> &kps1,
-            std::vector<uchar> &inliers,
-            const double reproj_threshold,
-            const double confidence) {
+void Ransac::run(const CameraGeometry &cam0_geom,
+                 const CameraGeometry &cam1_geom,
+                 const std::vector<cv::KeyPoint> &kps0,
+                 const std::vector<cv::KeyPoint> &kps1,
+                 std::vector<uchar> &inliers,
+                 const double reproj_threshold,
+                 const double confidence) {
   assert(kps0.size() > 0 && kps1.size() > 0);
   assert(kps0.size() == kps1.size());
 
@@ -35,13 +35,13 @@ void ransac(const CameraGeometry &cam0_geom,
                          inliers);
 }
 
-void ransac(const CameraGeometry &cam_geom,
-            const std::vector<cv::KeyPoint> &kps0,
-            const std::vector<cv::KeyPoint> &kps1,
-            std::vector<uchar> &inliers,
-            const double reproj_threshold,
-            const double confidence) {
-  ransac(cam_geom, cam_geom, kps0, kps1, inliers, reproj_threshold, confidence);
+void Ransac::run(const CameraGeometry &cam_geom,
+                 const std::vector<cv::KeyPoint> &kps0,
+                 const std::vector<cv::KeyPoint> &kps1,
+                 std::vector<uchar> &inliers,
+                 const double reproj_threshold,
+                 const double confidence) {
+  run(cam_geom, cam_geom, kps0, kps1, inliers, reproj_threshold, confidence);
 }
 
 } // namespace cartesian

@@ -3,16 +3,16 @@
 #include <set>
 
 #include "GridDetector.hpp"
-#include "SfmTrack.hpp"
+#include "FeatureTrack.hpp"
 
 namespace cartesian {
 
 /** Feature tracker of one camera */
-struct SfmTracker {
+struct SwfTracker {
   GridDetector detector;
   cv::Mat image_km1;
-  std::map<size_t, SfmTrack> tracks;
-  std::set<size_t> tracking; // Ids of the tracks that are being tracked
+  std::map<size_t, FeatureTrack> tracks;
+  std::set<size_t> tracking;
   size_t next_track_id = 0;
 
   /**
