@@ -717,6 +717,9 @@ static void test_euroc_vio(const std::string &default_sequence,
   // their sensor files. The calibration sequences, e.g. imu_april, do not and
   // use the ones of the EuRoC camera, they have the AprilGrid for ground truth
   const fs::path root = kEurocData / sequence / "mav0";
+  if (fs::exists(root) == false) {
+    GTEST_SKIP() << "No EuRoC " << sequence << " in " << kEurocData;
+  }
   const fs::path gt_dir = root / "state_groundtruth_estimate0";
   const bool has_state_gt = fs::exists(gt_dir / "data.csv");
 
@@ -900,8 +903,12 @@ static void test_euroc_vio(const std::string &default_sequence,
   }
 }
 
+// Without a window the problem has all the frames, and the camera sees the
+// AprilGrid in most of them, so the reduced system of the poses is dense and
+// its cost grows with the cube of the number of frames. The sliding window
+// test runs the whole sequence
 TEST(Swf, euroc_vio) {
-  test_euroc_vio("imu_april", 1300, 0, 0.05);
+  test_euroc_vio("imu_april", 200, 0, 0.05);
 }
 
 TEST(Swf, euroc_vio_sliding_window) {
