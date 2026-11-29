@@ -11,7 +11,7 @@ namespace cartesian {
  * The idea is to take all the feature positions and put them into grid cells
  * across the full image space. This is so that one could keep track of how
  * many feautures are being tracked in each individual grid cell and act
- * accordingly.
+ * accordingly. The cells are numbered row by row, for a 3 x 4 grid:
  *
  * o-----> x
  * | ---------------------
@@ -21,13 +21,15 @@ namespace cartesian {
  *   ---------------------
  *   |  8 |  9 | 10 | 11 |
  *   ---------------------
- *   | 12 | 13 | 14 | 15 |
- *   ---------------------
  *
- *   grid_x = ceil((max(1, pixel_x) / img_w) * grid_cols) - 1.0
- *   grid_y = ceil((max(1, pixel_y) / img_h) * grid_rows) - 1.0
- *   cell_id = int(grid_x + (grid_y * grid_cols))
+ *   cell_w = ceil(img_w / grid_cols)
+ *   cell_h = ceil(img_h / grid_rows)
+ *   grid_x = clamp(pixel_x / cell_w, 0, grid_cols - 1)
+ *   grid_y = clamp(pixel_y / cell_h, 0, grid_rows - 1)
+ *   cell_idx = grid_x + (grid_y * grid_cols)
  *
+ * The cells are the same as the ones GridDetector detects in, a keypoint
+ * outside of the image counts in the nearest cell.
  */
 struct FeatureGrid {
   int image_width;
@@ -43,11 +45,11 @@ struct FeatureGrid {
               const int grid_cols = 4);
   virtual ~FeatureGrid() = default;
 
-  /** Add keypoint */
+  /** Add keypoint, it counts in the nearest cell if it is outside the image */
   void add(const int pixel_x, const int pixel_y);
 
-  /** Return cell index based on point `pt` */
-  int cellIndex(const int pixel_x, const int pixel_y) const;
+  /** Return the index of the cell that the pixel is in */
+  int cell_index(const int pixel_x, const int pixel_y) const;
 
   /** Return cell count */
   int count(const int cell_idx) const;

@@ -8,7 +8,7 @@
 namespace cartesian {
 
 /** Feature tracker of one camera */
-struct SwfTracker {
+struct FeatureTracker {
   GridDetector detector;
   cv::Mat image_km1;
   std::map<size_t, FeatureTrack> tracks;

@@ -86,4 +86,5 @@ struct Feature {
 //
 //   return true;
 // }
+
 } // namespace cartesian

@@ -2,11 +2,29 @@
 
 namespace cartesian {
 
+cv::Ptr<cv::Feature2D> GridDetector::gftt(const double quality_level,
+                                          const double min_distance,
+                                          const int block_size,
+                                          const bool use_harris,
+                                          const double k) {
+  const int max_features = 1000;
+  return cv::GFTTDetector::create(max_features,
+                                  quality_level,
+                                  min_distance,
+                                  block_size,
+                                  use_harris,
+                                  k);
+}
+
+GridDetector::GridDetector(cv::Ptr<cv::Feature2D> detector)
+    : detector{detector} {}
+
 void GridDetector::detect(const cv::Mat &image,
                           std::vector<cv::KeyPoint> &kps_new,
                           const std::vector<cv::KeyPoint> &kps_prev) {
   // Asserts
   assert(image.channels() == 1);
+  assert(!detector.empty());
 
   // The new keypoints are the output, spread_keypoints() below would filter
   // anything that is already in there
@@ -28,7 +46,8 @@ void GridDetector::detect(const cv::Mat &image,
     grid.add(pixel_x, pixel_y);
   }
 
-  // Detect corners in each grid cell
+  // Detect keypoints in each grid cell. The detector only sees the cell, a
+  // mask would make it process the whole image for every cell
   for (int row = 0; row < grid_rows; row++) {
     for (int col = 0; col < grid_cols; col++) {
       const int x = col * dx;
@@ -38,63 +57,35 @@ void GridDetector::detect(const cv::Mat &image,
         continue;
       }
 
-      // Make sure roi width and height are not out of bounds
-      const int w = (x + dx > img_w) ? img_w - x : dx;
-      const int h = (y + dy > img_h) ? img_h - y : dy;
-
-      // Offset keypoints
+      // How many more keypoints fit in the cell
       const int vacancy = max_per_cell - grid.count(cell_idx);
       if (vacancy <= 0) {
         continue;
       }
 
-      // Detect corners in grid cell
-      cv::Rect roi(x, y, w, h);
-      std::vector<cv::KeyPoint> kps_roi;
+      // Detect keypoints in the cell
+      const int w = std::min(dx, img_w - x);
+      const int h = std::min(dy, img_h - y);
+      const cv::Rect roi(x, y, w, h);
+      std::vector<cv::KeyPoint> kps_cell;
+      detector->detect(image(roi), kps_cell);
 
-      detector->setMaxFeatures(vacancy);
-      detector->setQualityLevel(quality_level);
-      detector->setMinDistance(min_distance);
-      detector->setBlockSize(block_size);
-      detector->setHarrisDetector(use_harris);
-      detector->setK(k);
-      detector->detect(image(roi), kps_roi);
-
-      std::vector<cv::Point2f> corners;
-      for (const auto kp : kps_roi) {
-        corners.emplace_back(kp.pt.x, kp.pt.y);
-      }
-
-      // cv::Size win_size{5, 5};
-      // cv::Size mask{-1, -1};
-      // cv::TermCriteria criteria{cv::TermCriteria::EPS + cv::TermCriteria::COUNT,
-      //                           40,
-      //                           0.001};
-      // cv::cornerSubPix(image(roi), corners, win_size, mask, criteria);
-
-      for (size_t i = 0; i < corners.size(); i++) {
-        const auto &corner = corners[i];
-        kps_roi[i].pt.x = corner.x;
-        kps_roi[i].pt.y = corner.y;
-      }
-      sort_keypoints(kps_roi);
-
-      for (int i = 0; i < std::min((int) kps_roi.size(), vacancy); i++) {
-        cv::KeyPoint kp = kps_roi[i];
+      // Keep the best ones, by response. Detectors that return the keypoints
+      // ordered, without a response, keep their order
+      std::stable_sort(kps_cell.begin(),
+                       kps_cell.end(),
+                       [](const cv::KeyPoint &a, const cv::KeyPoint &b) {
+                         return a.response > b.response;
+                       });
+      for (int i = 0; i < std::min((int) kps_cell.size(), vacancy); i++) {
+        auto kp = kps_cell[i];
         kp.pt.x += x;
         kp.pt.y += y;
-
-        kp.pt.x = (kp.pt.x > 0) ? kp.pt.x : 0;
-        kp.pt.x = (kp.pt.x < image.cols) ? kp.pt.x : image.cols - 1;
-        kp.pt.y = (kp.pt.y > 0) ? kp.pt.y : 0;
-        kp.pt.y = (kp.pt.y < image.rows) ? kp.pt.y : image.rows - 1;
-
         kps_new.push_back(kp);
         grid.add(kp.pt.x, kp.pt.y);
       }
     }
   }
-
   kps_new = spread_keypoints(image, kps_new, min_distance, kps_prev);
 }
 
