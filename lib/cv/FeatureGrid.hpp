@@ -24,12 +24,13 @@ namespace cartesian {
  *
  *   cell_w = ceil(img_w / grid_cols)
  *   cell_h = ceil(img_h / grid_rows)
- *   grid_x = clamp(pixel_x / cell_w, 0, grid_cols - 1)
- *   grid_y = clamp(pixel_y / cell_h, 0, grid_rows - 1)
+ *   grid_x = clamp(floor(pixel_x / cell_w), 0, grid_cols - 1)
+ *   grid_y = clamp(floor(pixel_y / cell_h), 0, grid_rows - 1)
  *   cell_idx = grid_x + (grid_y * grid_cols)
  *
- * The cells are the same as the ones GridDetector detects in, a keypoint
- * outside of the image counts in the nearest cell.
+ * The pixel coordinates are subpixel, like cv::KeyPoint. The cells are the
+ * same as the ones GridDetector detects in, [k * cell_w, (k + 1) * cell_w), a
+ * keypoint outside of the image counts in the nearest cell.
  */
 struct FeatureGrid {
   int image_width;
@@ -37,7 +38,7 @@ struct FeatureGrid {
   int grid_rows;
   int grid_cols;
   std::vector<int> cells;
-  std::vector<std::pair<int, int>> keypoints;
+  std::vector<std::pair<float, float>> keypoints;
 
   FeatureGrid(const int image_width,
               const int image_height,
@@ -46,10 +47,10 @@ struct FeatureGrid {
   virtual ~FeatureGrid() = default;
 
   /** Add keypoint, it counts in the nearest cell if it is outside the image */
-  void add(const int pixel_x, const int pixel_y);
+  void add(const float pixel_x, const float pixel_y);
 
   /** Return the index of the cell that the pixel is in */
-  int cell_index(const int pixel_x, const int pixel_y) const;
+  int cell_index(const float pixel_x, const float pixel_y) const;
 
   /** Return cell count */
   int count(const int cell_idx) const;

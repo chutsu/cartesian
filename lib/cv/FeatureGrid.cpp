@@ -17,16 +17,20 @@ FeatureGrid::FeatureGrid(const int image_width,
   assert(grid_rows > 0 && grid_cols > 0);
 }
 
-void FeatureGrid::add(const int pixel_x, const int pixel_y) {
+void FeatureGrid::add(const float pixel_x, const float pixel_y) {
   cells[cell_index(pixel_x, pixel_y)] += 1;
   keypoints.emplace_back(pixel_x, pixel_y);
 }
 
-int FeatureGrid::cell_index(const int pixel_x, const int pixel_y) const {
+int FeatureGrid::cell_index(const float pixel_x, const float pixel_y) const {
+  // Clamp before converting to int, a pixel far outside of the image would
+  // overflow it
   const int cell_w = (image_width + grid_cols - 1) / grid_cols;
   const int cell_h = (image_height + grid_rows - 1) / grid_rows;
-  const int grid_x = std::clamp(pixel_x / cell_w, 0, grid_cols - 1);
-  const int grid_y = std::clamp(pixel_y / cell_h, 0, grid_rows - 1);
+  const float x = std::floor(pixel_x / cell_w);
+  const float y = std::floor(pixel_y / cell_h);
+  const int grid_x = std::clamp(x, 0.0f, float(grid_cols - 1));
+  const int grid_y = std::clamp(y, 0.0f, float(grid_rows - 1));
   return grid_x + (grid_y * grid_cols);
 }
 
@@ -41,7 +45,7 @@ void FeatureGrid::debug(const bool imshow) const {
   cv::Mat viz = cv::Mat::zeros(h, w, CV_8UC1);
 
   for (const auto &[x, y]: keypoints) {
-    const cv::Point p(x, y);
+    const cv::Point2f p(x, y);
     const int radius = 2;
     const cv::Scalar color{255, 255, 255};
     cv::circle(viz, p, radius, color, -1);

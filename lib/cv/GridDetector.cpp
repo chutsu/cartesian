@@ -41,9 +41,7 @@ void GridDetector::detect(const cv::Mat &image,
   // Create feature grid of previous keypoints
   FeatureGrid grid{img_w, img_h, grid_rows, grid_cols};
   for (const auto &kp : kps_prev) {
-    const int pixel_x = kp.pt.x;
-    const int pixel_y = kp.pt.y;
-    grid.add(pixel_x, pixel_y);
+    grid.add(kp.pt.x, kp.pt.y);
   }
 
   // Detect keypoints in each grid cell. The detector only sees the cell, a
@@ -97,9 +95,7 @@ cv::Mat GridDetector::debug(const cv::Mat &image,
   const int img_h = image.size().height;
   FeatureGrid grid{img_w, img_h, grid_rows, grid_cols};
   for (const auto &kp : kps_prev) {
-    const int pixel_x = kp.pt.x;
-    const int pixel_y = kp.pt.y;
-    grid.add(pixel_x, pixel_y);
+    grid.add(kp.pt.x, kp.pt.y);
   }
 
   // Visualization properties

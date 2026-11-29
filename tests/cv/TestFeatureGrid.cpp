@@ -16,8 +16,8 @@ TEST(FeatureGrid, test) {
   const float dy = (static_cast<double>(image_height) / grid_rows);
   for (int i = 0; i < grid_rows; i++) {
     for (int j = 0; j < grid_cols; j++) {
-      const int pixel_x = dx * j + dx / 2;
-      const int pixel_y = dy * i + dy / 2;
+      const float pixel_x = dx * j + dx / 2;
+      const float pixel_y = dy * i + dy / 2;
       grid.add(pixel_x, pixel_y);
     }
   }
@@ -53,6 +53,12 @@ TEST(FeatureGrid, cell_borders) {
   ASSERT_EQ(grid.cell_index(188, 0), 1);
   ASSERT_EQ(grid.cell_index(0, 159), 0);
   ASSERT_EQ(grid.cell_index(0, 160), 4);
+
+  // Subpixel, the border is at 188 and 160
+  ASSERT_EQ(grid.cell_index(187.99f, 0.0f), 0);
+  ASSERT_EQ(grid.cell_index(188.0f, 0.0f), 1);
+  ASSERT_EQ(grid.cell_index(0.0f, 159.5f), 0);
+  ASSERT_EQ(grid.cell_index(0.0f, 160.0f), 4);
 }
 
 TEST(FeatureGrid, outside_the_image) {
@@ -63,9 +69,10 @@ TEST(FeatureGrid, outside_the_image) {
   grid.add(10, 485);  // Below the bottom left
   grid.add(752, 480); // Bottom right corner
   grid.add(900, 900); // Far from the bottom right
+  grid.add(-0.5f, 1e30f); // Bottom left, does not overflow
   ASSERT_EQ(grid.count(0), 1);
   ASSERT_EQ(grid.count(3), 1);
-  ASSERT_EQ(grid.count(8), 1);
+  ASSERT_EQ(grid.count(8), 2);
   ASSERT_EQ(grid.count(11), 2);
 }
 
