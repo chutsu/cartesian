@@ -9,6 +9,10 @@
 
 namespace cartesian {
 
+// Forward declaration
+class MarginalError;
+using MarginalErrorPtr = std::shared_ptr<MarginalError>;
+
 /**
  * Marginalization prior
  *
