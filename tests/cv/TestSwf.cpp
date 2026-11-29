@@ -2,6 +2,7 @@
 #include <cstdlib>
 
 #include "core/Logger.hpp"
+#include "dataset/Euroc.hpp"
 #include "cv/Swf.hpp"
 #include "imu/ImuPreintegrate.hpp"
 #include "core/SO3.hpp"
@@ -463,151 +464,274 @@ TEST(Swf, add_sensors_and_data) {
 
 using Positions = std::map<timestamp_t, Vec3>;
 using Poses = std::map<timestamp_t, Mat4>;
-static const std::string kEurocRoot = "/data/euroc/imu_april/mav0";
+static const fs::path kEurocData = "/data/euroc";
 
-/** Rigid transform that aligns the estimated positions to the ground truth */
-static Mat4 align_trajectory(const Positions &est, const Positions &gnd) {
-  std::vector<Vec3> p_est;
-  std::vector<Vec3> p_gnd;
-  for (const auto &[ts, p] : est) {
-    if (gnd.count(ts)) {
-      p_est.push_back(p);
-      p_gnd.push_back(gnd.at(ts));
+/**
+ * Remove the points that are far from the others, the points that are further
+ * from the median of the points than `k` times the median distance (MAD)
+ */
+static std::vector<Vec3> reject_far_points(const std::vector<Vec3> &points,
+                                           const double k = 5.0) {
+  if (points.size() < 3) {
+    return points;
+  }
+
+  // Median of the points
+  std::vector<double> x, y, z;
+  for (const auto &p : points) {
+    x.push_back(p.x());
+    y.push_back(p.y());
+    z.push_back(p.z());
+  }
+  const Vec3 center{median(x), median(y), median(z)};
+
+  // Median distance to the median
+  std::vector<double> dists;
+  for (const auto &p : points) {
+    dists.push_back((p - center).norm());
+  }
+  const double limit = k * median(dists);
+
+  std::vector<Vec3> kept;
+  for (size_t i = 0; i < points.size(); i++) {
+    if (dists[i] <= limit) {
+      kept.push_back(points[i]);
     }
   }
-
-  Eigen::Matrix<double, 3, Eigen::Dynamic> src(3, p_est.size());
-  Eigen::Matrix<double, 3, Eigen::Dynamic> dst(3, p_est.size());
-  for (size_t i = 0; i < p_est.size(); i++) {
-    src.col(i) = p_est[i];
-    dst.col(i) = p_gnd[i];
-  }
-  return Eigen::umeyama(src, dst, false); // No scale, it is metric
-}
-
-/** Position error [m] of the camera trajectory after a rigid alignment */
-static double trajectory_rmse(const Positions &est, const Positions &gnd) {
-  const Mat4 T = align_trajectory(est, gnd);
-
-  double sse = 0.0;
-  int n = 0;
-  for (const auto &[ts, p_est] : est) {
-    if (gnd.count(ts) == 0) {
-      continue;
-    }
-    const Vec3 p = T.block<3, 3>(0, 0) * p_est + T.block<3, 1>(0, 3);
-    sse += (p - gnd.at(ts)).squaredNorm();
-    n++;
-  }
-  return std::sqrt(sse / n);
+  return kept;
 }
 
 /**
- * Visualize the result in rerun, in the frame of the calibration target:
- * the target, the estimated and ground truth camera trajectories and poses, the
- * points, the images and the position error. The estimate is aligned to the
- * ground truth the same way as for the error.
+ * Visualize the Swf in rerun while it runs. Call `update()` after every frame,
+ * it logs the frames that were processed since the last call: the camera pose
+ * and image, the ground truth pose, the position error and the points that are
+ * in the window. The estimate is aligned to the ground truth with the poses so
+ * far, so the alignment settles as the camera moves. `finish()` logs the final
+ * trajectory and map.
  */
-static void visualize_swf(const Swf &swf, const Poses &T_gnd) {
-  const Vec3i red{255, 0, 0};
-  const Vec3i green{0, 255, 0};
-  const Vec3i gray{150, 150, 150};
-  const int camera_id = 0;
-  Logger log{"swf_euroc_vio", "euroc imu_april"};
-
-  // Align the estimate to the ground truth
-  Positions p_est;
-  Positions p_gnd;
-  for (const auto ts : swf.timestamps) {
-    p_est[ts] = tf_trans(swf.get_camera_pose(ts, camera_id));
-    if (T_gnd.count(ts)) {
-      p_gnd[ts] = tf_trans(T_gnd.at(ts));
+class SwfViz {
+public:
+  SwfViz(const std::string &name,
+         const Swf &swf,
+         const Poses &T_gnd,
+         const std::map<timestamp_t, fs::path> &image_paths,
+         const bool show_target)
+      : log_{"swf_euroc_vio", name}, swf_{swf}, T_gnd_{T_gnd},
+        image_paths_{image_paths} {
+    log_.init_series_line("/error/position", red_, 1.0f);
+    if (show_target) {
+      log_.log_target("/target", setup_target_config(), eye(4));
     }
   }
-  const Mat4 T = align_trajectory(p_est, p_gnd);
 
-  // Calibration target
-  log.log_target("/target", setup_target_config(), eye(4));
-
-  // Trajectories
-  Poses T_est;
-  for (const auto ts : swf.timestamps) {
-    T_est[ts] = T * swf.get_camera_pose(ts, camera_id);
-  }
-  log.log_trajectory("/est/trajectory", T_est, red);
-  log.log_trajectory("/gt/trajectory", T_gnd, green);
-
-  // Points
-  std::vector<Vec3> points;
-  for (const auto &[point_id, p_W] : swf.points) {
-    points.push_back(T.block<3, 3>(0, 0) * p_W + T.block<3, 1>(0, 3));
-  }
-  const std::vector<Vec3i> colors(points.size(), gray);
-  const std::vector<double> radii(points.size(), 0.004);
-  log.log_points("/map/points", points, colors, radii);
-
-  // Images, poses and the position error, over time
-  log.init_series_line("/error/position", red, 1.0f);
-  for (const auto ts : swf.timestamps) {
-    log.log_pose("/est/camera", ts, T_est.at(ts), 0.05);
-
-    const std::string name = std::to_string(ts) + ".png";
-    const fs::path image_path = kEurocRoot + "/cam0/data/" + name;
-    log.log_image("/cam0/image", ts, cv::imread(image_path));
-
-    if (T_gnd.count(ts) == 0) {
-      continue;
+  /** Log the frames that were processed since the last call */
+  void update() {
+    const auto &timestamps = swf_.timestamps;
+    if (timestamps.size() == num_logged_) {
+      return;
     }
-    log.log_pose("/gt/camera", ts, T_gnd.at(ts), 0.05);
-    const Vec3 p = tf_trans(T_est.at(ts));
-    const double error = (p - p_gnd.at(ts)).norm();
-    log.log_scalar("/error/position", ts, error);
+
+    // Align, every few frames after the first poses
+    const bool first = (num_logged_ == 0);
+    if (first || (timestamps.size() - last_aligned_) >= align_every_) {
+      align();
+    }
+
+    // Log the new frames
+    for (; num_logged_ < timestamps.size(); num_logged_++) {
+      log_frame(timestamps[num_logged_]);
+    }
+
+    // Log the points in the window, and the trajectories every few frames
+    const timestamp_t ts = timestamps.back();
+    log_window_points(ts);
+    if (num_logged_ - last_trajectory_ >= trajectory_every_) {
+      log_trajectories();
+      last_trajectory_ = num_logged_;
+    }
   }
+
+  /** Log the final trajectory and the map of all the points */
+  void finish() {
+    update();
+    align();
+    log_trajectories();
+
+    std::vector<Vec3> all_points;
+    for (const auto &[point_id, p_W] : swf_.points) {
+      all_points.push_back(transform(p_W));
+    }
+    const auto points = reject_far_points(all_points);
+    printf("points shown: %zu of %zu\n", points.size(), all_points.size());
+    const std::vector<Vec3i> colors(points.size(), gray_);
+    const std::vector<double> radii(points.size(), 0.004);
+    log_.log_points("/map/points", points, colors, radii);
+  }
+
+private:
+  const Vec3i red_{255, 0, 0};
+  const Vec3i green_{0, 255, 0};
+  const Vec3i gray_{150, 150, 150};
+  const int camera_id_ = 0;
+  const size_t min_poses_ = 30;      // Poses needed to align all of them
+  const size_t align_every_ = 5;     // Frames between alignments
+  const size_t trajectory_every_ = 10; // Frames between trajectory logs
+
+  Logger log_;
+  const Swf &swf_;
+  const Poses &T_gnd_;
+  const std::map<timestamp_t, fs::path> &image_paths_;
+  size_t num_logged_ = 0;
+  size_t last_aligned_ = 0;
+  size_t last_trajectory_ = 0;
+  Mat4 T_align_ = eye(4); // Estimate to ground truth
+
+  Vec3 transform(const Vec3 &p) const {
+    return T_align_.block<3, 3>(0, 0) * p + T_align_.block<3, 1>(0, 3);
+  }
+
+  /** Align the estimate to the ground truth */
+  void align() {
+    last_aligned_ = swf_.timestamps.size();
+
+    Positions p_est;
+    Positions p_gnd;
+    for (const auto ts : swf_.timestamps) {
+      if (T_gnd_.count(ts)) {
+        p_est[ts] = tf_trans(swf_.get_camera_pose(ts, camera_id_));
+        p_gnd[ts] = tf_trans(T_gnd_.at(ts));
+      }
+    }
+    if (p_est.empty()) {
+      return;
+    }
+
+    // Few poses do not tell the rotation, use the first pose until there are
+    // enough of them
+    if (p_est.size() >= min_poses_) {
+      T_align_ = align_trajectory(p_est, p_gnd);
+    } else {
+      const auto ts = p_est.begin()->first;
+      T_align_ = T_gnd_.at(ts) * swf_.get_camera_pose(ts, camera_id_).inverse();
+    }
+  }
+
+  /** Log the camera, image and error of the frame at `ts` */
+  void log_frame(const timestamp_t ts) {
+    const Mat4 T_est = T_align_ * swf_.get_camera_pose(ts, camera_id_);
+    log_.log_pose("/est/camera", ts, T_est, 0.05);
+
+    const auto image_path = image_paths_.find(ts);
+    if (image_path != image_paths_.end()) {
+      log_.log_image("/cam0/image", ts, cv::imread(image_path->second));
+    }
+
+    if (T_gnd_.count(ts)) {
+      log_.log_pose("/gt/camera", ts, T_gnd_.at(ts), 0.05);
+      const double error = (tf_trans(T_est) - tf_trans(T_gnd_.at(ts))).norm();
+      log_.log_scalar("/error/position", ts, error);
+    }
+  }
+
+  /** Log the points that the frames in the window see */
+  void log_window_points(const timestamp_t ts) {
+    std::vector<Vec3> points;
+    for (const auto point_id : swf_.active_point_ids()) {
+      points.push_back(transform(swf_.points.at(point_id)));
+    }
+    points = reject_far_points(points);
+    const std::vector<Vec3i> colors(points.size(), gray_);
+    const std::vector<double> radii(points.size(), 0.004);
+    log_.log_points("/map/window_points", ts, points, colors, radii);
+  }
+
+  /** Log the estimated and ground truth trajectories so far */
+  void log_trajectories() {
+    Poses T_est;
+    for (const auto ts : swf_.timestamps) {
+      T_est[ts] = T_align_ * swf_.get_camera_pose(ts, camera_id_);
+    }
+    log_.log_trajectory("/est/trajectory", T_est, red_);
+    log_.log_trajectory("/gt/trajectory", T_gnd_, green_);
+  }
+};
+
+/**
+ * Interpolate the ground truth pose of the imu T_WS at `ts`, it is at 200 Hz,
+ * false if `ts` is not in the time span of the ground truth
+ */
+static bool interpolate_pose(const EurocGroundTruth &gt,
+                             const timestamp_t ts,
+                             Mat4 &T_WS) {
+  const auto &t = gt.timestamps;
+  if (t.empty() || ts < t.front() || ts > t.back()) {
+    return false;
+  }
+
+  const size_t j = std::lower_bound(t.begin(), t.end(), ts) - t.begin();
+  if (t[j] == ts || j == 0) {
+    T_WS = tf(gt.q_RS[j].normalized(), gt.p_RS_R[j]);
+    return true;
+  }
+
+  const size_t i = j - 1;
+  const double alpha = double(ts - t[i]) / double(t[j] - t[i]);
+  const Vec3 p = (1.0 - alpha) * gt.p_RS_R[i] + alpha * gt.p_RS_R[j];
+  const Quat q = gt.q_RS[i].normalized().slerp(alpha, gt.q_RS[j].normalized());
+  T_WS = tf(q.normalized(), p);
+  return true;
 }
 
 /**
- * Run the visual-inertial Swf on the first `num_frames` frames of the EuRoC
- * sequence, with a sliding window of `window_size` frames (0 for all the
- * frames), and compare the camera trajectory to the AprilGrid poses.
- * `SWF_NUM_FRAMES` and `SWF_WINDOW_SIZE` override the arguments, and
- * `SWF_MARGINALIZE=0` holds the oldest frame fixed instead of a prior, and then the
- * results are not checked. 1440 frames is the whole sequence.
+ * Run the visual-inertial Swf on the first `num_frames` frames (0 for all) of
+ * the EuRoC `sequence` in `/data/euroc`, with a sliding window of
+ * `window_size` frames (0 for all the frames), and compare the camera
+ * trajectory to the ground truth. The ground truth is the AprilGrid poses for
+ * `imu_april`, and the `state_groundtruth_estimate0` of the other sequences,
+ * e.g. `V1_01`. `SWF_SEQUENCE`, `SWF_NUM_FRAMES` and `SWF_WINDOW_SIZE`
+ * override the arguments, and `SWF_MARGINALIZE=0` holds the oldest frame fixed
+ * instead of a prior, and then the results are not checked. The result is
+ * logged to rerun while it runs, see `Logger`.
  */
-static void test_euroc_vio(const int default_num_frames,
+static void test_euroc_vio(const std::string &default_sequence,
+                           const int default_num_frames,
                            const int default_window_size,
                            const double max_rmse) {
+  std::string sequence = default_sequence;
+  if (const char *sequence_env = std::getenv("SWF_SEQUENCE")) {
+    sequence = sequence_env;
+  }
   int num_frames = default_num_frames;
-  const char *num_frames_env = std::getenv("SWF_NUM_FRAMES");
-  if (num_frames_env) {
+  if (const char *num_frames_env = std::getenv("SWF_NUM_FRAMES")) {
     num_frames = std::atoi(num_frames_env);
   }
   int window_size = default_window_size;
-  const char *window_size_env = std::getenv("SWF_WINDOW_SIZE");
-  if (window_size_env) {
+  if (const char *window_size_env = std::getenv("SWF_WINDOW_SIZE")) {
     window_size = std::atoi(window_size_env);
   }
-  const bool overridden =
-      num_frames != default_num_frames || window_size != default_window_size;
+  const bool overridden = sequence != default_sequence ||
+                          num_frames != default_num_frames ||
+                          window_size != default_window_size;
 
-  // Camera
-  const Vec2i res{752, 480};
-  const double fx = 458.654;
-  const double fy = 457.296;
-  const double cx = 367.215;
-  const double cy = 248.375;
-  const double k1 = -0.28340811;
-  const double k2 = 0.07395907;
-  const double p1 = 0.00019359;
-  const double p2 = 1.76187114e-05;
-  const Vec8 intrinsic{fx, fy, cx, cy, k1, k2, p1, p2};
-  // clang-format off
-  Mat4 T_SC0;
-  T_SC0 <<
-    0.0148655429818, -0.999880929698, 0.00414029679422, -0.0216401454975,
-    0.999557249008, 0.0149672133247, 0.025715529948, -0.064676986768,
-    -0.0257744366974, 0.00375618835797, 0.999660727178, 0.00981073058949,
-    0.0, 0.0, 0.0, 1.0;
-  // clang-format on
+  // The sequences with ground truth, e.g. V1_01, have the camera intrinsics in
+  // their sensor files. The calibration sequences, e.g. imu_april, do not and
+  // use the ones of the EuRoC camera, they have the AprilGrid for ground truth
+  const fs::path root = kEurocData / sequence / "mav0";
+  const fs::path gt_dir = root / "state_groundtruth_estimate0";
+  const bool has_state_gt = fs::exists(gt_dir / "data.csv");
+
+  // Sensors
+  const EurocCamera cam0{root / "cam0", !has_state_gt};
+  const EurocImu imu{root / "imu0"};
+  const Vec2i res = cam0.resolution;
+  Vec8 intrinsic;
+  if (has_state_gt) {
+    intrinsic << cam0.intrinsics, cam0.distortion_coefficients;
+  } else {
+    intrinsic << 458.654, 457.296, 367.215, 248.375, -0.28340811, 0.07395907,
+        0.00019359, 1.76187114e-05;
+  }
+  const Mat4 T_SC0 = imu.T_BS.inverse() * cam0.T_BS;
 
   // Imu
   ImuParams imu_params;
@@ -620,6 +744,10 @@ static void test_euroc_vio(const int default_num_frames,
   imu_params.gyr_noise_density = 1.2e-3;
   imu_params.bias_walk_acc = 3.0e-3;
   imu_params.bias_walk_gyr = 1.9393e-5;
+  if (std::getenv("SWF_IMU_DATASHEET")) { // TEMP
+    imu_params.acc_noise_density = imu.accel_noise_density;
+    imu_params.gyr_noise_density = imu.gyro_noise_density;
+  }
 
   Swf swf;
   swf.window_size = window_size;
@@ -629,85 +757,93 @@ static void test_euroc_vio(const int default_num_frames,
   swf.add_camera(0, "BrownConrady4", res, intrinsic, tf_vec(T_SC0));
   swf.add_imu(0, imu_params, tf_vec());
 
-  // Load imu data
-  struct Imu {
-    timestamp_t ts;
-    Vec3 acc;
-    Vec3 gyr;
-  };
-  std::vector<Imu> imu_data;
-  {
-    const fs::path imu_path = kEurocRoot + "/imu0/data.csv";
-    FILE *fp = fopen(imu_path.c_str(), "r");
-    ASSERT_TRUE(fp != nullptr);
-    skip_line(fp);
-    const int rows = file_rows(imu_path) - 1;
-    const char *fmt = "%ld,%lf,%lf,%lf,%lf,%lf,%lf";
-    for (int i = 0; i < rows; i++) {
-      Imu m;
-      double *g = m.gyr.data();
-      double *a = m.acc.data();
-      int n = fscanf(fp, fmt, &m.ts, &g[0], &g[1], &g[2], &a[0], &a[1], &a[2]);
-      ASSERT_EQ(n, 7);
-      imu_data.push_back(m);
-    }
-    fclose(fp);
+  // Load the camera frames
+  std::vector<fs::path> image_paths = load_image_paths(root / "cam0" / "data");
+  if (num_frames > 0) {
+    image_paths.resize(std::min<size_t>(num_frames, image_paths.size()));
+  }
+  num_frames = image_paths.size();
+  std::map<timestamp_t, fs::path> image_path_of;
+  for (const auto &image_path : image_paths) {
+    image_path_of[std::stoull(image_path.stem().string())] = image_path;
   }
 
-  // Load the camera frames
-  const std::string image_dir = kEurocRoot + "/cam0/data";
-  std::vector<fs::path> image_paths = load_image_paths(image_dir);
-  image_paths.resize(std::min<size_t>(num_frames, image_paths.size()));
-
-  // Ground truth camera positions in the target frame, from the AprilGrid
-  CameraGeometry cam_geom{0, "BrownConrady4", res, intrinsic};
-  Positions p_gnd;
-  Poses T_gnd;
-
-  // Run
-  size_t imu_idx = 0;
-  for (const auto &image_path : image_paths) {
-    const timestamp_t ts = std::stoull(image_path.stem().string());
-
-    // Feed the imu measurements up to this frame
-    while (imu_idx < imu_data.size() && imu_data[imu_idx].ts <= ts) {
-      const auto &m = imu_data[imu_idx++];
-      swf.add_imu_measurement(m.ts, m.acc, m.gyr);
+  // Ground truth camera poses, from the ground truth of the sequence, or from
+  // the AprilGrid in the target frame
+  std::unique_ptr<EurocGroundTruth> state_gt;
+  if (has_state_gt) {
+    state_gt = std::make_unique<EurocGroundTruth>(gt_dir);
+  }
+  const CameraGeometry cam_geom{0, "BrownConrady4", res, intrinsic};
+  auto ground_truth = [&](const timestamp_t ts, Mat4 &T_WC) {
+    if (has_state_gt) {
+      Mat4 T_WS;
+      if (interpolate_pose(*state_gt, ts, T_WS) == false) {
+        return false;
+      }
+      T_WC = T_WS * T_SC0;
+      return true;
     }
-    const cv::Mat image = cv::imread(image_path, cv::IMREAD_GRAYSCALE);
-    swf.add_camera_frame(ts, 0, image);
 
-    // Ground truth
-    const std::string name = std::to_string(ts) + ".csv";
-    const fs::path target_path = kEurocRoot + "/target0/cam0/" + name;
+    const fs::path target_path = root / "target0" / "cam0" /
+                                 (std::to_string(ts) + ".csv");
     auto target = AprilGrid::load(target_path);
     if (target->detected() == false) {
-      continue;
+      return false;
     }
-
     std::vector<int> point_ids;
     Vec2s keypoints;
     Vec3s object_points;
     target->get_measurements(point_ids, keypoints, object_points);
     if (keypoints.size() < 10) {
-      continue;
+      return false;
     }
-
     Mat4 T_CT;
     SolvePnp pnp{cam_geom};
     if (pnp.estimate(keypoints, object_points, T_CT) != 0) {
-      continue;
+      return false;
     }
-    T_gnd[ts] = T_CT.inverse();
-    p_gnd[ts] = tf_trans(T_gnd[ts]);
+    T_WC = T_CT.inverse();
+    return true;
+  };
+  Positions p_gnd;
+  Poses T_gnd;
+
+  // Run, and log it as it goes
+  SwfViz viz{"euroc " + sequence, swf, T_gnd, image_path_of, !has_state_gt};
+  size_t imu_idx = 0;
+  for (const auto &image_path : image_paths) {
+    const timestamp_t ts = std::stoull(image_path.stem().string());
+
+    // Feed the imu measurements up to this frame
+    while (imu_idx < imu.timestamps.size() && imu.timestamps[imu_idx] <= ts) {
+      swf.add_imu_measurement(imu.timestamps[imu_idx],
+                              imu.a_B[imu_idx],
+                              imu.w_B[imu_idx]);
+      imu_idx++;
+    }
+    const cv::Mat image = cv::imread(image_path, cv::IMREAD_GRAYSCALE);
+    swf.add_camera_frame(ts, 0, image);
+
+    // Ground truth
+    Mat4 T_WC;
+    if (ground_truth(ts, T_WC)) {
+      T_gnd[ts] = T_WC;
+      p_gnd[ts] = tf_trans(T_WC);
+    }
+    viz.update();
   }
 
   // Imu data after the last frame, so it gets processed
   const timestamp_t ts_last = std::stoull(image_paths.back().stem().string());
-  while (imu_idx < imu_data.size() && imu_data[imu_idx].ts <= ts_last + 5e7) {
-    const auto &m = imu_data[imu_idx++];
-    swf.add_imu_measurement(m.ts, m.acc, m.gyr);
+  while (imu_idx < imu.timestamps.size() &&
+         imu.timestamps[imu_idx] <= ts_last + 5e7) {
+    swf.add_imu_measurement(imu.timestamps[imu_idx],
+                            imu.a_B[imu_idx],
+                            imu.w_B[imu_idx]);
+    imu_idx++;
   }
+  viz.update();
 
   // Trajectory from the optimization while the frames were added
   auto camera_positions = [&]() {
@@ -722,8 +858,25 @@ static void test_euroc_vio(const int default_num_frames,
   const size_t num_resblocks = swf.problem->NumResidualBlocks();
   const bool ok = swf.solve();
   const double rmse_solved = trajectory_rmse(camera_positions(), p_gnd);
+  viz.finish();
+  if (const char *dump = std::getenv("SWF_DUMP")) { // TEMP
+    FILE *fp = fopen(dump, "w");
+    for (const auto ts : swf.timestamps) {
+      const Vec3 p = tf_trans(swf.get_camera_pose(ts, 0));
+      const Vec3 v = swf.speed_biases.at(ts).head<3>();
+      const Vec3 ba = swf.speed_biases.at(ts).segment<3>(3);
+      const Vec3 bg = swf.speed_biases.at(ts).segment<3>(6);
+      const bool has = p_gnd.count(ts);
+      const Vec3 g = has ? p_gnd.at(ts) : Vec3::Zero();
+      fprintf(fp, "%lu,%d,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f\n", ts, has,
+              p.x(), p.y(), p.z(), g.x(), g.y(), g.z(), v.x(), v.y(), v.z(),
+              ba.x(), ba.y(), ba.z(), bg.x(), bg.y());
+    }
+    fclose(fp);
+  }
 
   printf("\n");
+  printf("sequence:     %s\n", sequence.c_str());
   printf("frames:       %ld (of %d)\n", swf.timestamps.size(), num_frames);
   printf("window:       %ld frames, size %d\n", swf.window.size(), window_size);
   printf("ground truth: %ld frames\n", p_gnd.size());
@@ -734,13 +887,7 @@ static void test_euroc_vio(const int default_num_frames,
   printf("rmse online:  %.4f m\n", rmse_online);
   printf("rmse solved:  %.4f m\n", rmse_solved);
 
-  // Visualize in rerun with `SWF_VISUALIZE=1`, it opens the viewer
-  // if (std::getenv("SWF_VISUALIZE") != nullptr) {
-    visualize_swf(swf, T_gnd);
-  // }
-
-  // The camera moves up to about 0.5 m, and the trajectory is metric, so the
-  // error is in meters
+  // The trajectory is metric, so the error is in meters
   if (overridden == false) {
     EXPECT_GE(swf.timestamps.size(), 0.9 * num_frames);
     EXPECT_GE(num_points, 100u);
@@ -754,11 +901,15 @@ static void test_euroc_vio(const int default_num_frames,
 }
 
 TEST(Swf, euroc_vio) {
-  test_euroc_vio(150, 0, 0.05);
+  test_euroc_vio("imu_april", 1300, 0, 0.05);
 }
 
 TEST(Swf, euroc_vio_sliding_window) {
-  test_euroc_vio(500, 30, 0.05);
+  test_euroc_vio("imu_april", 1300, 30, 0.05);
+}
+
+TEST(Swf, euroc_v1_01) {
+  test_euroc_vio("V1_01", 0, 30, 0.5);
 }
 
 } // namespace cartesian

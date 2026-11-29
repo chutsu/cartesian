@@ -300,6 +300,16 @@ void Swf::slide_window() {
   }
 }
 
+std::vector<size_t> Swf::active_point_ids() const {
+  std::vector<size_t> ids;
+  for (const auto &[point_id, refs] : point_refs_) {
+    if (refs > 0) {
+      ids.push_back(point_id);
+    }
+  }
+  return ids;
+}
+
 /*******************************************************************************
  * OPTIMIZATION METHODS
  ******************************************************************************/

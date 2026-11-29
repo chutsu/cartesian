@@ -29,7 +29,9 @@ run_memcheck() {
 # CMD="./build/unittests --gtest_filter=CameraChain.*"
 # CMD="./build/unittests --gtest_filter=LissajousTrajectory.*"
 # CMD="./build/unittests --gtest_filter=Swf.*"
-CMD="./build/unittests --gtest_filter=Swf.euroc_vio"
+# CMD="./build/unittests --gtest_filter=Swf.euroc_vio"
+# CMD="./build/unittests --gtest_filter=Swf.euroc_vio_sliding_window"
+CMD="SWF_DUMP=/tmp/swf_v101.csv ./build/unittests --gtest_filter=Swf.euroc_v1_01"
 # // camera
 # CMD="./build/unittests --gtest_filter=BrownConrady4.*"
 # CMD="./build/unittests --gtest_filter=KannalaBrandt4.*"

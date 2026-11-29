@@ -14,7 +14,7 @@
 
 #include "camera/CameraGeometry.hpp"
 #include "FeatureTrack.hpp"
-#include "SwfTracker.hpp"
+#include "FeatureTracker.hpp"
 
 namespace cartesian {
 
@@ -50,7 +50,7 @@ private:
   };
 
   std::deque<PendingFrame> pending_frames_;
-  std::map<int, SwfTracker> trackers_;
+  std::map<int, FeatureTracker> trackers_;
   std::map<timestamp_t, std::vector<Factor>> factors_; // By the frame it is of
   std::map<size_t, int> point_refs_; // Number of factors of the points
   std::shared_ptr<MarginalError> prior_; // Marginalization of the old frames
@@ -194,6 +194,9 @@ public:
 
   /** Camera pose T_WCi at time `ts` */
   Mat4 get_camera_pose(const timestamp_t ts, const int camera_id) const;
+
+  /** Ids of the points that are in the problem, i.e. seen by a frame in it */
+  std::vector<size_t> active_point_ids() const;
 
   /*****************************************************************************
    * OPTIMIZATION METHODS
