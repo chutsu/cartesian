@@ -53,6 +53,8 @@ private:
   std::map<int, FeatureTracker> trackers_;
   std::map<timestamp_t, std::vector<Factor>> factors_; // By the frame it is of
   std::map<size_t, int> point_refs_; // Number of factors of the points
+  std::set<size_t> guessed_points_;  // Points at the initial guess, not triangulated
+  std::shared_ptr<LinPoints> lin_points_ = std::make_shared<LinPoints>();
   std::shared_ptr<MarginalError> prior_; // Marginalization of the old frames
   ceres::ResidualBlockId prior_id_ = nullptr;
 
@@ -108,7 +110,7 @@ public:
    ****************************************************************************/
 
   int max_features = 100;           // Max number of features tracked / camera
-  int min_track_length = 3;         // Min number of views to triangulate
+  int min_track_length = 5;         // Min number of views to triangulate
   double min_parallax_deg = 1.0;    // Min parallax to triangulate [deg]
   double max_reproj_error = 3.0;    // Max error of a triangulated point [px]
   double init_depth = 1.0;          // Depth of points before they have parallax
@@ -118,6 +120,7 @@ public:
   int optimize_max_iters = 10;      // Max iterations of the optimization
   int window_size = 0;              // Number of recent frames optimized, 0: all
   bool marginalize = true;          // Marginalize the frames that leave window
+  bool first_estimates = true;      // First estimate jacobians with the prior
 
   /*****************************************************************************
    * MEMBERS

@@ -55,12 +55,18 @@ public:
   /**
    * Marginalize `marg_params` out of `factors`. Returns nullptr if there is
    * nothing left to put a prior on.
+   *
+   * With `lin_points`, the parameters in it are linearized at their value in
+   * it instead of the current one (first estimate jacobians), the prior is then
+   * linearized there too. The factors should use the same `lin_points`, see
+   * `ResidualBlock::set_lin_points`.
    */
   static std::shared_ptr<MarginalError>
   create(const ResidualBlockPtrs &factors,
          const std::vector<double *> &marg_params,
          const std::set<double *> &fixed_params = {},
-         const std::vector<const ceres::LossFunction *> &losses = {});
+         const std::vector<const ceres::LossFunction *> &losses = {},
+         const LinPoints *lin_points = nullptr);
 
   /** Size of the prior, the dimension of the tangent space of the parameters */
   int size() const { return static_cast<int>(r0_.size()); }

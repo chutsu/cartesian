@@ -11,6 +11,7 @@ ImuPreintegrate::ImuPreintegrate(const ImuParams &imu_params,
                                  const Vec3 &bg_i) {
   ba = ba_i;
   bg = bg_i;
+  g = imu_params.g;
 
   // Form Q
   auto formQ = [](const ImuParams &imu_params) {
@@ -172,6 +173,50 @@ ImuPreintegrate::ImuPreintegrate(const ImuParams &imu_params,
   // Enforce semi-positive-definite on the state covariance matrix
   state_P = (state_P + state_P.transpose()) / 2.0;
   sqrt_info = state_P.inverse().llt().matrixU();
+}
+
+Mat3 ImuPreintegrate::dr_dba() const { return state_F.block<3, 3>(0, 9); }
+
+Mat3 ImuPreintegrate::dr_dbg() const { return state_F.block<3, 3>(0, 12); }
+
+Mat3 ImuPreintegrate::dq_dbg() const { return state_F.block<3, 3>(3, 12); }
+
+Mat3 ImuPreintegrate::dv_dba() const { return state_F.block<3, 3>(6, 9); }
+
+Mat3 ImuPreintegrate::dv_dbg() const { return state_F.block<3, 3>(6, 12); }
+
+void ImuPreintegrate::correct(const Vec3 &ba_new,
+                              const Vec3 &bg_new,
+                              Quat &dq_c,
+                              Vec3 &dr_c,
+                              Vec3 &dv_c) const {
+  const Vec3 dba = ba_new - ba;
+  const Vec3 dbg = bg_new - bg;
+  const Vec3 dhtheta = 0.5 * (dq_dbg() * dbg);
+  const Quat dq_theta{1.0, dhtheta.x(), dhtheta.y(), dhtheta.z()};
+
+  dq_c = dq * dq_theta;
+  dr_c = dr + dr_dba() * dba + dr_dbg() * dbg;
+  dv_c = dv + dv_dba() * dba + dv_dbg() * dbg;
+}
+
+void ImuPreintegrate::predict(const Mat4 &T_i,
+                              const Vec3 &v_i,
+                              const Vec3 &ba_i,
+                              const Vec3 &bg_i,
+                              Mat4 &T_j,
+                              Vec3 &v_j) const {
+  Quat dq_c;
+  Vec3 dr_c;
+  Vec3 dv_c;
+  correct(ba_i, bg_i, dq_c, dr_c, dv_c);
+
+  const Mat3 C_i = tf_rot(T_i);
+  const Vec3 r_i = tf_trans(T_i);
+  const Mat3 C_j = C_i * dq_c.normalized().toRotationMatrix();
+  const Vec3 r_j = r_i + v_i * Dt - 0.5 * g * Dt * Dt + C_i * dr_c;
+  v_j = v_i - g * Dt + C_i * dv_c;
+  T_j = tf(C_j, r_j);
 }
 
 void ImuPreintegrate::reset() {

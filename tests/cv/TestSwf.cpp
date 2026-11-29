@@ -754,6 +754,9 @@ static void test_euroc_vio(const std::string &default_sequence,
   if (const char *marg = std::getenv("SWF_MARGINALIZE")) {
     swf.marginalize = std::atoi(marg) != 0;
   }
+  if (const char *fej = std::getenv("SWF_FEJ")) { // TEMP
+    swf.first_estimates = std::atoi(fej) != 0;
+  }
   swf.add_camera(0, "BrownConrady4", res, intrinsic, tf_vec(T_SC0));
   swf.add_imu(0, imu_params, tf_vec());
 

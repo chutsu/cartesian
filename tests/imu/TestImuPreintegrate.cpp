@@ -68,4 +68,82 @@ TEST(ImuPreintegrate, agrees_with_imu_error) {
             1e-9);
 }
 
+TEST(ImuPreintegrate, correct_at_linearization_point_is_unchanged) {
+  const Vec3 ba{0.01, -0.02, 0.03};
+  const Vec3 bg{0.001, 0.002, -0.001};
+  const auto imu_buffer = test_buffer(200.0, 0.5, Vec3{1.0, 0.5, 0.2});
+  const ImuPreintegrate pint{test_params(), imu_buffer, ba, bg};
+
+  Quat dq_c;
+  Vec3 dr_c;
+  Vec3 dv_c;
+  pint.correct(ba, bg, dq_c, dr_c, dv_c);
+  ASSERT_LT((dq_c.coeffs() - pint.dq.coeffs()).norm(), 1e-15);
+  ASSERT_LT((dr_c - pint.dr).norm(), 1e-15);
+  ASSERT_LT((dv_c - pint.dv).norm(), 1e-15);
+}
+
+TEST(ImuPreintegrate, correct_approximates_reintegration) {
+  // Correcting for a small bias change is close to re-integrating with it
+  const auto imu_params = test_params();
+  const auto imu_buffer = test_buffer(200.0, 0.5, Vec3{1.0, 0.5, 0.2});
+  const Vec3 ba{0.02, -0.01, 0.03};
+  const Vec3 bg{0.002, -0.003, 0.001};
+  const ImuPreintegrate pint{imu_params, imu_buffer};
+  const ImuPreintegrate pint_b{imu_params, imu_buffer, ba, bg};
+
+  Quat dq_c;
+  Vec3 dr_c;
+  Vec3 dv_c;
+  pint.correct(ba, bg, dq_c, dr_c, dv_c);
+
+  // The correction removes most of the error of ignoring the bias change
+  const double rot_err = (dq_c.normalized().toRotationMatrix() -
+                          pint_b.dq.toRotationMatrix())
+                             .norm();
+  const double rot_err0 =
+      (pint.dq.toRotationMatrix() - pint_b.dq.toRotationMatrix()).norm();
+  ASSERT_LT(rot_err, 0.01 * rot_err0);
+  ASSERT_LT((dr_c - pint_b.dr).norm(), 0.01 * (pint.dr - pint_b.dr).norm());
+  ASSERT_LT((dv_c - pint_b.dv).norm(), 0.01 * (pint.dv - pint_b.dv).norm());
+}
+
+TEST(ImuPreintegrate, predict_zeroes_imu_error) {
+  // The predicted state at j has zero imu residual
+  const auto imu_params = test_params();
+  const auto imu_buffer = test_buffer(200.0, 0.5, Vec3{1.0, 0.5, 0.2});
+  const Vec3 ba{0.02, -0.01, 0.03};
+  const Vec3 bg{0.002, -0.003, 0.001};
+  const ImuPreintegrate pint{imu_params, imu_buffer, ba, bg};
+
+  const Mat4 T_i = tf(euler321(Vec3{0.1, -0.2, 0.3}), Vec3{1.0, 2.0, 3.0});
+  const Vec3 v_i{0.5, -0.3, 0.1};
+  Mat4 T_j;
+  Vec3 v_j;
+  pint.predict(T_i, v_i, ba, bg, T_j, v_j);
+
+  VecX pose_i = tf_vec(T_i);
+  VecX pose_j = tf_vec(T_j);
+  Eigen::Vector<double, 9> sb_i;
+  Eigen::Vector<double, 9> sb_j;
+  sb_i << v_i, ba, bg;
+  sb_j << v_j, ba, bg;
+  const auto block = ImuError::create(imu_params,
+                                      imu_buffer,
+                                      pose_i.data(),
+                                      sb_i.data(),
+                                      pose_j.data(),
+                                      sb_j.data());
+
+  // Without whitening, the residual is the error of the prediction
+  block->set_sqrt_info(eye(15));
+  Eigen::Vector<double, 15> r;
+  const double *params[4] = {pose_i.data(),
+                             sb_i.data(),
+                             pose_j.data(),
+                             sb_j.data()};
+  ASSERT_TRUE(block->eval(params, r.data(), nullptr));
+  ASSERT_LT(r.norm(), 1e-9);
+}
+
 } // namespace cartesian

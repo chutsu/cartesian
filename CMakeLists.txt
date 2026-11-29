@@ -102,7 +102,6 @@ add_library(
   lib/core/SE3.cpp
   lib/core/SO3.cpp
   # cv
-  lib/cv/Feature.cpp
   lib/cv/FeatureGrid.cpp
   lib/cv/GridDetector.cpp
   lib/cv/Ransac.cpp

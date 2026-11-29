@@ -100,18 +100,14 @@ bool Swf::add_node(const timestamp_t ts) {
   const Vec3 ba_km1 = sb_km1.segment<3>(3);
   const Vec3 bg_km1 = sb_km1.segment<3>(6);
   const Mat4 T_km1 = tf(poses.at(ts_km1));
-  const Mat3 C_km1 = tf_rot(T_km1);
-  const Vec3 r_km1 = tf_trans(T_km1);
 
   const ImuPreintegrate pint{imu_params, imu_data, ba_km1, bg_km1};
-  const double Dt = pint.Dt;
-  const Vec3 &g = imu_params.g;
-  const Mat3 C_k = C_km1 * pint.dq.normalized().toRotationMatrix();
-  const Vec3 v_k = v_km1 - g * Dt + C_km1 * pint.dv;
-  const Vec3 r_k = r_km1 + v_km1 * Dt - 0.5 * g * Dt * Dt + C_km1 * pint.dr;
+  Mat4 T_k;
+  Vec3 v_k;
+  pint.predict(T_km1, v_km1, ba_km1, bg_km1, T_k, v_k);
 
   // Add pose, speed and biases
-  add_pose(ts, tf(C_k, r_k));
+  add_pose(ts, T_k);
   add_speed_and_biases(ts, v_k, ba_km1, bg_km1);
 
   // Add imu factor
@@ -121,6 +117,7 @@ bool Swf::add_node(const timestamp_t ts) {
                                    speed_biases.at(ts_km1).data(),
                                    poses.at(ts).data(),
                                    speed_biases.at(ts).data());
+  resblock->set_lin_points(lin_points_);
   const auto id = problem->AddResidualBlock(resblock.get(),
                                             nullptr,
                                             resblock->get_param_ptrs());
@@ -167,6 +164,7 @@ void Swf::add_visual_factors(const int camera_id, const timestamp_t ts) {
       if (track.triangulated == false && triangulate(track, p_W)) {
         points.at(track.point_id) = p_W;
         track.triangulated = true;
+        guessed_points_.erase(track.point_id);
       }
       continue;
     }
@@ -187,6 +185,9 @@ void Swf::add_visual_factors(const int camera_id, const timestamp_t ts) {
     add_point(p_W);
     track.point_id = static_cast<int>(points.size()) - 1;
     track.triangulated = triangulated;
+    if (triangulated == false) {
+      guessed_points_.insert(track.point_id);
+    }
     for (const auto &[ts_k, kp] : track.keypoints) {
       if (in_window(ts_k)) {
         add_reproj_factor(track, ts_k);
@@ -215,6 +216,7 @@ void Swf::add_reproj_factor(const FeatureTrack &track, const timestamp_t ts) {
                                       points.at(track.point_id).data(),
                                       Vec2{kp.pt.x, kp.pt.y},
                                       Mat2::Identity());
+  resblock->set_lin_points(lin_points_);
   const auto id = problem->AddResidualBlock(resblock.get(),
                                             loss.get(),
                                             resblock->get_param_ptrs());
@@ -239,7 +241,18 @@ void Swf::slide_window() {
   // The result is a prior on the next frame and on the points that other frames
   // still see, which carries what is known about them forward instead of
   // holding the next frame fixed. The points that no frame sees anymore are
-  // marginalized too.
+  // marginalized too. The visual factors of the points that are still at the
+  // initial guess (`init_depth`) are dropped instead, their depth is only a
+  // guess.
+  //
+  // With `first_estimates`, the poses and speed and biases the prior holds
+  // keep the value they had when they entered it as their linearization point,
+  // and all the factors evaluate their jacobians there. Without it, the factors
+  // gain information the prior already has as the estimate moves, and the
+  // prior becomes overconfident: on EuRoC V1_01 it locks in the scale, and the
+  // trajectory shrinks to 60% of its length. The points are linearized at
+  // their current estimate, they are often poorly triangulated when they enter
+  // the prior and the window keeps refining them.
   std::shared_ptr<MarginalError> prior;
   if (marginalize) {
     set_constant_params();
@@ -253,9 +266,17 @@ void Swf::slide_window() {
     std::vector<double *> marg_params{poses.at(ts).data(),
                                       speed_biases.at(ts).data()};
     for (const auto &factor : factors_[ts]) {
+      if (factor.point_id < 0) {
+        marg_factors.push_back(factor.block);
+        losses.push_back(nullptr);
+        continue;
+      }
+      if (guessed_points_.count(factor.point_id)) {
+        continue;
+      }
       marg_factors.push_back(factor.block);
-      losses.push_back(factor.point_id >= 0 ? loss.get() : nullptr);
-      if (factor.point_id >= 0 && point_refs_.at(factor.point_id) == 1) {
+      losses.push_back(loss.get());
+      if (point_refs_.at(factor.point_id) == 1) {
         marg_params.push_back(points.at(factor.point_id).data());
       }
     }
@@ -268,7 +289,25 @@ void Swf::slide_window() {
         }
       }
     }
-    prior = MarginalError::create(marg_factors, marg_params, fixed, losses);
+    prior = MarginalError::create(marg_factors,
+                                  marg_params,
+                                  fixed,
+                                  losses,
+                                  first_estimates ? lin_points_.get() : nullptr);
+
+    // The parameters that the prior holds keep their linearization point while
+    // they are in the problem, the factors evaluate their jacobians there
+    if (prior && first_estimates) {
+      const auto ptrs = prior->get_param_ptrs();
+      const auto &types = prior->get_param_types();
+      for (size_t i = 0; i < ptrs.size(); i++) {
+        if (types[i] != ParamBlock::POINT &&
+            lin_points_->count(ptrs[i]) == 0) {
+          const int size = ParamBlock::get_param_size(types[i]);
+          (*lin_points_)[ptrs[i]] = Eigen::Map<const VecX>(ptrs[i], size);
+        }
+      }
+    }
   }
 
   // Remove the factors of the frame, the visual factors and the imu factor
@@ -283,6 +322,8 @@ void Swf::slide_window() {
     // No frame in the window sees the point anymore
     if (factor.point_id >= 0 && --point_refs_[factor.point_id] == 0) {
       problem->RemoveParameterBlock(points.at(factor.point_id).data());
+      lin_points_->erase(points.at(factor.point_id).data());
+      guessed_points_.erase(factor.point_id);
     }
   }
   factors_.erase(ts);
@@ -290,6 +331,8 @@ void Swf::slide_window() {
   // Remove the state of the frame, the estimate stays for the trajectory
   problem->RemoveParameterBlock(poses.at(ts).data());
   problem->RemoveParameterBlock(speed_biases.at(ts).data());
+  lin_points_->erase(poses.at(ts).data());
+  lin_points_->erase(speed_biases.at(ts).data());
 
   // Add the prior on the state of the next frame
   if (prior) {

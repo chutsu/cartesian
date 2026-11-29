@@ -13,10 +13,10 @@ using CalibCameraImuErrorPtr = std::shared_ptr<CalibCameraImuError>;
 class CalibCameraImuError : public ResidualBlock {
 public:
   /** STANDARD ignores the time delay, POSE_INTERP extrapolates the pose */
-  enum Mode { NOT_SET, STANDARD, POSE_INTERP };
+  enum Mode { STANDARD, POSE_INTERP };
 
 private:
-  Mode mode_;
+  Mode mode_ = STANDARD;
   timestamp_t ts_km1_;
   timestamp_t ts_k_;
   std::shared_ptr<CameraGeometry> camera_geometry_;

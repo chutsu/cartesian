@@ -26,7 +26,8 @@ std::shared_ptr<MarginalError>
 MarginalError::create(const ResidualBlockPtrs &factors,
                       const std::vector<double *> &marg_params,
                       const std::set<double *> &fixed_params,
-                      const std::vector<const ceres::LossFunction *> &losses) {
+                      const std::vector<const ceres::LossFunction *> &losses,
+                      const LinPoints *lin_points) {
   // Collect the parameters of the factors, the ones to marginalize go first
   std::map<double *, ParamBlock::Type> types;
   std::vector<double *> order;
@@ -81,7 +82,7 @@ MarginalError::create(const ResidualBlockPtrs &factors,
       jac_ptrs.push_back(jac.data());
     }
     VecX e = VecX::Zero(r_size);
-    if (factor->eval(ptrs.data(), e.data(), jac_ptrs.data()) == false) {
+    if (factor->eval_fej(ptrs.data(), e.data(), jac_ptrs.data()) == false) {
       return nullptr;
     }
 
@@ -157,19 +158,32 @@ MarginalError::create(const ResidualBlockPtrs &factors,
     r0(i) = sqrt_D(i) > 0.0 ? -z(i) / sqrt_D(i) : 0.0;
   }
 
-  // Linearization point of the parameters that remain
+  // Linearization point of the parameters that remain, their first estimate if
+  // they have one, else their current value
   std::vector<ParamBlock::Type> remain_types;
   std::vector<int> offsets;
   std::vector<VecX> x0;
+  bool has_fej = false;
   for (auto ptr : remain) {
     const auto type = types.at(ptr);
     remain_types.push_back(type);
     offsets.push_back(index.at(ptr) - m);
-    x0.push_back(Eigen::Map<VecX>(ptr, ParamBlock::get_param_size(type)));
+    if (lin_points && lin_points->count(ptr)) {
+      x0.push_back(lin_points->at(ptr));
+      has_fej = true;
+    } else {
+      x0.push_back(Eigen::Map<VecX>(ptr, ParamBlock::get_param_size(type)));
+    }
   }
-
-  return std::shared_ptr<MarginalError>(
+  auto prior = std::shared_ptr<MarginalError>(
       new MarginalError(remain, remain_types, offsets, x0, r0, J0));
+
+  // The residual r0 is at the current value x, the prior is e = r0 + J0 * (x -
+  // x0) around the first estimate x0, so it has the residual r0 at x
+  if (has_fej) {
+    prior->r0_ -= prior->J0_ * prior->delta_chi(remain.data());
+  }
+  return prior;
 }
 
 VecX MarginalError::delta_chi(double const *const *params) const {

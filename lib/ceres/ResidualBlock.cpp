@@ -84,6 +84,38 @@ std::vector<double *> ResidualBlock::get_param_ptrs() const {
   return param_ptrs_;
 }
 
+void ResidualBlock::set_lin_points(const LinPointsPtr &lin_points) {
+  lin_points_ = lin_points;
+}
+
+bool ResidualBlock::eval_fej(double const *const *params,
+                             double *res,
+                             double **jacs) const {
+  // The parameters are matched by the blocks of this residual, `params` may
+  // point to a copy of them during the solve
+  std::vector<const double *> params_fej(params, params + get_num_params());
+  bool has_fej = false;
+  if (lin_points_ && jacs != nullptr) {
+    for (size_t i = 0; i < param_ptrs_.size(); i++) {
+      const auto it = lin_points_->find(param_ptrs_[i]);
+      if (it != lin_points_->end()) {
+        params_fej[i] = it->second.data();
+        has_fej = true;
+      }
+    }
+  }
+  if (has_fej == false) {
+    return eval(params, res, jacs);
+  }
+
+  // Residual at the current estimate, jacobians at the first estimates
+  if (eval(params, res, nullptr) == false) {
+    return false;
+  }
+  VecX res_fej = VecX::Zero(num_residuals());
+  return eval(params_fej.data(), res_fej.data(), jacs);
+}
+
 bool ResidualBlock::Evaluate(double const *const *params,
                              double *res,
                              double **jacs) const {
@@ -104,7 +136,7 @@ bool ResidualBlock::Evaluate(double const *const *params,
 
   // Evaulate
   if (res != nullptr) {
-    const bool status = eval(params, res, min_jacs);
+    const bool status = eval_fej(params, res, min_jacs);
     if (status == false) {
       for (int i = 0; i < num_params; ++i) {
         free(min_jacs[i]);

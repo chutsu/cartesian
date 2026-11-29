@@ -13,6 +13,8 @@ struct ImuPreintegrate {
   Vec3 ba{0.0, 0.0, 0.0};      // Accel biase at i
   Vec3 bg{0.0, 0.0, 0.0};      // Gyro biase at i
 
+  Vec3 g{0.0, 0.0, 0.0};       // Gravity, from the imu parameters
+
   double Dt = 0.0;              // Preintegration time period [s]
   MatX state_F = eye(15);         // State jacobian
   MatX state_P = zeros(15, 15); // State covariance
@@ -31,6 +33,35 @@ struct ImuPreintegrate {
                   const Vec3 &ba_i = Vec3::Zero(),
                   const Vec3 &bg_i = Vec3::Zero());
   ~ImuPreintegrate() = default;
+
+  /** Jacobians of the relative motion w.r.t. the biases (from `state_F`) */
+  Mat3 dr_dba() const;
+  Mat3 dr_dbg() const;
+  Mat3 dq_dbg() const;
+  Mat3 dv_dba() const;
+  Mat3 dv_dbg() const;
+
+  /**
+   * Correct the relative rotation `dq_c`, position `dr_c` and velocity `dv_c`
+   * to first order for the biases `ba_new` and `bg_new`, without
+   * re-integrating. Exact when the biases are the linearization point.
+   */
+  void correct(const Vec3 &ba_new,
+               const Vec3 &bg_new,
+               Quat &dq_c,
+               Vec3 &dr_c,
+               Vec3 &dv_c) const;
+
+  /**
+   * Predict the pose `T_j` and velocity `v_j` at the end of the period from
+   * the pose `T_i`, velocity `v_i` and biases `ba_i`, `bg_i` at the start
+   */
+  void predict(const Mat4 &T_i,
+               const Vec3 &v_i,
+               const Vec3 &ba_i,
+               const Vec3 &bg_i,
+               Mat4 &T_j,
+               Vec3 &v_j) const;
 
   /** Reset */
   void reset();

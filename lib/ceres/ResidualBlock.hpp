@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include <ceres/ceres.h>
 
 #include "../core/Core.hpp"
@@ -11,6 +12,15 @@ class ResidualBlock;
 using ResidualBlockPtr = std::shared_ptr<ResidualBlock>;
 using ResidualBlockPtrs = std::vector<ResidualBlockPtr>;
 
+/**
+ * Linearization points of parameter blocks, by their pointer. For first
+ * estimate jacobians: the jacobians are evaluated at these values instead of
+ * the current ones, so that the factors stay consistent with a marginalization
+ * prior that was linearized at them.
+ */
+using LinPoints = std::map<const double *, VecX>;
+using LinPointsPtr = std::shared_ptr<const LinPoints>;
+
 /** Residual Block */
 class ResidualBlock : public ceres::CostFunction {
 protected:
@@ -18,6 +28,7 @@ protected:
   std::string type_;
   std::vector<double *> param_ptrs_;
   std::vector<ParamBlock::Type> param_types_;
+  LinPointsPtr lin_points_; // First estimates of the parameters, if any
 
 public:
   /** Constructor */
@@ -46,6 +57,17 @@ public:
   virtual bool eval(double const *const *params,
                     double *res,
                     double **jacs = nullptr) const = 0;
+
+  /**
+   * Use first estimate jacobians: the parameters in `lin_points` are at their
+   * value in it when the jacobians are evaluated, the residual is not affected
+   */
+  void set_lin_points(const LinPointsPtr &lin_points);
+
+  /** Evaluate like `eval`, with the jacobians at the first estimates if any */
+  bool eval_fej(double const *const *params,
+                double *res,
+                double **jacs = nullptr) const;
 
   /** Check jacobian */
   bool check_jacobian(const int param_idx,
