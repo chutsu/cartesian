@@ -63,7 +63,7 @@ void SwfTracker::track_features(const timestamp_t ts,
     std::vector<uchar> keep(tracked.size(), 1);
     if (tracked.size() >= 8) {
       std::vector<uchar> ransac_inliers;
-      Ransac::run(camera_geom, kps_i, kps_j, ransac_inliers);
+      Ransac::filter(camera_geom, kps_i, kps_j, ransac_inliers);
       if (ransac_inliers.size() == keep.size()) {
         keep = ransac_inliers;
       }
