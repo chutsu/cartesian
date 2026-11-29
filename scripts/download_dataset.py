@@ -13,10 +13,14 @@ The datasets are downloaded into `<dst-dir>/euroc`, `<dst-dir>/kitti_odometry`
 or `<dst-dir>/kitti_raw`.
 """
 import argparse
+import io
 import os
 import sys
+import time
+import urllib.error
 import urllib.request
 import zipfile
+import zlib
 from typing import Dict, List, Optional
 
 from tqdm import tqdm
@@ -74,6 +78,139 @@ def download(url: str, save_dir: str) -> None:
       response.close()
 
 
+USER_AGENT = "Mozilla/5.0 (compatible; download_dataset.py)"
+
+
+def http_range(url: str, start: int, end: int, retries: int = 5):
+  """Open a request for the bytes `start` to `end` (inclusive) of `url`.
+
+  Retries with a backoff if the server is busy (429) or fails (5xx).
+
+  Args:
+    url: URL of the file, the server must support range requests.
+    start: First byte.
+    end: Last byte.
+    retries: Number of attempts.
+
+  Returns:
+    The response, read it to get the bytes.
+  """
+  headers = {"Range": f"bytes={start}-{end}", "User-Agent": USER_AGENT}
+  for attempt in range(retries):
+    try:
+      response = urllib.request.urlopen(
+          urllib.request.Request(url, headers=headers), timeout=60)
+      if response.status != 206:
+        raise RuntimeError(f"{url} does not support range requests")
+      return response
+    except urllib.error.HTTPError as error:
+      if attempt + 1 == retries or (error.code != 429 and error.code < 500):
+        raise
+      time.sleep(10 * 2**attempt)
+  raise RuntimeError("unreachable")
+
+
+class HttpFile(io.RawIOBase):
+  """A read-only, seekable file over HTTP range requests.
+
+  It lets `zipfile` read the central directory of a remote zip file, which is
+  at its end, without downloading the rest of it.
+  """
+
+  def __init__(self, url: str):
+    super().__init__()
+    self.url = url
+    self.pos = 0
+    with http_range(url, 0, 0) as response:
+      self.size = int(response.headers["Content-Range"].split("/")[1])
+
+  def readable(self) -> bool:
+    return True
+
+  def seekable(self) -> bool:
+    return True
+
+  def tell(self) -> int:
+    return self.pos
+
+  def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+    base = {io.SEEK_SET: 0, io.SEEK_CUR: self.pos, io.SEEK_END: self.size}
+    self.pos = base[whence] + offset
+    return self.pos
+
+  def readinto(self, buffer) -> int:
+    n = min(len(buffer), self.size - self.pos)
+    if n <= 0:
+      return 0
+    with http_range(self.url, self.pos, self.pos + n - 1) as response:
+      data = response.read()
+    buffer[:len(data)] = data
+    self.pos += len(data)
+    return len(data)
+
+
+def download_zip_member(url: str, member: str, save_path: str) -> None:
+  """Download a single file out of a remote zip file, with a progress bar.
+
+  Only the central directory of the zip file and the member are downloaded,
+  the member is streamed with one range request and decompressed on the fly.
+
+  Args:
+    url: URL of the zip file, the server must support range requests.
+    member: Path of the file in the zip file.
+    save_path: Path to save the file to.
+
+  Returns:
+    None.
+
+  Raises:
+    RuntimeError: If the member is corrupted or uses an unsupported
+      compression.
+  """
+  # Locate the member, its data follows its local header
+  remote = HttpFile(url)
+  with zipfile.ZipFile(io.BufferedReader(remote, buffer_size=1 << 16)) as zf:
+    info = zf.getinfo(member)
+  remote.seek(info.header_offset)
+  header = remote.read(30)
+  if header[:4] != b"PK\x03\x04":
+    raise RuntimeError(f"Bad local header of [{member}]")
+  name_len = int.from_bytes(header[26:28], "little")
+  extra_len = int.from_bytes(header[28:30], "little")
+  start = info.header_offset + 30 + name_len + extra_len
+  end = start + info.compress_size - 1
+
+  # Stream and decompress it
+  if info.compress_type == zipfile.ZIP_DEFLATED:
+    decompressor = zlib.decompressobj(-zlib.MAX_WBITS)
+    decompress = decompressor.decompress
+  elif info.compress_type == zipfile.ZIP_STORED:
+    decompress = lambda chunk: chunk
+  else:
+    raise RuntimeError(f"Unsupported compression of [{member}]")
+
+  desc = f"Downloading [{os.path.basename(member)}]"
+  crc = 0
+  with http_range(url, start, end) as response, open(save_path, "wb") as out, \
+      tqdm(total=info.compress_size, unit='B', unit_scale=True, desc=desc) as pbar:
+    while True:
+      chunk = response.read(1 << 20)
+      if not chunk:
+        break
+      data = decompress(chunk)
+      crc = zlib.crc32(data, crc)
+      out.write(data)
+      pbar.update(len(chunk))
+    if info.compress_type == zipfile.ZIP_DEFLATED:
+      data = decompressor.flush()
+      crc = zlib.crc32(data, crc)
+      out.write(data)
+
+  if crc != info.CRC or os.path.getsize(save_path) != info.file_size:
+    os.remove(save_path)
+    raise RuntimeError(f"Corrupted download of [{member}]")
+
+
 def extract_zip(src: str, dst: Optional[str] = None) -> None:
   """Extract a zip file.
 
@@ -97,6 +234,36 @@ def extract_zip(src: str, dst: Optional[str] = None) -> None:
 ################################################################################
 # EUROC DATASET
 ################################################################################
+
+# The EuRoC dataset is on the ETH Research Collection
+# (https://doi.org/10.3929/ethz-b-000690084) as one zip file per environment.
+# The sequences are in them as `<environment>/<sequence>/<sequence>.zip` (and
+# `.bag`), the same paths as on the former server.
+EUROC_URL = "https://www.research-collection.ethz.ch/server/api/core/bitstreams"
+EUROC_ARCHIVES: Dict[str, str] = {
+    "calibration_datasets": "5732e864-10f1-49e7-befb-669ee29ff770",
+    "machine_hall": "7b2419c1-62b5-4714-b7f8-485e5fe3e5fe",
+    "vicon_room1": "02ecda9a-298f-498b-970c-b7c44334d880",
+    "vicon_room2": "ea12bc01-3677-4b4c-853d-87c7870b8c44",
+}
+
+
+def download_euroc_file(path: str, save_dir: str) -> str:
+  """Download a file of the EuRoC dataset out of its environment zip file.
+
+  Args:
+    path: Path of the file in the dataset, e.g.
+      `machine_hall/MH_01_easy/MH_01_easy.zip`.
+    save_dir: Directory to save the file in, it must already exist.
+
+  Returns:
+    The path of the downloaded file, `save_dir/<basename of path>`.
+  """
+  environment = path.split("/")[0]
+  url = f"{EUROC_URL}/{EUROC_ARCHIVES[environment]}/content"
+  save_path = os.path.join(save_dir, os.path.basename(path))
+  download_zip_member(url, path, save_path)
+  return save_path
 
 
 def euroc_name(path: str) -> str:
@@ -160,7 +327,6 @@ def download_euroc_sequences(dst_dir: str,
   Raises:
     ValueError: If a name is not one of the sequences.
   """
-  base_url = "http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset"
   seqs = [
       "calibration_datasets/cam_april/cam_april.zip",
       "calibration_datasets/cam_checkerboard/cam_checkerboard.zip",
@@ -188,7 +354,7 @@ def download_euroc_sequences(dst_dir: str,
   # Download sequences
   for seq in seqs:
     # Download
-    download(os.path.join(base_url, seq), archive_path)
+    zip_path = download_euroc_file(seq, archive_path)
 
     # Create sequence directory
     seq_name = euroc_name(seq)
@@ -196,7 +362,6 @@ def download_euroc_sequences(dst_dir: str,
     os.makedirs(seq_dir, exist_ok=True)
 
     # Extract sequence into directory
-    zip_path = os.path.join(archive_path, os.path.basename(seq))
     extract_zip(zip_path, seq_dir)
 
 
@@ -218,7 +383,6 @@ def download_euroc_rosbags(dst_dir: str,
   Raises:
     ValueError: If a name is not one of the sequences with a ROS bag.
   """
-  base_url = "http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset"
   bags = [
       "machine_hall/MH_01_easy/MH_01_easy.bag",
       "machine_hall/MH_02_easy/MH_02_easy.bag",
@@ -241,10 +405,9 @@ def download_euroc_rosbags(dst_dir: str,
   # Download sequences
   for bag in bags:
     # Download
-    download(os.path.join(base_url, bag), ds_path)
+    old_bag_path = download_euroc_file(bag, ds_path)
 
     # Rename bag file without the easy, medium and difficult tags
-    old_bag_path = os.path.join(ds_path, os.path.basename(bag))
     new_bag_path = os.path.join(ds_path, euroc_name(bag) + ".bag")
     os.rename(old_bag_path, new_bag_path)
 
