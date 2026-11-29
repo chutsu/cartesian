@@ -54,7 +54,6 @@ private:
   std::map<timestamp_t, std::vector<Factor>> factors_; // By the frame it is of
   std::map<size_t, int> point_refs_; // Number of factors of the points
   std::set<size_t> guessed_points_;  // Points at the initial guess, not triangulated
-  std::shared_ptr<LinPoints> lin_points_ = std::make_shared<LinPoints>();
   std::shared_ptr<MarginalError> prior_; // Marginalization of the old frames
   ceres::ResidualBlockId prior_id_ = nullptr;
 
@@ -120,7 +119,6 @@ public:
   int optimize_max_iters = 10;      // Max iterations of the optimization
   int window_size = 0;              // Number of recent frames optimized, 0: all
   bool marginalize = true;          // Marginalize the frames that leave window
-  bool first_estimates = true;      // First estimate jacobians with the prior
 
   /*****************************************************************************
    * MEMBERS
