@@ -1652,6 +1652,22 @@ Vec2 rmse(const Vec2s &vecs);
 Vec3 rmse(const Vec3s &vecs);
 
 /**
+ * Rigid transform T that aligns the estimated positions `est` to the ground
+ * truth `gnd`, so that `T * p_est` is close to `p_gnd`. Only the timestamps
+ * that are in both are used, and there is no scale, the estimate is metric.
+ */
+Mat4 align_trajectory(const std::map<timestamp_t, Vec3> &est,
+                      const std::map<timestamp_t, Vec3> &gnd);
+
+/**
+ * Position error [m], root mean squared, of the estimated positions `est`
+ * after they are rigidly aligned to the ground truth `gnd`. Only the
+ * timestamps that are in both are used.
+ */
+double trajectory_rmse(const std::map<timestamp_t, Vec3> &est,
+                       const std::map<timestamp_t, Vec3> &gnd);
+
+/**
  * Multivariate normal.
  */
 Vec3 mvn(std::default_random_engine &engine,

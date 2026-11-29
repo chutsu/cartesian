@@ -2190,6 +2190,41 @@ Vec3 rmse(const Vec3s &vecs) {
   return Vec3{rmse(x), rmse(y), rmse(z)};
 }
 
+Mat4 align_trajectory(const std::map<timestamp_t, Vec3> &est,
+                      const std::map<timestamp_t, Vec3> &gnd) {
+  std::vector<Vec3> p_est;
+  std::vector<Vec3> p_gnd;
+  for (const auto &[ts, p] : est) {
+    if (gnd.count(ts)) {
+      p_est.push_back(p);
+      p_gnd.push_back(gnd.at(ts));
+    }
+  }
+
+  Eigen::Matrix<double, 3, Eigen::Dynamic> src(3, p_est.size());
+  Eigen::Matrix<double, 3, Eigen::Dynamic> dst(3, p_est.size());
+  for (size_t i = 0; i < p_est.size(); i++) {
+    src.col(i) = p_est[i];
+    dst.col(i) = p_gnd[i];
+  }
+  return Eigen::umeyama(src, dst, false); // No scale, it is metric
+}
+
+double trajectory_rmse(const std::map<timestamp_t, Vec3> &est,
+                       const std::map<timestamp_t, Vec3> &gnd) {
+  const Mat4 T = align_trajectory(est, gnd);
+
+  std::vector<double> errors;
+  for (const auto &[ts, p_est] : est) {
+    if (gnd.count(ts) == 0) {
+      continue;
+    }
+    const Vec3 p = T.block<3, 3>(0, 0) * p_est + T.block<3, 1>(0, 3);
+    errors.push_back((p - gnd.at(ts)).norm());
+  }
+  return rmse(errors);
+}
+
 Vec3 mvn(std::default_random_engine &engine,
          const Vec3 &mu,
          const Vec3 &stdev) {
