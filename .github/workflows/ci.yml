@@ -85,6 +85,7 @@ jobs:
         path: ~/data
         key: ${{ steps.euroc.outputs.cache-primary-key }}
 
+    # Run unit-tests
     - name: Run unit-tests
       run: |
         docker run --rm \

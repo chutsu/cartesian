@@ -108,7 +108,7 @@ add_library(
   lib/cv/Ransac.cpp
   lib/cv/Swf.cpp
   lib/cv/FeatureTrack.cpp
-  lib/cv/SwfTracker.cpp
+  lib/cv/FeatureTracker.cpp
   # dataset
   lib/dataset/Euroc.cpp
   lib/dataset/Kitti.cpp
