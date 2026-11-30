@@ -53,6 +53,7 @@ define git_clone
 	|| { tail -n 200 "$(LOG_PATH)/$(call get_repo_name,$(1)).log"; exit 1; }
 endef
 
+# Build and install $(1) with cmake, $(2) are optional extra cmake arguments
 define cmake_build
 	@echo "Building [$(1)] ..."
 	@( \
@@ -64,6 +65,7 @@ define cmake_build
 			-DCMAKE_BUILD_TYPE=Release \
 			-DCMAKE_PREFIX_PATH=$(PREFIX) \
 			-DCMAKE_INSTALL_PREFIX=$(PREFIX) \
+			$(2) \
 			.. \
 		&& make -j$(NUM_PROCS) \
 		&& make install; \
@@ -174,11 +176,14 @@ build-apriltag: setup
 build-ethz_apriltag: setup
 	$(call cmake_build,ethz_apriltag)
 
-# The flann headers use lz4, link it into the pcl libraries and tools
+# The flann headers use lz4, link it into the pcl libraries and tools. PCL
+# builds with -march=native by default and passes it on to the code that uses
+# it, the libraries then crash with an illegal instruction (SIGILL) on a CPU
+# other than the one they were built on, e.g. the docker image in CI
 build-pcl: export LDFLAGS := -Wl,--no-as-needed -llz4
 build-pcl: setup
 	$(call git_clone,$(PCL_REPO),$(PCL_VERSION))
-	$(call cmake_build,pcl)
+	$(call cmake_build,pcl,-DPCL_ENABLE_MARCHNATIVE=OFF)
 
 build-rerun: setup
 	@wget $(RERUN_URL) -O $(SRC_PATH)/$(shell basename $(RERUN_URL))
