@@ -37,18 +37,23 @@ static void print_double_array(const char *prefix,
 }
 
 static int64_t parse_dateline(const char *dt_str) {
-  // Parse
-  struct tm tm;
-  int fractional_seconds;
-  sscanf(dt_str,
-         "%d-%d-%d %d:%d:%d.%d",
-         &tm.tm_year,
-         &tm.tm_mon,
-         &tm.tm_mday,
-         &tm.tm_hour,
-         &tm.tm_min,
-         &tm.tm_sec,
-         &fractional_seconds);
+  // Parse, the fields that are not parsed must be zero, and mktime() decides if
+  // daylight saving time is in effect, else it may fail on garbage
+  struct tm tm = {};
+  tm.tm_isdst = -1;
+  int fractional_seconds = 0;
+  const int num_parsed = sscanf(dt_str,
+                                "%d-%d-%d %d:%d:%d.%d",
+                                &tm.tm_year,
+                                &tm.tm_mon,
+                                &tm.tm_mday,
+                                &tm.tm_hour,
+                                &tm.tm_min,
+                                &tm.tm_sec,
+                                &fractional_seconds);
+  if (num_parsed < 6) {
+    KITTI_FATAL("Failed to parse date [%s]", dt_str);
+  }
   tm.tm_year -= 1900; // Adjust for tm_year (years since 1900)
   tm.tm_mon -= 1;     // Adjust for 0-based months
 
