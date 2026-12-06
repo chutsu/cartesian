@@ -10,8 +10,8 @@
 namespace cartesian {
 
 // Forward declaration
-class MarginalFactor;
-using MarginalFactorPtr = std::shared_ptr<MarginalFactor>;
+class MarginalizationFactor;
+using MarginalizationFactorPtr = std::shared_ptr<MarginalizationFactor>;
 
 /**
  * Marginalization prior factor
@@ -34,19 +34,19 @@ using MarginalFactorPtr = std::shared_ptr<MarginalFactor>;
  * iteratively reweighted least squares, at the linearization point, so that an
  * outlier does not get the full weight of a quadratic in the prior.
  */
-class MarginalFactor : public ResidualBlock {
+class MarginalizationFactor : public ResidualBlock {
 private:
   std::vector<int> offsets_; // Offset of each parameter in the tangent space
   std::vector<VecX> x0_;     // Linearization point of the parameters
   VecX r0_;                  // Linearized residuals at x0
   MatX J0_;                  // Linearized jacobians at x0
 
-  MarginalFactor(const std::vector<double *> &param_ptrs,
-                 const std::vector<ParamBlock::Type> &param_types,
-                 const std::vector<int> &offsets,
-                 const std::vector<VecX> &x0,
-                 const VecX &r0,
-                 const MatX &J0);
+  MarginalizationFactor(const std::vector<double *> &param_ptrs,
+                        const std::vector<ParamBlock::Type> &param_types,
+                        const std::vector<int> &offsets,
+                        const std::vector<VecX> &x0,
+                        const VecX &r0,
+                        const MatX &J0);
 
   /** Difference of the parameters from the linearization point */
   VecX delta_chi(double const *const *params) const;
@@ -56,7 +56,7 @@ public:
    * Marginalize `marg_params` out of `factors`. Returns nullptr if there is
    * nothing left to put a prior on.
    */
-  static std::shared_ptr<MarginalFactor>
+  static std::shared_ptr<MarginalizationFactor>
   create(const ResidualBlockPtrs &factors,
          const std::vector<double *> &marg_params,
          const std::set<double *> &fixed_params = {},

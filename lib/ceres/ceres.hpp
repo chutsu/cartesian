@@ -2,7 +2,7 @@
 #include "CalibCameraFactor.hpp"
 #include "CalibCameraImuFactor.hpp"
 #include "ImuFactor.hpp"
-#include "MarginalFactor.hpp"
+#include "MarginalizationFactor.hpp"
 #include "ParamBlock.hpp"
 #include "PoseManifold.hpp"
 #include "ResidualBlock.hpp"

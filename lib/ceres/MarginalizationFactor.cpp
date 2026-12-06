@@ -1,4 +1,4 @@
-#include "MarginalFactor.hpp"
+#include "MarginalizationFactor.hpp"
 
 #include <algorithm>
 #include <map>
@@ -10,23 +10,24 @@ static bool is_pose(const ParamBlock::Type type) {
          type == ParamBlock::FIDUCIAL;
 }
 
-MarginalFactor::MarginalFactor(const std::vector<double *> &param_ptrs,
-                               const std::vector<ParamBlock::Type> &param_types,
-                               const std::vector<int> &offsets,
-                               const std::vector<VecX> &x0,
-                               const VecX &r0,
-                               const MatX &J0)
-    : ResidualBlock{"MarginalFactor",
+MarginalizationFactor::MarginalizationFactor(
+    const std::vector<double *> &param_ptrs,
+    const std::vector<ParamBlock::Type> &param_types,
+    const std::vector<int> &offsets,
+    const std::vector<VecX> &x0,
+    const VecX &r0,
+    const MatX &J0)
+    : ResidualBlock{"MarginalizationFactor",
                     param_ptrs,
                     param_types,
                     static_cast<int>(r0.size())},
       offsets_{offsets}, x0_{x0}, r0_{r0}, J0_{J0} {}
 
-std::shared_ptr<MarginalFactor>
-MarginalFactor::create(const ResidualBlockPtrs &factors,
-                       const std::vector<double *> &marg_params,
-                       const std::set<double *> &fixed_params,
-                       const std::vector<const ceres::LossFunction *> &losses) {
+std::shared_ptr<MarginalizationFactor> MarginalizationFactor::create(
+    const ResidualBlockPtrs &factors,
+    const std::vector<double *> &marg_params,
+    const std::set<double *> &fixed_params,
+    const std::vector<const ceres::LossFunction *> &losses) {
   // Collect the parameters of the factors, the ones to marginalize go first
   std::map<double *, ParamBlock::Type> types;
   std::vector<double *> order;
@@ -168,11 +169,11 @@ MarginalFactor::create(const ResidualBlockPtrs &factors,
     x0.push_back(Eigen::Map<VecX>(ptr, ParamBlock::get_param_size(type)));
   }
 
-  return std::shared_ptr<MarginalFactor>(
-      new MarginalFactor(remain, remain_types, offsets, x0, r0, J0));
+  return std::shared_ptr<MarginalizationFactor>(
+      new MarginalizationFactor(remain, remain_types, offsets, x0, r0, J0));
 }
 
-VecX MarginalFactor::delta_chi(double const *const *params) const {
+VecX MarginalizationFactor::delta_chi(double const *const *params) const {
   VecX dx = VecX::Zero(r0_.size());
   for (size_t i = 0; i < param_ptrs_.size(); i++) {
     const auto type = param_types_[i];
@@ -195,9 +196,9 @@ VecX MarginalFactor::delta_chi(double const *const *params) const {
   return dx;
 }
 
-bool MarginalFactor::eval(double const *const *params,
-                          double *res,
-                          double **jacs) const {
+bool MarginalizationFactor::eval(double const *const *params,
+                                 double *res,
+                                 double **jacs) const {
   Eigen::Map<VecX> e(res, r0_.size());
   e = r0_ + J0_ * delta_chi(params);
 

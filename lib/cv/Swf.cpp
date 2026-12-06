@@ -242,7 +242,7 @@ void Swf::slide_window() {
   // marginalized too. The visual factors of the points that are still at the
   // initial guess (`init_depth`) are dropped instead, their depth is only a
   // guess.
-  std::shared_ptr<MarginalFactor> prior;
+  std::shared_ptr<MarginalizationFactor> prior;
   if (marginalize) {
     set_constant_params();
 
@@ -278,7 +278,7 @@ void Swf::slide_window() {
         }
       }
     }
-    prior = MarginalFactor::create(marg_factors, marg_params, fixed, losses);
+    prior = MarginalizationFactor::create(marg_factors, marg_params, fixed, losses);
   }
 
   // Remove the factors of the frame, the visual factors and the imu factor

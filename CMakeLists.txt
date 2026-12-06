@@ -85,7 +85,7 @@ add_library(
   lib/camera/UnifiedCameraModel.cpp
   # ceres
   lib/ceres/ImuFactor.cpp
-  lib/ceres/MarginalFactor.cpp
+  lib/ceres/MarginalizationFactor.cpp
   lib/ceres/ParamBlock.cpp
   lib/ceres/PoseManifold.cpp
   lib/ceres/TiltManifold.cpp
@@ -174,7 +174,7 @@ add_executable(unittests
   tests/ceres/TestCalibCameraImuFactor.cpp
   tests/ceres/TestCalibCameraImuFactor.cpp
   tests/ceres/TestImuFactor.cpp
-  tests/ceres/TestMarginalFactor.cpp
+  tests/ceres/TestMarginalizationFactor.cpp
   tests/ceres/TestTiltManifold.cpp
   tests/ceres/TestVisionFactor.cpp
   # core
