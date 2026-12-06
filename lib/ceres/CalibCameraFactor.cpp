@@ -14,11 +14,11 @@ CalibCameraFactor::CalibCameraFactor(
 
 std::shared_ptr<CalibCameraFactor>
 CalibCameraFactor::create(const std::shared_ptr<CameraGeometry> &camera,
-                         const std::shared_ptr<CalibTargetGeometry> &target,
-                         const int point_id,
-                         double *T_C0T0,
-                         const Vec2 &z,
-                         const Mat2 &covar) {
+                          const std::shared_ptr<CalibTargetGeometry> &target,
+                          const int point_id,
+                          double *T_C0T0,
+                          const Vec2 &z,
+                          const Mat2 &covar) {
   std::vector<double *> param_ptrs;
   param_ptrs.push_back(T_C0T0);                          // Relative pose T_C0T0
   param_ptrs.push_back(target->points[point_id].data()); // Target point p_Tj
@@ -44,10 +44,10 @@ CalibCameraFactor::create(const std::shared_ptr<CameraGeometry> &camera,
   }
 
   return std::make_shared<CalibCameraFactor>(camera,
-                                            param_ptrs,
-                                            param_types,
-                                            z,
-                                            covar);
+                                             param_ptrs,
+                                             param_types,
+                                             z,
+                                             covar);
 }
 
 bool CalibCameraFactor::valid() const { return valid_; }
@@ -65,8 +65,8 @@ bool CalibCameraFactor::get_reproj_error(double *error) const {
 }
 
 bool CalibCameraFactor::eval(double const *const *params,
-                            double *res,
-                            double **jacs) const {
+                             double *res,
+                             double **jacs) const {
   // Map parameters out
   const Mat4 T_C0T0 = tf(params[0]);
   const Eigen::Map<const Vec3> p_Tj(params[1], 3);

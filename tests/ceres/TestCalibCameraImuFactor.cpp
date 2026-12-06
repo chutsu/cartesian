@@ -216,20 +216,19 @@ TEST(CalibCameraImuFactor, evaluate) {
   const timestamp_t ts_km1 = 0;
   const timestamp_t ts_k = 1e9;
   double time_delay = 0.0; // Not used
-  auto res = CalibCameraImuFactor::
-      create(mode,
-             ts_km1,
-             ts_k,
-             camera_geometry,
-             imu_geometry,
-             target_geometry,
-             sensor_pose.data(), // T_WS at k-1
-             sensor_pose.data(), // T_WS at k
-             target_pose.data(), // T_WT0
-             &time_delay,
-             point_ids[0],
-             keypoints[0], // z_k
-             covar);
+  auto res = CalibCameraImuFactor::create(mode,
+                                          ts_km1,
+                                          ts_k,
+                                          camera_geometry,
+                                          imu_geometry,
+                                          target_geometry,
+                                          sensor_pose.data(), // T_WS at k-1
+                                          sensor_pose.data(), // T_WS at k
+                                          target_pose.data(), // T_WT0
+                                          &time_delay,
+                                          point_ids[0],
+                                          keypoints[0], // z_k
+                                          covar);
 
   // Check residual size and parameter block sizes
   auto block_sizes = res->parameter_block_sizes();
@@ -294,7 +293,8 @@ TEST(CalibCameraImuFactor, evaluate_pose_interp) {
   // Sensor pose at k - 1: moved and rotated with respect to the pose at k
   const Mat4 T_WS_k = tf(sensor_pose);
   const Mat3 dC = euler321(Vec3{0.03, -0.02, 0.04});
-  const Mat4 T_WS_km1 = tf(tf_rot(T_WS_k) * dC, tf_trans(T_WS_k) + Vec3{0.05, -0.03, 0.02});
+  const Mat4 T_WS_km1 =
+      tf(tf_rot(T_WS_k) * dC, tf_trans(T_WS_k) + Vec3{0.05, -0.03, 0.02});
   VecX sensor_pose_km1 = tf_vec(T_WS_km1);
 
   // Residual block, with a time delay and a measurement that is off
@@ -303,20 +303,19 @@ TEST(CalibCameraImuFactor, evaluate_pose_interp) {
   const timestamp_t ts_k = 1e8; // 0.1 s
   double time_delay = 0.012;
   const Vec2 z_k = keypoints[0] + Vec2{1.5, -0.8};
-  auto res = CalibCameraImuFactor::
-      create(CalibCameraImuFactor::POSE_INTERP,
-             ts_km1,
-             ts_k,
-             camera_geometry,
-             imu_geometry,
-             target_geometry,
-             sensor_pose_km1.data(), // T_WS at k-1
-             sensor_pose.data(),     // T_WS at k
-             target_pose.data(),     // T_WT0
-             &time_delay,
-             point_ids[0],
-             z_k,
-             covar);
+  auto res = CalibCameraImuFactor::create(CalibCameraImuFactor::POSE_INTERP,
+                                          ts_km1,
+                                          ts_k,
+                                          camera_geometry,
+                                          imu_geometry,
+                                          target_geometry,
+                                          sensor_pose_km1.data(), // T_WS at k-1
+                                          sensor_pose.data(),     // T_WS at k
+                                          target_pose.data(),     // T_WT0
+                                          &time_delay,
+                                          point_ids[0],
+                                          z_k,
+                                          covar);
 
   ASSERT_EQ(res->num_residuals(), 2);
   ASSERT_EQ(res->parameter_block_sizes().size(), 9);

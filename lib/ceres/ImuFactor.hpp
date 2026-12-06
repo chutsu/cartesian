@@ -10,7 +10,15 @@ namespace cartesian {
 struct ImuFactor;
 using ImuFactorPtr = std::shared_ptr<ImuFactor>;
 
-/** Imu Error */
+/**
+ * Imu preintegration factor between two states `i` and `j`.
+ *
+ * Preintegrates the imu measurements in `imu_buffer` between the two
+ * timestamps (see `propagate`) and constrains the pose, velocity and biases of
+ * `j` w.r.t. `i`. The residual is 15D (rotation, position, velocity, accel
+ * bias, gyro bias), weighted by the square root of the inverse of the
+ * preintegration covariance, or by `set_sqrt_info`.
+ */
 struct ImuFactor : ResidualBlock {
   // Imu parameters and data
   const ImuParams imu_params;
@@ -23,19 +31,19 @@ struct ImuFactor : ResidualBlock {
   Vec3 ba_{0.0, 0.0, 0.0};      // Accel biase at i
   Vec3 bg_{0.0, 0.0, 0.0};      // Gyro biase at i
 
-  double Dt_ = 0.0;                // Preintegration time period [s]
-  MatX state_F_ = eye(15);         // State jacobian
-  MatX state_P_ = zeros(15, 15);   // State covariance
-  MatX sqrt_info_ = eye(15, 15);   // Square root information
+  double Dt_ = 0.0;              // Preintegration time period [s]
+  MatX state_F_ = eye(15);       // State jacobian
+  MatX state_P_ = zeros(15, 15); // State covariance
+  MatX sqrt_info_ = eye(15, 15); // Square root information
 
   /** Pre-integrate the imu measurements with ImuPreintegrate */
   void propagate();
 
   /** Constructor */
   ImuFactor(const std::vector<double *> &param_ptrs,
-           const std::vector<ParamBlock::Type> &param_types,
-           const ImuParams &imu_params_,
-           const ImuBuffer &imu_buffer_);
+            const std::vector<ParamBlock::Type> &param_types,
+            const ImuParams &imu_params_,
+            const ImuBuffer &imu_buffer_);
 
   /** Manually set square root information */
   void set_sqrt_info(const MatX &sqrt_info);
@@ -55,15 +63,15 @@ struct ImuFactor : ResidualBlock {
   /** Return relative velocity dv */
   Vec3 get_relative_velocity() const;
 
-  /** Create residual block */
+  /** Create the factor between pose and speed-biases `i` and `j` */
   static std::shared_ptr<ImuFactor> create(const ImuParams &imu_params_,
-                                          const ImuBuffer &imu_buffer_,
-                                          double *pose_i,
-                                          double *sb_i,
-                                          double *pose_j,
-                                          double *sb_j);
+                                           const ImuBuffer &imu_buffer_,
+                                           double *pose_i,
+                                           double *sb_i,
+                                           double *pose_j,
+                                           double *sb_j);
 
-  /** Evaluate with minimial Jacobians */
+  /** Evaluate the residual and its Jacobians w.r.t. the minimal parameters */
   bool eval(double const *const *params,
             double *res,
             double **jacs) const override;

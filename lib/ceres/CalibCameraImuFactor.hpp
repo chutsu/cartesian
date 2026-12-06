@@ -10,7 +10,11 @@ namespace cartesian {
 class CalibCameraImuFactor;
 using CalibCameraImuFactorPtr = std::shared_ptr<CalibCameraImuFactor>;
 
-/** Reprojection error of a target point in a camera-imu calibration */
+/**
+ * Reprojection factor of a calibration target point in a camera-imu
+ * calibration, optionally with the time delay between the camera and imu.
+ * The residual is 2D, in pixels, weighted by the square root information.
+ */
 class CalibCameraImuFactor : public ResidualBlock {
 public:
   /** STANDARD ignores the time delay, POSE_INTERP extrapolates the pose */
@@ -31,15 +35,15 @@ private:
 public:
   /** Constructor, `z_k` is the measured pixel and `covar` its covariance */
   CalibCameraImuFactor(const Mode mode,
-                      const timestamp_t ts_km1,
-                      const timestamp_t ts_k,
-                      const std::shared_ptr<CameraGeometry> &camera_geometry,
-                      const std::vector<double *> &param_ptrs,
-                      const std::vector<ParamBlock::Type> &param_types,
-                      const Vec2 &z_k,
-                      const Mat2 &covar);
+                       const timestamp_t ts_km1,
+                       const timestamp_t ts_k,
+                       const std::shared_ptr<CameraGeometry> &camera_geometry,
+                       const std::vector<double *> &param_ptrs,
+                       const std::vector<ParamBlock::Type> &param_types,
+                       const Vec2 &z_k,
+                       const Mat2 &covar);
 
-  /** Create the error of target point `point_id`, measured at `z_k` */
+  /** Create the factor of target point `point_id`, measured at `z_k` */
   static CalibCameraImuFactorPtr
   create(CalibCameraImuFactor::Mode mode,
          const timestamp_t ts_km1,
@@ -67,13 +71,13 @@ public:
   /** Get the norm of the reprojection error [px] of the last evaluation */
   bool get_reproj_error(double *error) const;
 
-  /** Evaluate the error with the pose at the time of the view */
+  /** Evaluate the residual with the pose at the time of the view */
   bool eval_std(double const *const *params, double *res, double **jacs) const;
 
-  /** Evaluate the error with the pose extrapolated by the time delay */
+  /** Evaluate the residual with the pose extrapolated by the time delay */
   bool eval_pi(double const *const *params, double *res, double **jacs) const;
 
-  /** Evaluate the error of the mode, with minimal Jacobians */
+  /** Evaluate the residual of the mode, with minimal Jacobians */
   bool eval(double const *const *params,
             double *res,
             double **jacs) const override;

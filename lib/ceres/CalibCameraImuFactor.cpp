@@ -19,18 +19,18 @@ CalibCameraImuFactor::CalibCameraImuFactor(
 
 std::shared_ptr<CalibCameraImuFactor>
 CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,
-                            const timestamp_t ts_km1,
-                            const timestamp_t ts_k,
-                            const std::shared_ptr<CameraGeometry> &camera,
-                            const std::shared_ptr<ImuGeometry> &imu,
-                            const std::shared_ptr<CalibTargetGeometry> &target,
-                            double *sensor_pose_km1,
-                            double *sensor_pose_k,
-                            double *target_pose,
-                            double *time_delay,
-                            const int point_id,
-                            const Vec2 &z_k,
-                            const Mat2 &covar) {
+                             const timestamp_t ts_km1,
+                             const timestamp_t ts_k,
+                             const std::shared_ptr<CameraGeometry> &camera,
+                             const std::shared_ptr<ImuGeometry> &imu,
+                             const std::shared_ptr<CalibTargetGeometry> &target,
+                             double *sensor_pose_km1,
+                             double *sensor_pose_k,
+                             double *target_pose,
+                             double *time_delay,
+                             const int point_id,
+                             const Vec2 &z_k,
+                             const Mat2 &covar) {
   if (mode == STANDARD) {
     std::vector<double *> param_ptrs;
     param_ptrs.push_back(sensor_pose_k); // Sensor pose T_WS at k
@@ -51,13 +51,13 @@ CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,
     param_types.push_back(ParamBlock::INTRINSIC8); // Camera intrinsic
 
     return std::make_shared<CalibCameraImuFactor>(STANDARD,
-                                                 ts_km1,
-                                                 ts_k,
-                                                 camera,
-                                                 param_ptrs,
-                                                 param_types,
-                                                 z_k,
-                                                 covar);
+                                                  ts_km1,
+                                                  ts_k,
+                                                  camera,
+                                                  param_ptrs,
+                                                  param_types,
+                                                  z_k,
+                                                  covar);
 
   } else if (mode == POSE_INTERP) {
     std::vector<double *> param_ptrs;
@@ -83,13 +83,13 @@ CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,
     param_types.push_back(ParamBlock::POSE);       // Sensor pose T_WS at k-1
 
     return std::make_shared<CalibCameraImuFactor>(POSE_INTERP,
-                                                 ts_km1,
-                                                 ts_k,
-                                                 camera,
-                                                 param_ptrs,
-                                                 param_types,
-                                                 z_k,
-                                                 covar);
+                                                  ts_km1,
+                                                  ts_k,
+                                                  camera,
+                                                  param_ptrs,
+                                                  param_types,
+                                                  z_k,
+                                                  covar);
   }
 
   throw std::runtime_error("Invalid CalibCameraImuFactor mode!");
@@ -110,8 +110,8 @@ bool CalibCameraImuFactor::get_reproj_error(double *error) const {
 }
 
 bool CalibCameraImuFactor::eval_std(double const *const *params,
-                                   double *res,
-                                   double **jacs) const {
+                                    double *res,
+                                    double **jacs) const {
   // Map parameters out
   const Mat4 T_WS_k = tf(params[0]);               // Sensor pose
   const Mat4 T_WT0 = tf(params[1]);                // Target pose
@@ -251,8 +251,8 @@ bool CalibCameraImuFactor::eval_std(double const *const *params,
 }
 
 bool CalibCameraImuFactor::eval_pi(double const *const *params,
-                                  double *res,
-                                  double **jacs) const {
+                                   double *res,
+                                   double **jacs) const {
   // Map parameters out
   const Mat4 T_WS_k = tf(params[0]);               // Sensor pose
   const Mat4 T_WT0 = tf(params[1]);                // Target pose
@@ -317,8 +317,7 @@ bool CalibCameraImuFactor::eval_pi(double const *const *params,
   // Evaluate now: `auto` would keep an expression that refers to the temporary
   // matrix of skew(), which is gone after this statement
   const Mat<2, 3> J_std_trans = Jhw * -C_CiW;
-  const Mat<2, 3> J_std_rot =
-      Jhw * -C_CiW * skew(p_W - r_delayed) * -C_delayed;
+  const Mat<2, 3> J_std_rot = Jhw * -C_CiW * skew(p_W - r_delayed) * -C_delayed;
   if (jacs == nullptr || !valid_) {
     return true;
   }
@@ -425,8 +424,8 @@ bool CalibCameraImuFactor::eval_pi(double const *const *params,
 }
 
 bool CalibCameraImuFactor::eval(double const *const *params,
-                               double *res,
-                               double **jacs) const {
+                                double *res,
+                                double **jacs) const {
   switch (mode_) {
     case STANDARD: return eval_std(params, res, jacs);
     case POSE_INTERP: return eval_pi(params, res, jacs);

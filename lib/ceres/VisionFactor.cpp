@@ -2,21 +2,22 @@
 
 namespace cartesian {
 
-VisionFactor::VisionFactor(const std::shared_ptr<CameraGeometry> &camera_geometry,
-                         const std::vector<double *> &param_ptrs,
-                         const std::vector<ParamBlock::Type> &param_types,
-                         const Vec2 &z,
-                         const Mat2 &covar)
+VisionFactor::VisionFactor(
+    const std::shared_ptr<CameraGeometry> &camera_geometry,
+    const std::vector<double *> &param_ptrs,
+    const std::vector<ParamBlock::Type> &param_types,
+    const Vec2 &z,
+    const Mat2 &covar)
     : ResidualBlock{"VisionFactor", param_ptrs, param_types, 2},
       camera_geometry_{camera_geometry}, z_{z}, covar_{covar},
       info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {}
 
 std::shared_ptr<VisionFactor>
 VisionFactor::create(const std::shared_ptr<CameraGeometry> &camera,
-                    double *T_WB,
-                    double *p_W,
-                    const Vec2 &z,
-                    const Mat2 &covar) {
+                     double *T_WB,
+                     double *p_W,
+                     const Vec2 &z,
+                     const Mat2 &covar) {
   std::vector<double *> param_ptrs;
   param_ptrs.push_back(T_WB);
   param_ptrs.push_back(p_W);
@@ -30,10 +31,10 @@ VisionFactor::create(const std::shared_ptr<CameraGeometry> &camera,
   param_types.push_back(ParamBlock::INTRINSIC8);
 
   return std::make_shared<VisionFactor>(camera,
-                                       param_ptrs,
-                                       param_types,
-                                       z,
-                                       covar);
+                                        param_ptrs,
+                                        param_types,
+                                        z,
+                                        covar);
 }
 
 bool VisionFactor::valid() const { return valid_; }
@@ -51,8 +52,8 @@ bool VisionFactor::get_reproj_error(double *error) const {
 }
 
 bool VisionFactor::eval(double const *const *params,
-                       double *res,
-                       double **jacs) const {
+                        double *res,
+                        double **jacs) const {
   // Map parameters out
   const Mat4 T_WB = tf(params[0]);                          // Body pose
   const Vec3 p_W{params[1][0], params[1][1], params[1][2]}; // Point

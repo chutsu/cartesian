@@ -186,11 +186,11 @@ TEST(CalibCameraFactor, evaluate) {
   const Mat4 T_BF = T_WC0.inverse() * T_WT0;
   VecX relpose = tf_vec(T_BF);
   auto resblock = CalibCameraFactor::create(camera_geometry,
-                                           target_geometry,
-                                           point_ids[0],
-                                           relpose.data(),
-                                           keypoints[0],
-                                           covar);
+                                            target_geometry,
+                                            point_ids[0],
+                                            relpose.data(),
+                                            keypoints[0],
+                                            covar);
 
   // Check residual size and parameter block sizes
   auto block_sizes = resblock->parameter_block_sizes();

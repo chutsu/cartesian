@@ -19,7 +19,7 @@ namespace cartesian {
  * calibration is estimated from the last `window_size` views.
  */
 struct CalibCamera : CalibProblem {
-  using CameraResiduals = std::map<int, std::vector<CalibCameraErrorPtr>>;
+  using CameraResiduals = std::map<int, std::vector<CalibCameraFactorPtr>>;
   std::map<timestamp_t, CameraResiduals> resblocks;
 
   // Sliding window

@@ -11,10 +11,10 @@ namespace cartesian {
 
 // Forward declaration
 class MarginalFactor;
-using MarginalErrorPtr = std::shared_ptr<MarginalFactor>;
+using MarginalFactorPtr = std::shared_ptr<MarginalFactor>;
 
 /**
- * Marginalization prior
+ * Marginalization prior factor
  *
  * Marginalizes the parameters `marg_params` out of `factors` with the Schur
  * complement of their Gauss-Newton Hessian, and keeps the result as a
@@ -42,11 +42,11 @@ private:
   MatX J0_;                  // Linearized jacobians at x0
 
   MarginalFactor(const std::vector<double *> &param_ptrs,
-                const std::vector<ParamBlock::Type> &param_types,
-                const std::vector<int> &offsets,
-                const std::vector<VecX> &x0,
-                const VecX &r0,
-                const MatX &J0);
+                 const std::vector<ParamBlock::Type> &param_types,
+                 const std::vector<int> &offsets,
+                 const std::vector<VecX> &x0,
+                 const VecX &r0,
+                 const MatX &J0);
 
   /** Difference of the parameters from the linearization point */
   VecX delta_chi(double const *const *params) const;

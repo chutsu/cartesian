@@ -29,9 +29,9 @@ void ImuFactor::propagate() {
 }
 
 ImuFactor::ImuFactor(const std::vector<double *> &param_ptrs_,
-                   const std::vector<ParamBlock::Type> &param_types_,
-                   const ImuParams &imu_params_,
-                   const ImuBuffer &imu_buffer_)
+                     const std::vector<ParamBlock::Type> &param_types_,
+                     const ImuParams &imu_params_,
+                     const ImuBuffer &imu_buffer_)
     : ResidualBlock{"ImuFactor", param_ptrs_, param_types_, 15},
       imu_params{imu_params_}, imu_buffer{imu_buffer_} {
   assert(imu_params.acc_noise_density > 0);
@@ -55,25 +55,25 @@ Vec3 ImuFactor::get_relative_position() const { return dr_; }
 Vec3 ImuFactor::get_relative_velocity() const { return dv_; }
 
 std::shared_ptr<ImuFactor> ImuFactor::create(const ImuParams &imu_params_,
-                                           const ImuBuffer &imu_buffer_,
-                                           double *pose_i,
-                                           double *sb_i,
-                                           double *pose_j,
-                                           double *sb_j) {
+                                             const ImuBuffer &imu_buffer_,
+                                             double *pose_i,
+                                             double *sb_i,
+                                             double *pose_j,
+                                             double *sb_j) {
   std::vector<double *> param_ptrs = {pose_i, sb_i, pose_j, sb_j};
   std::vector<ParamBlock::Type> param_types = {ParamBlock::POSE,
                                                ParamBlock::SPEED_BIASES,
                                                ParamBlock::POSE,
                                                ParamBlock::SPEED_BIASES};
   return std::make_shared<ImuFactor>(param_ptrs,
-                                    param_types,
-                                    imu_params_,
-                                    imu_buffer_);
+                                     param_types,
+                                     imu_params_,
+                                     imu_buffer_);
 }
 
 bool ImuFactor::eval(double const *const *params,
-                    double *res,
-                    double **jacs) const {
+                     double *res,
+                     double **jacs) const {
   // Map parameters out
   const Mat4 T_i = tf(params[0]);
   Eigen::Map<const VecX> sb_i(params[1], 9);

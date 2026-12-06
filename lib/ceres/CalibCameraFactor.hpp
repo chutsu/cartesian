@@ -7,9 +7,15 @@ namespace cartesian {
 
 // Forward declaration
 class CalibCameraFactor;
-using CalibCameraErrorPtr = std::shared_ptr<CalibCameraFactor>;
+using CalibCameraFactorPtr = std::shared_ptr<CalibCameraFactor>;
 
-/** Camera Calibration Reprojection Error */
+/**
+ * Reprojection factor of a calibration target point in a camera calibration.
+ *
+ * Projects the target point into camera `Ci` through the pose of the target
+ * and the camera extrinsic, and compares it to the measured pixel `z`. The
+ * residual is 2D, in pixels, weighted by the square root information.
+ */
 class CalibCameraFactor : public ResidualBlock {
 private:
   std::shared_ptr<CameraGeometry> camera_geometry_;
@@ -24,12 +30,12 @@ private:
 public:
   /** Constructor */
   CalibCameraFactor(const std::shared_ptr<CameraGeometry> &camera_geometry,
-                   const std::vector<double *> &param_ptrs,
-                   const std::vector<ParamBlock::Type> &param_types,
-                   const Vec2 &z,
-                   const Mat2 &covar = eye(2));
+                    const std::vector<double *> &param_ptrs,
+                    const std::vector<ParamBlock::Type> &param_types,
+                    const Vec2 &z,
+                    const Mat2 &covar = eye(2));
 
-  /** Create residual block */
+  /** Create the factor of target point `point_id`, measured at pixel `z` */
   static std::shared_ptr<CalibCameraFactor>
   create(const std::shared_ptr<CameraGeometry> &camera,
          const std::shared_ptr<CalibTargetGeometry> &target,
@@ -47,10 +53,10 @@ public:
   /** Get residuals */
   bool get_residuals(Vec2 &r) const;
 
-  /** Get reprojection error */
+  /** Get the norm of the reprojection error [px] of the last evaluation */
   bool get_reproj_error(double *error) const;
 
-  /** Evaluate with minimial Jacobians */
+  /** Evaluate the residual and its Jacobians w.r.t. the minimal parameters */
   bool eval(double const *const *params,
             double *res,
             double **jacs) const override;

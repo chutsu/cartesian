@@ -75,11 +75,11 @@ TEST(ImuFactor, evaluate) {
 
   // Form Imu Error
   auto residual_block = ImuFactor::create(imu_params,
-                                         imu_buffer,
-                                         pose_i.data(),
-                                         sb_i.data(),
-                                         pose_j.data(),
-                                         sb_j.data());
+                                          imu_buffer,
+                                          pose_i.data(),
+                                          sb_i.data(),
+                                          pose_j.data(),
+                                          sb_j.data());
 
   // Check residual size and parameter block sizes
   auto block_sizes = residual_block->parameter_block_sizes();
@@ -233,7 +233,9 @@ TEST(ImuFactor, solve) {
     problem.AddParameterBlock(sb_j, 9);
     problem.SetManifold(pose_i, &pose_plus);
     problem.SetManifold(pose_j, &pose_plus);
-    problem.AddResidualBlock(resblock.get(), nullptr, resblock->get_param_ptrs());
+    problem.AddResidualBlock(resblock.get(),
+                             nullptr,
+                             resblock->get_param_ptrs());
 
     // Update indicies
     start_index = end_index;
@@ -289,7 +291,9 @@ TEST(ImuFactor, sqrt_info_matches_residual_order) {
   imu_params.bias_walk_gyr = 2.0e-6;
   ImuBuffer imu_buffer;
   for (int k = 0; k < 21; ++k) {
-    imu_buffer.add(sec2ts(k * 0.005), Vec3{0.1, 0.2, 9.81}, Vec3{0.3, 0.1, 0.2});
+    imu_buffer.add(sec2ts(k * 0.005),
+                   Vec3{0.1, 0.2, 9.81},
+                   Vec3{0.3, 0.1, 0.2});
   }
 
   VecX pose = VecX::Zero(7);
@@ -303,11 +307,11 @@ TEST(ImuFactor, sqrt_info_matches_residual_order) {
   sb_j(0) = 0.05;
 
   auto block = ImuFactor::create(imu_params,
-                                imu_buffer,
-                                pose.data(),
-                                sb.data(),
-                                pose_j.data(),
-                                sb_j.data());
+                                 imu_buffer,
+                                 pose.data(),
+                                 sb.data(),
+                                 pose_j.data(),
+                                 sb_j.data());
 
   // The covariance is ordered (r, theta, v, ba, bg), the residual (r, v, theta,
   // ba, bg). Swap the blocks of the covariance to the order of the residual
@@ -316,7 +320,8 @@ TEST(ImuFactor, sqrt_info_matches_residual_order) {
   MatX P_res = zeros(15, 15);
   for (int i = 0; i < 5; ++i) {
     for (int j = 0; j < 5; ++j) {
-      P_res.block<3, 3>(3 * i, 3 * j) = P.block<3, 3>(3 * order[i], 3 * order[j]);
+      P_res.block<3, 3>(3 * i, 3 * j) =
+          P.block<3, 3>(3 * order[i], 3 * order[j]);
     }
   }
 
@@ -355,13 +360,19 @@ TEST(ImuFactor, covariance_does_not_depend_on_imu_rate) {
     ImuBuffer imu_buffer;
     const int n = static_cast<int>(rate * 0.2) + 1; // 0.2 s
     for (int k = 0; k < n; ++k) {
-      imu_buffer.add(sec2ts(k / rate), Vec3{0.1, 0.2, 9.81}, Vec3{0.1, 0.05, 0.02});
+      imu_buffer.add(sec2ts(k / rate),
+                     Vec3{0.1, 0.2, 9.81},
+                     Vec3{0.1, 0.05, 0.02});
     }
     VecX pose = VecX::Zero(7);
     pose(6) = 1.0;
     Eigen::Vector<double, 9> sb = Eigen::Vector<double, 9>::Zero();
-    auto block = ImuFactor::create(
-        imu_params, imu_buffer, pose.data(), sb.data(), pose.data(), sb.data());
+    auto block = ImuFactor::create(imu_params,
+                                   imu_buffer,
+                                   pose.data(),
+                                   sb.data(),
+                                   pose.data(),
+                                   sb.data());
     return block->get_matrix_p();
   };
 
@@ -390,8 +401,12 @@ TEST(ImuFactor, relative_rotation_stays_normalized) {
   VecX pose = VecX::Zero(7);
   pose(6) = 1.0;
   Eigen::Vector<double, 9> sb = Eigen::Vector<double, 9>::Zero();
-  auto block = ImuFactor::create(
-      imu_params, imu_buffer, pose.data(), sb.data(), pose.data(), sb.data());
+  auto block = ImuFactor::create(imu_params,
+                                 imu_buffer,
+                                 pose.data(),
+                                 sb.data(),
+                                 pose.data(),
+                                 sb.data());
 
   const Quat dq = block->get_relative_rotation();
   ASSERT_NEAR(dq.norm(), 1.0, 1e-12);

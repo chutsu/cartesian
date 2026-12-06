@@ -11,11 +11,11 @@ static bool is_pose(const ParamBlock::Type type) {
 }
 
 MarginalFactor::MarginalFactor(const std::vector<double *> &param_ptrs,
-                             const std::vector<ParamBlock::Type> &param_types,
-                             const std::vector<int> &offsets,
-                             const std::vector<VecX> &x0,
-                             const VecX &r0,
-                             const MatX &J0)
+                               const std::vector<ParamBlock::Type> &param_types,
+                               const std::vector<int> &offsets,
+                               const std::vector<VecX> &x0,
+                               const VecX &r0,
+                               const MatX &J0)
     : ResidualBlock{"MarginalFactor",
                     param_ptrs,
                     param_types,
@@ -24,9 +24,9 @@ MarginalFactor::MarginalFactor(const std::vector<double *> &param_ptrs,
 
 std::shared_ptr<MarginalFactor>
 MarginalFactor::create(const ResidualBlockPtrs &factors,
-                      const std::vector<double *> &marg_params,
-                      const std::set<double *> &fixed_params,
-                      const std::vector<const ceres::LossFunction *> &losses) {
+                       const std::vector<double *> &marg_params,
+                       const std::set<double *> &fixed_params,
+                       const std::vector<const ceres::LossFunction *> &losses) {
   // Collect the parameters of the factors, the ones to marginalize go first
   std::map<double *, ParamBlock::Type> types;
   std::vector<double *> order;
@@ -109,8 +109,7 @@ MarginalFactor::create(const ResidualBlockPtrs &factors,
         }
         const int idx_j = index.at(ptrs[j]);
         const int size_j = jacs[j].cols();
-        H.block(idx_i, idx_j, size_i, size_j) +=
-            jacs[i].transpose() * jacs[j];
+        H.block(idx_i, idx_j, size_i, size_j) += jacs[i].transpose() * jacs[j];
       }
     }
   }
@@ -120,7 +119,8 @@ MarginalFactor::create(const ResidualBlockPtrs &factors,
   MatX Hrr = H.block(m, m, r, r);
   VecX br = b.segment(m, r);
   if (m > 0) {
-    const MatX Hmm = 0.5 * (H.block(0, 0, m, m) + H.block(0, 0, m, m).transpose());
+    const MatX Hmm =
+        0.5 * (H.block(0, 0, m, m) + H.block(0, 0, m, m).transpose());
     const Eigen::SelfAdjointEigenSolver<MatX> eig(Hmm);
     // Relative to the largest eigenvalue, the imu factors have a wide range
     const double tol_m = std::numeric_limits<double>::epsilon() * m *
@@ -129,8 +129,8 @@ MarginalFactor::create(const ResidualBlockPtrs &factors,
     for (int i = 0; i < m; i++) {
       inv(i) = eig.eigenvalues()(i) > tol_m ? 1.0 / eig.eigenvalues()(i) : 0.0;
     }
-    const MatX Hmm_inv = eig.eigenvectors() * inv.asDiagonal() *
-                         eig.eigenvectors().transpose();
+    const MatX Hmm_inv =
+        eig.eigenvectors() * inv.asDiagonal() * eig.eigenvectors().transpose();
     const MatX Hrm = H.block(m, 0, r, m);
     const MatX Hmr = H.block(0, m, m, r);
     Hrr -= Hrm * Hmm_inv * Hmr;
@@ -186,7 +186,8 @@ VecX MarginalFactor::delta_chi(double const *const *params) const {
       const Quat q0{x_0(6), x_0(3), x_0(4), x_0(5)};
       const Quat dq = q0.inverse() * q;
       dx.segment<3>(offsets_[i]) = x.head<3>() - x_0.head<3>();
-      dx.segment<3>(offsets_[i] + 3) = 2.0 * (dq.w() < 0 ? -1.0 : 1.0) * dq.vec();
+      dx.segment<3>(offsets_[i] + 3) =
+          2.0 * (dq.w() < 0 ? -1.0 : 1.0) * dq.vec();
     } else {
       dx.segment(offsets_[i], size) = x - x_0;
     }
@@ -195,8 +196,8 @@ VecX MarginalFactor::delta_chi(double const *const *params) const {
 }
 
 bool MarginalFactor::eval(double const *const *params,
-                         double *res,
-                         double **jacs) const {
+                          double *res,
+                          double **jacs) const {
   Eigen::Map<VecX> e(res, r0_.size());
   e = r0_ + J0_ * delta_chi(params);
 

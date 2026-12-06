@@ -51,12 +51,12 @@ TEST(MarginalFactor, linear_chain) {
   const Vec3 d{1.0, -1.0, 2.0};
 
   ResidualBlockPtrs factors;
-  factors.push_back(std::make_shared<LinearFactor>(
-      std::vector<double *>{x0.data()},
-      a));
-  factors.push_back(std::make_shared<LinearFactor>(
-      std::vector<double *>{x0.data(), x1.data()},
-      d));
+  factors.push_back(
+      std::make_shared<LinearFactor>(std::vector<double *>{x0.data()}, a));
+  factors.push_back(
+      std::make_shared<LinearFactor>(std::vector<double *>{x0.data(),
+                                                           x1.data()},
+                                     d));
   auto prior = MarginalFactor::create(factors, {x0.data()});
   ASSERT_NE(prior, nullptr);
   ASSERT_EQ(prior->size(), 3);
@@ -134,7 +134,8 @@ TEST(MarginalFactor, dense_random_with_pivoting) {
         A.push_back(100.0 * MatX::Random(rows, 3) * std::pow(10.0, k % 3));
       }
     }
-    auto factor = std::make_shared<DenseFactor>(p, A, 100.0 * VecX::Random(rows));
+    auto factor =
+        std::make_shared<DenseFactor>(p, A, 100.0 * VecX::Random(rows));
     factors.push_back(factor);
     dense.push_back(factor);
   }
@@ -223,9 +224,10 @@ TEST(MarginalFactor, fixed_params) {
   const Vec3 d{1.0, -1.0, 2.0};
 
   ResidualBlockPtrs factors;
-  factors.push_back(std::make_shared<LinearFactor>(
-      std::vector<double *>{x0.data(), x1.data()},
-      d));
+  factors.push_back(
+      std::make_shared<LinearFactor>(std::vector<double *>{x0.data(),
+                                                           x1.data()},
+                                     d));
   auto prior = MarginalFactor::create(factors, {}, {x0.data()});
   ASSERT_NE(prior, nullptr);
   ASSERT_EQ(prior->get_param_ptrs().size(), 1u);
@@ -239,9 +241,9 @@ TEST(MarginalFactor, fixed_params) {
 TEST(MarginalFactor, nothing_remains) {
   Vec3 x0{0.3, -0.2, 0.1};
   ResidualBlockPtrs factors;
-  factors.push_back(std::make_shared<LinearFactor>(
-      std::vector<double *>{x0.data()},
-      Vec3::Zero()));
+  factors.push_back(
+      std::make_shared<LinearFactor>(std::vector<double *>{x0.data()},
+                                     Vec3::Zero()));
   ASSERT_EQ(MarginalFactor::create(factors, {x0.data()}), nullptr);
 }
 
