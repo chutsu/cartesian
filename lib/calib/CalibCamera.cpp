@@ -109,7 +109,7 @@ void CalibCamera::add_view(const std::map<int, CalibTargetMap> &measurements) {
                                                  poses[ts].data(),
                                                  keypoints[i]);
         resblocks[ts][camera_id].push_back(resblock);
-        resblock_ids[ts].push_back(add_residual_block(resblock.get()));
+        resblock_ids[ts].push_back(add_residual_block(resblock));
       }
     }
   }
@@ -118,7 +118,7 @@ void CalibCamera::add_view(const std::map<int, CalibTargetMap> &measurements) {
 void CalibCamera::remove_view(const timestamp_t ts) {
   // The residual blocks first, they use the pose
   for (const auto resblock_id : resblock_ids[ts]) {
-    problem->RemoveResidualBlock(resblock_id);
+    remove_residual_block(resblock_id);
   }
   resblock_ids.erase(ts);
   resblocks.erase(ts);

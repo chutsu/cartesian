@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "ceres/ImuFactor.hpp"
+#include "factors/ImuFactor.hpp"
 #include "imu/ImuPreintegrate.hpp"
 
 namespace cartesian {

@@ -1,5 +1,5 @@
 #pragma once
-#include "ResidualBlock.hpp"
+#include "Factor.hpp"
 #include "imu/ImuGeometry.hpp"
 #include "camera/CameraGeometry.hpp"
 #include "calib/CalibTargetGeometry.hpp"
@@ -15,7 +15,7 @@ using CalibCameraImuFactorPtr = std::shared_ptr<CalibCameraImuFactor>;
  * calibration, optionally with the time delay between the camera and imu.
  * The residual is 2D, in pixels, weighted by the square root information.
  */
-class CalibCameraImuFactor : public ResidualBlock {
+class CalibCameraImuFactor : public Factor {
 public:
   /** STANDARD ignores the time delay, POSE_INTERP extrapolates the pose */
   enum Mode { STANDARD, POSE_INTERP };

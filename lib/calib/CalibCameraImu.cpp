@@ -203,7 +203,7 @@ void CalibCameraImu::add_view(const timestamp_t ts, const Mat4 &T_WS) {
                                           z_km1,
                                           z_k);
       camera_resblocks[ts][cam_id].push_back(resblock);
-      add_residual_block(resblock.get());
+      add_residual_block(resblock);
     }
   };
 
@@ -268,7 +268,7 @@ void CalibCameraImu::add_view(const timestamp_t ts, const Mat4 &T_WS) {
   camera_buffers.clear();
 }
 
-ResidualBlockPtr CalibCameraImu::create_camera_error(
+FactorPtr CalibCameraImu::create_camera_error(
     const timestamp_t ts_km1,
     const timestamp_t ts_k,
     const std::shared_ptr<CameraGeometry> &camera,
@@ -312,7 +312,7 @@ void CalibCameraImu::add_imu_error(const timestamp_t ts_km1,
   auto resblock =
       ImuFactor::create(imu_params, imu_data, pose_km1, sb_km1, pose_k, sb_k);
   imu_resblocks[ts_km1][imu_id] = resblock;
-  add_residual_block(resblock.get());
+  add_residual_block(resblock);
 }
 
 void CalibCameraImu::initialize(const timestamp_t ts) {

@@ -3,11 +3,12 @@
 #include <map>
 #include <set>
 
+#include "../ceres/CeresFactor.hpp"
 #include "../ceres/PoseManifold.hpp"
 #include "../ceres/TiltManifold.hpp"
-#include "../ceres/VisionFactor.hpp"
-#include "../ceres/ImuFactor.hpp"
-#include "../ceres/MarginalizationFactor.hpp"
+#include "../factors/ImuFactor.hpp"
+#include "../factors/MarginalizationFactor.hpp"
+#include "../factors/VisionFactor.hpp"
 #include "../imu/ImuParams.hpp"
 #include "../imu/ImuBuffer.hpp"
 #include "../imu/ImuGeometry.hpp"
@@ -43,18 +44,20 @@ private:
   };
 
   /** A factor in the problem, and the point it measures if any */
-  struct Factor {
-    ResidualBlockPtr block;
+  struct FactorEntry {
+    FactorPtr block;
+    std::shared_ptr<CeresFactor> cost; // Kept alive while the block is in problem
     ceres::ResidualBlockId id;
     int point_id = -1;
   };
 
   std::deque<PendingFrame> pending_frames_;
   std::map<int, FeatureTracker> trackers_;
-  std::map<timestamp_t, std::vector<Factor>> factors_; // By the frame it is of
+  std::map<timestamp_t, std::vector<FactorEntry>> factors_; // By the frame it is of
   std::map<size_t, int> point_refs_; // Number of factors of the points
   std::set<size_t> guessed_points_;  // Points at the initial guess, not triangulated
   std::shared_ptr<MarginalizationFactor> prior_; // Marginalization of the old frames
+  std::shared_ptr<CeresFactor> prior_cost_;
   ceres::ResidualBlockId prior_id_ = nullptr;
 
   /*****************************************************************************

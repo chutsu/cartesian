@@ -6,8 +6,8 @@
 
 #include "imu/ImuGeometry.hpp"
 #include "camera/CameraGeometry.hpp"
-#include "ceres/ParamBlock.hpp"
-#include "ceres/ResidualBlock.hpp"
+#include "factors/ParamBlock.hpp"
+#include "factors/Factor.hpp"
 
 namespace cartesian {
 
@@ -24,7 +24,7 @@ private:
   double final_cost = 0.0;
   double num_iterations = 0.0;
 
-  std::unorderd_map<int, std::shared_ptr<ResidualBlock>> residual_blocks_;
+  std::unorderd_map<int, std::shared_ptr<Factor>> residual_blocks_;
   std::unorderd_map<int, std::shared_ptr<CameraGeometry>> camera_geometries_;
   std::unorderd_map<int, std::shared_ptr<ImuGeometry>> imu_geometries_;
 

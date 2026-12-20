@@ -1,5 +1,5 @@
 #pragma once
-#include "ResidualBlock.hpp"
+#include "Factor.hpp"
 #include "camera/CameraGeometry.hpp"
 
 namespace cartesian {
@@ -10,7 +10,7 @@ namespace cartesian {
  * pixels, weighted by the square root information. The camera extrinsic and
  * intrinsic are parameters of the factor, they can be held constant.
  */
-class VisionFactor : public ResidualBlock {
+class VisionFactor : public Factor {
 private:
   std::shared_ptr<CameraGeometry> camera_geometry_;
   Vec2 z_;

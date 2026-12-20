@@ -1,11 +1,10 @@
 #pragma once
 #include <memory>
-#include <ceres/ceres.h>
 #include <set>
 
 #include "../core/Core.hpp"
 #include "ParamBlock.hpp"
-#include "ResidualBlock.hpp"
+#include "Factor.hpp"
 
 namespace cartesian {
 
@@ -30,11 +29,11 @@ using MarginalizationFactorPtr = std::shared_ptr<MarginalizationFactor>;
  *
  * Parameters in `fixed_params` are constants of the problem, they are left out
  * of the Hessian and of the prior. `losses` are the robust losses of the
- * factors (nullptr for none), empty for none at all. They are applied as
+ * factors (empty for none), empty for none at all. They are applied as
  * iteratively reweighted least squares, at the linearization point, so that an
  * outlier does not get the full weight of a quadratic in the prior.
  */
-class MarginalizationFactor : public ResidualBlock {
+class MarginalizationFactor : public Factor {
 private:
   std::vector<int> offsets_; // Offset of each parameter in the tangent space
   std::vector<VecX> x0_;     // Linearization point of the parameters
@@ -57,10 +56,10 @@ public:
    * nothing left to put a prior on.
    */
   static std::shared_ptr<MarginalizationFactor>
-  create(const ResidualBlockPtrs &factors,
+  create(const FactorPtrs &factors,
          const std::vector<double *> &marg_params,
          const std::set<double *> &fixed_params = {},
-         const std::vector<const ceres::LossFunction *> &losses = {});
+         const std::vector<RobustLoss> &losses = {});
 
   /** Size of the prior, the dimension of the tangent space of the parameters */
   int size() const { return static_cast<int>(r0_.size()); }

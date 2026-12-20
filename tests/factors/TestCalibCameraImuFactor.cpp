@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "calib/CalibProblem.hpp"
-#include "ceres/CalibCameraImuFactor.hpp"
+#include "factors/CalibCameraImuFactor.hpp"
 
 namespace cartesian {
 
@@ -231,7 +231,7 @@ TEST(CalibCameraImuFactor, evaluate) {
                                           covar);
 
   // Check residual size and parameter block sizes
-  auto block_sizes = res->parameter_block_sizes();
+  auto block_sizes = res->get_param_sizes();
   ASSERT_EQ(res->num_residuals(), 2);
   ASSERT_EQ(block_sizes[0], 7); // Sensor pose
   ASSERT_EQ(block_sizes[1], 7); // Target pose
@@ -318,7 +318,7 @@ TEST(CalibCameraImuFactor, evaluate_pose_interp) {
                                           covar);
 
   ASSERT_EQ(res->num_residuals(), 2);
-  ASSERT_EQ(res->parameter_block_sizes().size(), 9);
+  ASSERT_EQ(res->get_num_params(), 9);
 
   // Check Jacobians of every parameter block
   const double h = 1e-8;

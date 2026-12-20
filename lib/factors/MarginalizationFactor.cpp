@@ -17,17 +17,17 @@ MarginalizationFactor::MarginalizationFactor(
     const std::vector<VecX> &x0,
     const VecX &r0,
     const MatX &J0)
-    : ResidualBlock{"MarginalizationFactor",
-                    param_ptrs,
-                    param_types,
-                    static_cast<int>(r0.size())},
+    : Factor{"MarginalizationFactor",
+             param_ptrs,
+             param_types,
+             static_cast<int>(r0.size())},
       offsets_{offsets}, x0_{x0}, r0_{r0}, J0_{J0} {}
 
-std::shared_ptr<MarginalizationFactor> MarginalizationFactor::create(
-    const ResidualBlockPtrs &factors,
-    const std::vector<double *> &marg_params,
-    const std::set<double *> &fixed_params,
-    const std::vector<const ceres::LossFunction *> &losses) {
+std::shared_ptr<MarginalizationFactor>
+MarginalizationFactor::create(const FactorPtrs &factors,
+                              const std::vector<double *> &marg_params,
+                              const std::set<double *> &fixed_params,
+                              const std::vector<RobustLoss> &losses) {
   // Collect the parameters of the factors, the ones to marginalize go first
   std::map<double *, ParamBlock::Type> types;
   std::vector<double *> order;
@@ -87,10 +87,8 @@ std::shared_ptr<MarginalizationFactor> MarginalizationFactor::create(
     }
 
     // Robust loss, reweight the residual and its jacobians by sqrt(rho')
-    if (k < losses.size() && losses[k] != nullptr) {
-      double rho[3];
-      losses[k]->Evaluate(e.squaredNorm(), rho);
-      const double w = std::sqrt(std::max(rho[1], 0.0));
+    if (k < losses.size() && losses[k]) {
+      const double w = std::sqrt(std::max(losses[k](e.squaredNorm()), 0.0));
       e *= w;
       for (auto &jac : jacs) {
         jac *= w;

@@ -32,7 +32,7 @@ ImuFactor::ImuFactor(const std::vector<double *> &param_ptrs_,
                      const std::vector<ParamBlock::Type> &param_types_,
                      const ImuParams &imu_params_,
                      const ImuBuffer &imu_buffer_)
-    : ResidualBlock{"ImuFactor", param_ptrs_, param_types_, 15},
+    : Factor{"ImuFactor", param_ptrs_, param_types_, 15},
       imu_params{imu_params_}, imu_buffer{imu_buffer_} {
   assert(imu_params.acc_noise_density > 0);
   assert(imu_params.gyr_noise_density > 0);

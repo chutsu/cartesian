@@ -1,5 +1,5 @@
 #pragma once
-#include "ResidualBlock.hpp"
+#include "Factor.hpp"
 #include "imu/ImuParams.hpp"
 #include "imu/ImuBuffer.hpp"
 #include "imu/ImuPreintegrate.hpp"
@@ -19,7 +19,7 @@ using ImuFactorPtr = std::shared_ptr<ImuFactor>;
  * bias, gyro bias), weighted by the square root of the inverse of the
  * preintegration covariance, or by `set_sqrt_info`.
  */
-struct ImuFactor : ResidualBlock {
+struct ImuFactor : Factor {
   // Imu parameters and data
   const ImuParams imu_params;
   const ImuBuffer imu_buffer;

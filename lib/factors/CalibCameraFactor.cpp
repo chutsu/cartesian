@@ -8,7 +8,7 @@ CalibCameraFactor::CalibCameraFactor(
     const std::vector<ParamBlock::Type> &param_types,
     const Vec2 &z,
     const Mat2 &covar)
-    : ResidualBlock{"CalibCameraFactor", param_ptrs, param_types, 2},
+    : Factor{"CalibCameraFactor", param_ptrs, param_types, 2},
       camera_geometry_{camera_geometry}, z_{z}, covar_{covar},
       info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {}
 

@@ -25,7 +25,7 @@
 #include "calib/CalibCameraImu.hpp"
 #include "calib/CalibTargetGeometry.hpp"
 #include "camera/CameraGeometry.hpp"
-#include "ceres/ResidualBlock.hpp"
+#include "factors/Factor.hpp"
 #include "core/SO3.hpp"
 #include "imu/ImuBuffer.hpp"
 #include "imu/ImuGeometry.hpp"
@@ -107,7 +107,7 @@ struct Settings {
  * extrinsic, imu extrinsic, camera extrinsic, camera intrinsics and the time
  * delay.
  */
-class CalibCameraImuFactorPixelVelocity : public ResidualBlock {
+class CalibCameraImuFactorPixelVelocity : public Factor {
 private:
   std::shared_ptr<CameraGeometry> camera_geometry_;
   Vec2 z_k_;
@@ -157,7 +157,7 @@ CalibCameraImuFactorPixelVelocity::CalibCameraImuFactorPixelVelocity(
     const Vec2 &z_k,
     const Vec2 &v_k,
     const Mat2 &covar)
-    : ResidualBlock{"CalibCameraImuFactorPixelVelocity",
+    : Factor{"CalibCameraImuFactorPixelVelocity",
                     param_ptrs,
                     param_types,
                     2},
@@ -385,7 +385,7 @@ bool CalibCameraImuFactorPixelVelocity::eval(double const *const *params,
  * delay. Residuals: position, velocity, rotation, accelerometer bias and
  * gyroscope bias.
  */
-struct ImuFactorTimeDelay : ResidualBlock {
+struct ImuFactorTimeDelay : Factor {
   // Imu parameters and data
   const ImuParams imu_params;
   const ImuBuffer imu_buffer;
@@ -557,7 +557,7 @@ ImuFactorTimeDelay::ImuFactorTimeDelay(
     const ImuBuffer &imu_buffer_,
     const timestamp_t ts_i,
     const timestamp_t ts_j)
-    : ResidualBlock{"ImuFactorTimeDelay", param_ptrs_, param_types_, 15},
+    : Factor{"ImuFactorTimeDelay", param_ptrs_, param_types_, 15},
       imu_params{imu_params_}, imu_buffer{imu_buffer_}, ts_i_{ts_i},
       ts_j_{ts_j} {
   assert(param_ptrs_.size() == 5);
@@ -891,7 +891,7 @@ struct ExpCalibCameraImu : CalibCameraImu {
   }
 
   /** Make the camera error of a point */
-  ResidualBlockPtr
+  FactorPtr
   create_camera_error(const timestamp_t ts_km1,
                       const timestamp_t ts_k,
                       const std::shared_ptr<CameraGeometry> &camera,
@@ -982,7 +982,7 @@ struct ExpCalibCameraImu : CalibCameraImu {
                                                 p.sb_k,
                                                 get_time_delay_ptr());
       imu_errors.push_back(resblock);
-      add_residual_block(resblock.get());
+      add_residual_block(resblock);
 
       // Keep the measurements the next window needs
       imu_history.trim(p.ts_k - margin);

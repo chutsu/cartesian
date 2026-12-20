@@ -1,5 +1,5 @@
 #pragma once
-#include "ResidualBlock.hpp"
+#include "Factor.hpp"
 #include "../camera/CameraGeometry.hpp"
 #include "../calib/CalibTargetGeometry.hpp"
 
@@ -16,7 +16,7 @@ using CalibCameraFactorPtr = std::shared_ptr<CalibCameraFactor>;
  * and the camera extrinsic, and compares it to the measured pixel `z`. The
  * residual is 2D, in pixels, weighted by the square root information.
  */
-class CalibCameraFactor : public ResidualBlock {
+class CalibCameraFactor : public Factor {
 private:
   std::shared_ptr<CameraGeometry> camera_geometry_;
   std::shared_ptr<CalibTargetGeometry> target_geometry_;

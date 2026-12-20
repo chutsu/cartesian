@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "calib/CalibProblem.hpp"
-#include "ceres/CalibCameraFactor.hpp"
+#include "factors/CalibCameraFactor.hpp"
 
 namespace cartesian {
 
@@ -193,7 +193,7 @@ TEST(CalibCameraFactor, evaluate) {
                                             covar);
 
   // Check residual size and parameter block sizes
-  auto block_sizes = resblock->parameter_block_sizes();
+  auto block_sizes = resblock->get_param_sizes();
   ASSERT_EQ(resblock->num_residuals(), 2);
   ASSERT_EQ(block_sizes[0], 7); // Relative camera pose T_C0T0
   ASSERT_EQ(block_sizes[1], 3); // Target point p_Tj

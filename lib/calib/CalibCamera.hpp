@@ -5,7 +5,7 @@
 #include "SolvePnp.hpp"
 #include "CalibProblem.hpp"
 #include "../ceres/PoseManifold.hpp"
-#include "../ceres/CalibCameraFactor.hpp"
+#include "../factors/CalibCameraFactor.hpp"
 
 namespace cartesian {
 

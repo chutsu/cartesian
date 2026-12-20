@@ -2,14 +2,14 @@
 
 #include "CalibProblem.hpp"
 #include "../ceres/PoseManifold.hpp"
-#include "../ceres/ImuFactor.hpp"
-#include "../ceres/CalibCameraImuFactor.hpp"
+#include "../factors/ImuFactor.hpp"
+#include "../factors/CalibCameraImuFactor.hpp"
 
 namespace cartesian {
 
 /** Camera-IMU Calibrator **/
 struct CalibCameraImu : CalibProblem {
-  using CameraResiduals = std::map<int, ResidualBlockPtrs>;
+  using CameraResiduals = std::map<int, FactorPtrs>;
   using ImuResiduals = std::map<int, ImuFactorPtr>;
   using CameraBuffers = std::map<int, CalibTargetMap>;
   std::map<timestamp_t, CameraResiduals> camera_resblocks;
@@ -49,7 +49,7 @@ struct CalibCameraImu : CalibProblem {
    * Make the camera error of the target point `point_id`, measured at `z_km1`
    * in the view at `ts_km1` and at `z_k` in the view at `ts_k`
    */
-  virtual ResidualBlockPtr
+  virtual FactorPtr
   create_camera_error(const timestamp_t ts_km1,
                       const timestamp_t ts_k,
                       const std::shared_ptr<CameraGeometry> &camera,

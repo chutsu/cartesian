@@ -6,9 +6,10 @@
 #include "../camera/CameraGeometry.hpp"
 #include "../imu/ImuBuffer.hpp"
 #include "../imu/ImuGeometry.hpp"
+#include "../ceres/CeresFactor.hpp"
 #include "../ceres/PoseManifold.hpp"
 #include "../ceres/TiltManifold.hpp"
-#include "../ceres/CalibCameraFactor.hpp"
+#include "../factors/CalibCameraFactor.hpp"
 
 #include "SolvePnp.hpp"
 #include "aprilgrid/AprilGrid.hpp"
@@ -64,6 +65,8 @@ struct CalibProblem {
   // Ceres
   ceres::Problem::Options prob_options;
   std::shared_ptr<ceres::Problem> problem;
+  // Cost functions of the factors in the problem, by residual block id
+  std::map<ceres::ResidualBlockId, std::shared_ptr<CeresFactor>> cost_functions_;
   PoseManifold pose_plus;
   TiltManifold tilt_plus;
 
@@ -239,8 +242,11 @@ struct CalibProblem {
    * CERES
    ****************************************************************************/
 
-  /** Add residual block, returns its id in the ceres problem */
-  ceres::ResidualBlockId add_residual_block(ResidualBlock *resblock);
+  /** Add factor, returns its residual block id in the ceres problem */
+  ceres::ResidualBlockId add_residual_block(const FactorPtr &factor);
+
+  /** Remove the residual block of a factor from the ceres problem */
+  void remove_residual_block(const ceres::ResidualBlockId id);
 
   /*****************************************************************************
    * MISC METHODS

@@ -3,7 +3,8 @@
 #include "core/Logger.hpp"
 #include "sim/SimCircle.hpp"
 #include "sim/SimImu.hpp"
-#include "ceres/ImuFactor.hpp"
+#include "ceres/CeresFactor.hpp"
+#include "factors/ImuFactor.hpp"
 #include "ceres/PoseManifold.hpp"
 
 namespace cartesian {
@@ -82,7 +83,7 @@ TEST(ImuFactor, evaluate) {
                                           sb_j.data());
 
   // Check residual size and parameter block sizes
-  auto block_sizes = residual_block->parameter_block_sizes();
+  auto block_sizes = residual_block->get_param_sizes();
   ASSERT_EQ(residual_block->num_residuals(), 15);
   ASSERT_EQ(block_sizes[0], 7);
   ASSERT_EQ(block_sizes[1], 9);
@@ -150,7 +151,7 @@ TEST(ImuFactor, propagation) {
   // Evaluate residual block
   auto param_ptrs = resblock->get_param_ptrs();
   VecX r = zeros(15, 1);
-  resblock->Evaluate(param_ptrs.data(), r.data());
+  resblock->eval(param_ptrs.data(), r.data(), nullptr);
   ASSERT_TRUE(r.norm() < 1.0);
 }
 
@@ -171,13 +172,14 @@ TEST(ImuFactor, solve) {
   std::map<timestamp_t, std::shared_ptr<TestState>> states_gnd;
   std::map<timestamp_t, std::shared_ptr<TestState>> states_init;
   std::map<timestamp_t, std::shared_ptr<TestState>> states_est;
-  std::vector<std::shared_ptr<ResidualBlock>> resblocks;
+  std::vector<std::shared_ptr<Factor>> resblocks;
 
   ceres::Problem::Options prob_options;
   prob_options.manifold_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   prob_options.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   prob_options.loss_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   ceres::Problem problem{prob_options};
+  std::vector<std::shared_ptr<CeresFactor>> costs; // Kept alive for ceres
   PoseManifold pose_plus;
 
   const int N = sim.get_num_measurements();
@@ -233,9 +235,7 @@ TEST(ImuFactor, solve) {
     problem.AddParameterBlock(sb_j, 9);
     problem.SetManifold(pose_i, &pose_plus);
     problem.SetManifold(pose_j, &pose_plus);
-    problem.AddResidualBlock(resblock.get(),
-                             nullptr,
-                             resblock->get_param_ptrs());
+    costs.push_back(add_factor(problem, resblock).cost);
 
     // Update indicies
     start_index = end_index;

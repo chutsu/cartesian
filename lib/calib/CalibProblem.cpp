@@ -612,10 +612,15 @@ double *CalibProblem::get_time_delay_ptr() { return &time_delay_; }
  ******************************************************************************/
 
 ceres::ResidualBlockId
-CalibProblem::add_residual_block(ResidualBlock *resblock) {
-  return problem->AddResidualBlock(resblock,
-                                   nullptr,
-                                   resblock->get_param_ptrs());
+CalibProblem::add_residual_block(const FactorPtr &factor) {
+  const auto block = add_factor(*problem, factor);
+  cost_functions_[block.id] = block.cost;
+  return block.id;
+}
+
+void CalibProblem::remove_residual_block(const ceres::ResidualBlockId id) {
+  problem->RemoveResidualBlock(id);
+  cost_functions_.erase(id);
 }
 
 /*******************************************************************************

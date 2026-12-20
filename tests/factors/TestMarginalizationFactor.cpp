@@ -1,20 +1,19 @@
 #include <gtest/gtest.h>
 
-#include "ceres/MarginalizationFactor.hpp"
+#include "factors/MarginalizationFactor.hpp"
 #include "core/Core.hpp"
 
 namespace cartesian {
 
 /** Linear factor, e = x1 - x0 - d, or e = x0 - d if there is only one param */
-struct LinearFactor : ResidualBlock {
+struct LinearFactor : Factor {
   Vec3 d;
 
   LinearFactor(const std::vector<double *> &ptrs, const Vec3 &d_)
-      : ResidualBlock{"LinearFactor",
-                      ptrs,
-                      std::vector<ParamBlock::Type>(ptrs.size(),
-                                                    ParamBlock::POINT),
-                      3},
+      : Factor{"LinearFactor",
+               ptrs,
+               std::vector<ParamBlock::Type>(ptrs.size(), ParamBlock::POINT),
+               3},
         d{d_} {}
 
   bool eval(double const *const *params,
@@ -50,7 +49,7 @@ TEST(MarginalizationFactor, linear_chain) {
   const Vec3 a{0.5, 0.5, 0.5};
   const Vec3 d{1.0, -1.0, 2.0};
 
-  ResidualBlockPtrs factors;
+  FactorPtrs factors;
   factors.push_back(
       std::make_shared<LinearFactor>(std::vector<double *>{x0.data()}, a));
   factors.push_back(
@@ -76,18 +75,17 @@ TEST(MarginalizationFactor, linear_chain) {
 }
 
 /** Dense linear factor over points, e = sum_k A_k * x_k - c */
-struct DenseFactor : ResidualBlock {
+struct DenseFactor : Factor {
   std::vector<MatX> A;
   VecX c;
 
   DenseFactor(const std::vector<double *> &ptrs,
               const std::vector<MatX> &A_,
               const VecX &c_)
-      : ResidualBlock{"DenseFactor",
-                      ptrs,
-                      std::vector<ParamBlock::Type>(ptrs.size(),
-                                                    ParamBlock::POINT),
-                      static_cast<int>(c_.size())},
+      : Factor{"DenseFactor",
+               ptrs,
+               std::vector<ParamBlock::Type>(ptrs.size(), ParamBlock::POINT),
+               static_cast<int>(c_.size())},
         A{A_}, c{c_} {}
 
   bool eval(double const *const *params,
@@ -122,7 +120,7 @@ TEST(MarginalizationFactor, dense_random_with_pivoting) {
     ptrs.push_back(p.data());
   }
 
-  ResidualBlockPtrs factors;
+  FactorPtrs factors;
   std::vector<std::shared_ptr<DenseFactor>> dense;
   for (int i = 0; i < 12; i++) {
     const int rows = 2 + i % 3;
@@ -223,7 +221,7 @@ TEST(MarginalizationFactor, fixed_params) {
   Vec3 x1{1.0, 2.0, 3.0};
   const Vec3 d{1.0, -1.0, 2.0};
 
-  ResidualBlockPtrs factors;
+  FactorPtrs factors;
   factors.push_back(
       std::make_shared<LinearFactor>(std::vector<double *>{x0.data(),
                                                            x1.data()},
@@ -240,7 +238,7 @@ TEST(MarginalizationFactor, fixed_params) {
 
 TEST(MarginalizationFactor, nothing_remains) {
   Vec3 x0{0.3, -0.2, 0.1};
-  ResidualBlockPtrs factors;
+  FactorPtrs factors;
   factors.push_back(
       std::make_shared<LinearFactor>(std::vector<double *>{x0.data()},
                                      Vec3::Zero()));

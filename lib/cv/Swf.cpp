@@ -117,10 +117,8 @@ bool Swf::add_node(const timestamp_t ts) {
                                    speed_biases.at(ts_km1).data(),
                                    poses.at(ts).data(),
                                    speed_biases.at(ts).data());
-  const auto id = problem->AddResidualBlock(resblock.get(),
-                                            nullptr,
-                                            resblock->get_param_ptrs());
-  factors_[ts_km1].push_back({resblock, id, -1}); // Of the frame it starts at
+  const auto block = add_factor(*problem, resblock);
+  factors_[ts_km1].push_back({resblock, block.cost, block.id, -1}); // Of the frame it starts at
 
   timestamps.push_back(ts);
   window.push_back(ts);
@@ -215,10 +213,8 @@ void Swf::add_reproj_factor(const FeatureTrack &track, const timestamp_t ts) {
                                       points.at(track.point_id).data(),
                                       Vec2{kp.pt.x, kp.pt.y},
                                       Mat2::Identity());
-  const auto id = problem->AddResidualBlock(resblock.get(),
-                                            loss.get(),
-                                            resblock->get_param_ptrs());
-  factors_[ts].push_back({resblock, id, track.point_id});
+  const auto block = add_factor(*problem, resblock, loss.get());
+  factors_[ts].push_back({resblock, block.cost, block.id, track.point_id});
   point_refs_[track.point_id]++;
 }
 
@@ -246,8 +242,8 @@ void Swf::slide_window() {
   if (marginalize) {
     set_constant_params();
 
-    ResidualBlockPtrs marg_factors;
-    std::vector<const ceres::LossFunction *> losses;
+    FactorPtrs marg_factors;
+    std::vector<RobustLoss> losses;
     if (prior_) {
       marg_factors.push_back(prior_);
       losses.push_back(nullptr);
@@ -264,7 +260,7 @@ void Swf::slide_window() {
         continue;
       }
       marg_factors.push_back(factor.block);
-      losses.push_back(loss.get());
+      losses.push_back(ceres_robust_loss(loss.get()));
       if (point_refs_.at(factor.point_id) == 1) {
         marg_params.push_back(points.at(factor.point_id).data());
       }
@@ -286,6 +282,7 @@ void Swf::slide_window() {
   if (prior_) {
     problem->RemoveResidualBlock(prior_id_);
     prior_ = nullptr;
+    prior_cost_ = nullptr;
   }
   for (const auto &factor : factors_[ts]) {
     problem->RemoveResidualBlock(factor.id);
@@ -305,9 +302,9 @@ void Swf::slide_window() {
   // Add the prior on the state of the next frame
   if (prior) {
     prior_ = prior;
-    prior_id_ = problem->AddResidualBlock(prior_.get(),
-                                          nullptr,
-                                          prior_->get_param_ptrs());
+    const auto block = add_factor(*problem, prior_);
+    prior_cost_ = block.cost;
+    prior_id_ = block.id;
   }
 }
 

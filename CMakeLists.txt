@@ -83,17 +83,18 @@ add_library(
   lib/camera/KannalaBrandt4.cpp
   lib/camera/Pinhole.cpp
   lib/camera/UnifiedCameraModel.cpp
+  # factors
+  lib/factors/CalibCameraFactor.cpp
+  lib/factors/CalibCameraImuFactor.cpp
+  lib/factors/Factor.cpp
+  lib/factors/ImuFactor.cpp
+  lib/factors/MarginalizationFactor.cpp
+  lib/factors/ParamBlock.cpp
+  lib/factors/VisionFactor.cpp
   # ceres
-  lib/ceres/ImuFactor.cpp
-  lib/ceres/MarginalizationFactor.cpp
-  lib/ceres/ParamBlock.cpp
+  lib/ceres/CeresFactor.cpp
   lib/ceres/PoseManifold.cpp
   lib/ceres/TiltManifold.cpp
-  lib/ceres/VisionFactor.cpp
-  lib/ceres/CalibCameraFactor.cpp
-  lib/ceres/CalibCameraImuFactor.cpp
-  lib/ceres/CalibCameraImuFactor.cpp
-  lib/ceres/ResidualBlock.cpp
   # core
   lib/core/Colormap.cpp
   lib/core/Core.cpp
@@ -169,14 +170,14 @@ add_executable(unittests
   # imu
   tests/imu/TestImuBuffer.cpp
   tests/imu/TestImuPreintegrate.cpp
+  # factors
+  tests/factors/TestCalibCameraFactor.cpp
+  tests/factors/TestCalibCameraImuFactor.cpp
+  tests/factors/TestImuFactor.cpp
+  tests/factors/TestMarginalizationFactor.cpp
+  tests/factors/TestVisionFactor.cpp
   # ceres
-  tests/ceres/TestCalibCameraFactor.cpp
-  tests/ceres/TestCalibCameraImuFactor.cpp
-  tests/ceres/TestCalibCameraImuFactor.cpp
-  tests/ceres/TestImuFactor.cpp
-  tests/ceres/TestMarginalizationFactor.cpp
   tests/ceres/TestTiltManifold.cpp
-  tests/ceres/TestVisionFactor.cpp
   # core
   tests/core/TestLogger.cpp
   tests/core/TestPlane.cpp

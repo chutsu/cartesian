@@ -12,10 +12,10 @@ CalibCameraImuFactor::CalibCameraImuFactor(
     const std::vector<ParamBlock::Type> &param_types,
     const Vec2 &z_k,
     const Mat2 &covar)
-    : ResidualBlock{"CalibCameraImuFactor", param_ptrs, param_types, 2},
-      mode_{mode}, ts_km1_{ts_km1}, ts_k_{ts_k},
-      camera_geometry_{camera_geometry}, z_k_{z_k}, covar_{covar},
-      info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {}
+    : Factor{"CalibCameraImuFactor", param_ptrs, param_types, 2}, mode_{mode},
+      ts_km1_{ts_km1}, ts_k_{ts_k}, camera_geometry_{camera_geometry},
+      z_k_{z_k}, covar_{covar}, info_{covar.inverse()},
+      sqrt_info_{info_.llt().matrixU()} {}
 
 std::shared_ptr<CalibCameraImuFactor>
 CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,

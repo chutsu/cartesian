@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "camera/BrownConrady4.hpp"
-#include "ceres/VisionFactor.hpp"
+#include "factors/VisionFactor.hpp"
 #include "core/Core.hpp"
 
 namespace cartesian {
