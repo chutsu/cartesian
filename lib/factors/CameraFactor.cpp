@@ -61,6 +61,7 @@ bool CameraFactor::eval(double const *const *params,
   Eigen::Map<const VecX> intrinsic(params[3], 8);           // Camera parameters
 
   // Transform and project point to image plane
+  valid_ = true;
   // -- Transform point from world frame to camera
   const Mat4 T_CiW = T_BCi.inverse() * T_WB.inverse();
   const Vec3 p_Ci = tf_point(T_CiW, p_W);
@@ -72,14 +73,21 @@ bool CameraFactor::eval(double const *const *params,
     valid_ = false;
   }
 
-  // Residual
+  // Residual, zero if the point does not project into the image
   Eigen::Map<Vec2> r(res);
-  r = sqrt_info_ * (z_ - z_hat);
-  residuals_ = z_ - z_hat;
+  if (valid_) {
+    r = sqrt_info_ * (z_ - z_hat);
+    residuals_ = z_ - z_hat;
+  } else {
+    r.setZero();
+    residuals_.setZero();
+  }
 
   // Jacobians
-  const MatX Jh = camera_model->project_jacobian(intrinsic, p_Ci);
-  const MatX Jhw = -1.0 * sqrt_info_ * Jh;
+  MatX Jhw;
+  if (valid_) {
+    Jhw = -1.0 * sqrt_info_ * camera_model->project_jacobian(intrinsic, p_Ci);
+  }
   if (jacs == nullptr) {
     return true;
   }
