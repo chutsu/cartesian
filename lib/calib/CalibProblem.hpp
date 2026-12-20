@@ -7,6 +7,7 @@
 #include "../imu/ImuBuffer.hpp"
 #include "../imu/ImuGeometry.hpp"
 #include "../ceres/CeresFactor.hpp"
+#include "../imu/ImuBiases.hpp"
 #include "../ceres/PoseManifold.hpp"
 #include "../ceres/TiltManifold.hpp"
 #include "../factors/CalibCameraFactor.hpp"
@@ -51,7 +52,8 @@ struct CalibProblem {
   // Data
   std::set<timestamp_t> timestamps;
   std::map<timestamp_t, Vec7> poses;
-  std::map<timestamp_t, Vec9> speed_and_biases;
+  std::map<timestamp_t, Vec3> velocities;
+  std::map<timestamp_t, ImuBiases> imu_biases;
   Vec7 target_pose;
   double time_delay_ = 0.0;
   bool time_delay_added_ = false;
@@ -213,20 +215,21 @@ struct CalibProblem {
   double *get_pose_ptr(const timestamp_t ts);
 
   /*****************************************************************************
-   * SPEED AND BIASES METHODS
+   * VELOCITY AND IMU BIASES METHODS
    ****************************************************************************/
 
-  /** Add speed and biases */
-  void add_speed_and_biases(const timestamp_t ts,
-                            const Vec3 &v_WS,
-                            const Vec3 &bias_acc = zeros(3, 1),
-                            const Vec3 &bias_gyr = zeros(3, 1));
+  /** Add velocity v_WS */
+  void add_velocity(const timestamp_t ts, const Vec3 &v_WS);
 
-  /** Get pose */
-  Vec9 &get_speed_and_biases(const timestamp_t ts);
+  /** Get velocity pointer */
+  double *get_velocity_ptr(const timestamp_t ts);
 
-  /** Get pose pointer */
-  double *get_speed_and_biases_ptr(const timestamp_t ts);
+  /** Add the accelerometer and gyroscope biases */
+  void add_imu_biases(const timestamp_t ts,
+                      const ImuBiases &biases = ImuBiases());
+
+  /** Get imu biases pointer */
+  double *get_imu_biases_ptr(const timestamp_t ts);
 
   /*****************************************************************************
    * TIME-DELAY METHODS

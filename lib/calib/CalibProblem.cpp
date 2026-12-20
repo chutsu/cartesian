@@ -567,25 +567,26 @@ double *CalibProblem::get_pose_ptr(const timestamp_t ts) {
 }
 
 /*******************************************************************************
- * SPEED AND BIASES METHODS
+ * VELOCITY AND IMU BIASES METHODS
  ******************************************************************************/
 
-void CalibProblem::add_speed_and_biases(const timestamp_t ts,
-                                        const Vec3 &v_WS,
-                                        const Vec3 &bias_acc,
-                                        const Vec3 &bias_gyr) {
-  Vec9 sb;
-  sb << v_WS, bias_acc, bias_gyr;
-  speed_and_biases[ts] = sb;
-  problem->AddParameterBlock(speed_and_biases.at(ts).data(), 9);
+void CalibProblem::add_velocity(const timestamp_t ts, const Vec3 &v_WS) {
+  velocities[ts] = v_WS;
+  problem->AddParameterBlock(velocities.at(ts).data(), 3);
 }
 
-Vec9 &CalibProblem::get_speed_and_biases(const timestamp_t ts) {
-  return speed_and_biases.at(ts);
+double *CalibProblem::get_velocity_ptr(const timestamp_t ts) {
+  return velocities.at(ts).data();
 }
 
-double *CalibProblem::get_speed_and_biases_ptr(const timestamp_t ts) {
-  return speed_and_biases.at(ts).data();
+void CalibProblem::add_imu_biases(const timestamp_t ts,
+                                  const ImuBiases &biases) {
+  imu_biases[ts] = biases;
+  problem->AddParameterBlock(imu_biases.at(ts).data(), 6);
+}
+
+double *CalibProblem::get_imu_biases_ptr(const timestamp_t ts) {
+  return imu_biases.at(ts).data();
 }
 
 /*****************************************************************************

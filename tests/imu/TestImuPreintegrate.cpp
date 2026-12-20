@@ -55,9 +55,16 @@ TEST(ImuPreintegrate, agrees_with_imu_error) {
 
   VecX pose = VecX::Zero(7);
   pose(6) = 1.0;
-  Eigen::Vector<double, 9> sb = Eigen::Vector<double, 9>::Zero();
-  const auto block = ImuFactor::create(
-      imu_params, imu_buffer, pose.data(), sb.data(), pose.data(), sb.data());
+  Vec3 vel = Vec3::Zero();
+  ImuBiases bias;
+  const auto block = ImuFactor::create(imu_params,
+                                       imu_buffer,
+                                       pose.data(),
+                                       vel.data(),
+                                       bias.data(),
+                                       pose.data(),
+                                       vel.data(),
+                                       bias.data());
 
   ASSERT_LT((pint.dq.coeffs() - block->get_relative_rotation().coeffs()).norm(),
             1e-12);
@@ -124,24 +131,28 @@ TEST(ImuPreintegrate, predict_zeroes_imu_error) {
 
   VecX pose_i = tf_vec(T_i);
   VecX pose_j = tf_vec(T_j);
-  Eigen::Vector<double, 9> sb_i;
-  Eigen::Vector<double, 9> sb_j;
-  sb_i << v_i, ba, bg;
-  sb_j << v_j, ba, bg;
+  Vec3 vel_i = v_i;
+  Vec3 vel_j = v_j;
+  ImuBiases bias_i{ba, bg};
+  ImuBiases bias_j{ba, bg};
   const auto block = ImuFactor::create(imu_params,
-                                      imu_buffer,
-                                      pose_i.data(),
-                                      sb_i.data(),
-                                      pose_j.data(),
-                                      sb_j.data());
+                                       imu_buffer,
+                                       pose_i.data(),
+                                       vel_i.data(),
+                                       bias_i.data(),
+                                       pose_j.data(),
+                                       vel_j.data(),
+                                       bias_j.data());
 
   // Without whitening, the residual is the error of the prediction
   block->set_sqrt_info(eye(15));
   Eigen::Vector<double, 15> r;
-  const double *params[4] = {pose_i.data(),
-                             sb_i.data(),
+  const double *params[6] = {pose_i.data(),
+                             vel_i.data(),
+                             bias_i.data(),
                              pose_j.data(),
-                             sb_j.data()};
+                             vel_j.data(),
+                             bias_j.data()};
   ASSERT_TRUE(block->eval(params, r.data(), nullptr));
   ASSERT_LT(r.norm(), 1e-9);
 }

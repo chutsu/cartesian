@@ -210,10 +210,11 @@ void CalibCameraImu::add_view(const timestamp_t ts, const Mat4 &T_WS) {
   // Add pose
   add_pose(ts, T_WS);
 
-  // Add speed and biases
+  // Add velocity and biases
   if (poses.size() == 1) {
     const Vec3 v_WS_k{0.0, 0.0, 0.0};
-    add_speed_and_biases(ts, v_WS_k);
+    add_velocity(ts, v_WS_k);
+    add_imu_biases(ts);
 
   } else {
     // Infer velocity from two poses T_WS_k and T_WS_km1
@@ -226,7 +227,8 @@ void CalibCameraImu::add_view(const timestamp_t ts, const Mat4 &T_WS) {
     const Vec3 r_WS_km1 = tf_trans(T_WS_km1);
     const Vec3 r_WS_k = tf_trans(T_WS_k);
     const Vec3 v_WS_k = (r_WS_k - r_WS_km1) / dt;
-    add_speed_and_biases(ts_k, v_WS_k);
+    add_velocity(ts_k, v_WS_k);
+    add_imu_biases(ts_k);
   }
 
   // Add camera measurement if it does not exist
@@ -304,13 +306,21 @@ void CalibCameraImu::add_imu_error(const timestamp_t ts_km1,
   const auto &imu_params = get_imu_geometry(imu_id)->imu_params;
   double *pose_km1 = get_pose_ptr(ts_km1);
   double *pose_k = get_pose_ptr(ts_k);
-  double *sb_km1 = get_speed_and_biases_ptr(ts_km1);
-  double *sb_k = get_speed_and_biases_ptr(ts_k);
+  double *vel_km1 = get_velocity_ptr(ts_km1);
+  double *vel_k = get_velocity_ptr(ts_k);
+  double *bias_km1 = get_imu_biases_ptr(ts_km1);
+  double *bias_k = get_imu_biases_ptr(ts_k);
   auto imu_data = imu_buffer.extract(ts_km1, ts_k);
   imu_buffer.trim_before(ts_k);
 
-  auto resblock =
-      ImuFactor::create(imu_params, imu_data, pose_km1, sb_km1, pose_k, sb_k);
+  auto resblock = ImuFactor::create(imu_params,
+                                    imu_data,
+                                    pose_km1,
+                                    vel_km1,
+                                    bias_km1,
+                                    pose_k,
+                                    vel_k,
+                                    bias_k);
   imu_resblocks[ts_km1][imu_id] = resblock;
   add_residual_block(resblock);
 }

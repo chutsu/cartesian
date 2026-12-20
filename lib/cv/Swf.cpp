@@ -77,7 +77,8 @@ bool Swf::add_node(const timestamp_t ts) {
       bg += imu_buffer.getGyr(i) / n;
     }
     add_pose(ts, tf(C_WS, Vec3::Zero()));
-    add_speed_and_biases(ts, Vec3::Zero(), Vec3::Zero(), bg);
+    add_velocity(ts, Vec3::Zero());
+    add_imu_biases(ts, ImuBiases{Vec3::Zero(), bg});
     timestamps.push_back(ts);
     window.push_back(ts);
     imu_buffer.trim_before(ts);
@@ -95,10 +96,9 @@ bool Swf::add_node(const timestamp_t ts) {
   }
 
   // Predict the state at k from the state at k - 1 with the imu
-  const Vec9 sb_km1 = speed_biases.at(ts_km1);
-  const Vec3 v_km1 = sb_km1.segment<3>(0);
-  const Vec3 ba_km1 = sb_km1.segment<3>(3);
-  const Vec3 bg_km1 = sb_km1.segment<3>(6);
+  const Vec3 v_km1 = velocities.at(ts_km1);
+  const Vec3 ba_km1 = imu_biases.at(ts_km1).acc();
+  const Vec3 bg_km1 = imu_biases.at(ts_km1).gyr();
   const Mat4 T_km1 = tf(poses.at(ts_km1));
 
   const ImuPreintegrate pint{imu_params, imu_data, ba_km1, bg_km1};
@@ -106,17 +106,20 @@ bool Swf::add_node(const timestamp_t ts) {
   Vec3 v_k;
   pint.predict(T_km1, v_km1, ba_km1, bg_km1, T_k, v_k);
 
-  // Add pose, speed and biases
+  // Add pose, velocity and biases
   add_pose(ts, T_k);
-  add_speed_and_biases(ts, v_k, ba_km1, bg_km1);
+  add_velocity(ts, v_k);
+  add_imu_biases(ts, ImuBiases{ba_km1, bg_km1});
 
   // Add imu factor
   auto resblock = ImuFactor::create(imu_params,
                                    imu_data,
                                    poses.at(ts_km1).data(),
-                                   speed_biases.at(ts_km1).data(),
+                                   velocities.at(ts_km1).data(),
+                                   imu_biases.at(ts_km1).data(),
                                    poses.at(ts).data(),
-                                   speed_biases.at(ts).data());
+                                   velocities.at(ts).data(),
+                                   imu_biases.at(ts).data());
   const auto block = add_factor(*problem, resblock);
   factors_[ts_km1].push_back({resblock, block.cost, block.id, -1}); // Of the frame it starts at
 
@@ -249,7 +252,8 @@ void Swf::slide_window() {
       losses.push_back(nullptr);
     }
     std::vector<double *> marg_params{poses.at(ts).data(),
-                                      speed_biases.at(ts).data()};
+                                      velocities.at(ts).data(),
+                                      imu_biases.at(ts).data()};
     for (const auto &factor : factors_[ts]) {
       if (factor.point_id < 0) {
         marg_factors.push_back(factor.block);
@@ -297,7 +301,8 @@ void Swf::slide_window() {
 
   // Remove the state of the frame, the estimate stays for the trajectory
   problem->RemoveParameterBlock(poses.at(ts).data());
-  problem->RemoveParameterBlock(speed_biases.at(ts).data());
+  problem->RemoveParameterBlock(velocities.at(ts).data());
+  problem->RemoveParameterBlock(imu_biases.at(ts).data());
 
   // Add the prior on the state of the next frame
   if (prior) {
@@ -347,7 +352,8 @@ bool Swf::optimize(const int max_iters, const bool verbose) {
     const timestamp_t ts_anchor = window.front();
     problem->SetParameterBlockConstant(poses.at(ts_anchor).data());
     if (slid) {
-      problem->SetParameterBlockConstant(speed_biases.at(ts_anchor).data());
+      problem->SetParameterBlockConstant(velocities.at(ts_anchor).data());
+      problem->SetParameterBlockConstant(imu_biases.at(ts_anchor).data());
     }
   }
   set_constant_params();
@@ -436,14 +442,14 @@ void Swf::add_pose(const timestamp_t ts, const Mat4 &pose) {
   problem->SetManifold(poses.at(ts).data(), &pose_plus);
 }
 
-void Swf::add_speed_and_biases(const timestamp_t ts,
-                               const Vec3 &v_WS,
-                               const Vec3 &bias_acc,
-                               const Vec3 &bias_gyr) {
-  Vec9 sb;
-  sb << v_WS, bias_acc, bias_gyr;
-  speed_biases[ts] = sb;
-  problem->AddParameterBlock(speed_biases.at(ts).data(), 9);
+void Swf::add_velocity(const timestamp_t ts, const Vec3 &v_WS) {
+  velocities[ts] = v_WS;
+  problem->AddParameterBlock(velocities.at(ts).data(), 3);
+}
+
+void Swf::add_imu_biases(const timestamp_t ts, const ImuBiases &biases) {
+  imu_biases[ts] = biases;
+  problem->AddParameterBlock(imu_biases.at(ts).data(), 6);
 }
 
 void Swf::add_camera_frame(const timestamp_t ts,

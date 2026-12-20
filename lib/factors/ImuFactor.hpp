@@ -1,5 +1,6 @@
 #pragma once
 #include "Factor.hpp"
+#include "imu/ImuBiases.hpp"
 #include "imu/ImuParams.hpp"
 #include "imu/ImuBuffer.hpp"
 #include "imu/ImuPreintegrate.hpp"
@@ -14,9 +15,12 @@ using ImuFactorPtr = std::shared_ptr<ImuFactor>;
  * Imu preintegration factor between two states `i` and `j`.
  *
  * Preintegrates the imu measurements in `imu_buffer` between the two
- * timestamps (see `propagate`) and constrains the pose, velocity and biases of
- * `j` w.r.t. `i`. The residual is 15D (rotation, position, velocity, accel
- * bias, gyro bias), weighted by the square root of the inverse of the
+ * timestamps (see `propagate`) and constrains the state of `j` w.r.t. `i`.
+ * The state is three parameter blocks, the pose `T_WS` (`POSE`), the velocity
+ * `v_WS` (`VELOCITY`) and the biases [acc, gyr] (`IMU_BIASES`, see
+ * `ImuBiases`), so the parameters are: pose i, velocity i, biases i, pose j,
+ * velocity j, biases j. The residual is 15D (position, velocity, rotation,
+ * accel bias, gyro bias), weighted by the square root of the inverse of the
  * preintegration covariance, or by `set_sqrt_info`.
  */
 struct ImuFactor : Factor {
@@ -63,13 +67,15 @@ struct ImuFactor : Factor {
   /** Return relative velocity dv */
   Vec3 get_relative_velocity() const;
 
-  /** Create the factor between pose and speed-biases `i` and `j` */
+  /** Create the factor between the states `i` and `j` */
   static std::shared_ptr<ImuFactor> create(const ImuParams &imu_params_,
                                            const ImuBuffer &imu_buffer_,
                                            double *pose_i,
-                                           double *sb_i,
+                                           double *vel_i,
+                                           double *bias_i,
                                            double *pose_j,
-                                           double *sb_j);
+                                           double *vel_j,
+                                           double *bias_j);
 
   /** Evaluate the residual and its Jacobians w.r.t. the minimal parameters */
   bool eval(double const *const *params,

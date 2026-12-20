@@ -77,7 +77,7 @@ TEST(ParamBlock, vector_types_plus_minus) {
                                     ParamBlock::TIME_DELAY,
                                     ParamBlock::INTRINSIC8,
                                     ParamBlock::INTRINSIC9,
-                                    ParamBlock::SPEED_BIASES};
+                                    ParamBlock::IMU_BIASES};
   for (const auto type : types) {
     const int size = ParamBlock::get_param_size(type);
     ASSERT_EQ(size, ParamBlock::get_local_size(type));

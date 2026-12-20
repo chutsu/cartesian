@@ -9,6 +9,7 @@
 #include "../factors/ImuFactor.hpp"
 #include "../factors/MarginalizationFactor.hpp"
 #include "../factors/VisionFactor.hpp"
+#include "../imu/ImuBiases.hpp"
 #include "../imu/ImuParams.hpp"
 #include "../imu/ImuBuffer.hpp"
 #include "../imu/ImuGeometry.hpp"
@@ -143,9 +144,10 @@ public:
   // Data
   std::map<size_t, Vec3> points;
   std::map<size_t, Vec7> poses;
-  std::map<timestamp_t, Vec9> speed_biases; // Speed, accel and gyro bias
-  std::vector<timestamp_t> timestamps;      // Timestamps of the poses
-  std::deque<timestamp_t> window;           // Frames in the problem
+  std::map<timestamp_t, Vec3> velocities;       // Velocity v_WS
+  std::map<timestamp_t, ImuBiases> imu_biases;  // Accel and gyro biases
+  std::vector<timestamp_t> timestamps;          // Timestamps of the poses
+  std::deque<timestamp_t> window;               // Frames in the problem
   ImuBuffer imu_buffer;
 
   /*****************************************************************************
@@ -180,11 +182,12 @@ public:
   /** Add sensor pose T_WS at time `ts` */
   void add_pose(const timestamp_t ts, const Mat4 &pose);
 
-  /** Add speed v_WS, accelerometer and gyroscope biases at time `ts` */
-  void add_speed_and_biases(const timestamp_t ts,
-                            const Vec3 &v_WS,
-                            const Vec3 &bias_acc = Vec3::Zero(),
-                            const Vec3 &bias_gyr = Vec3::Zero());
+  /** Add velocity v_WS at time `ts` */
+  void add_velocity(const timestamp_t ts, const Vec3 &v_WS);
+
+  /** Add the accelerometer and gyroscope biases at time `ts` */
+  void add_imu_biases(const timestamp_t ts,
+                      const ImuBiases &biases = ImuBiases());
 
   /** Add a camera frame, tracks features and adds pose and visual factors */
   void add_camera_frame(const timestamp_t ts,

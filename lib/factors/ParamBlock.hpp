@@ -14,7 +14,7 @@ struct ParamBlock {
     TIME_DELAY,
     INTRINSIC8,
     INTRINSIC9,
-    SPEED_BIASES,
+    IMU_BIASES, // Accel and gyro bias
     FIDUCIAL,
   };
 

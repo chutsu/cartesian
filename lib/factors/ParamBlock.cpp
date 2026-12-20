@@ -13,7 +13,7 @@ int ParamBlock::get_param_size(const ParamBlock::Type type) {
     case TIME_DELAY: return 1;
     case INTRINSIC8: return 8;
     case INTRINSIC9: return 9;
-    case SPEED_BIASES: return 9;
+    case IMU_BIASES: return 6;
     default: FATAL("Invalid Parameter BlockType!");
   }
 }
@@ -29,7 +29,7 @@ int ParamBlock::get_local_size(const ParamBlock::Type type) {
     case TIME_DELAY: return 1;
     case INTRINSIC8: return 8;
     case INTRINSIC9: return 9;
-    case SPEED_BIASES: return 9;
+    case IMU_BIASES: return 6;
     default: FATAL("Invalid Parameter BlockType!");
   }
 }
