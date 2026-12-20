@@ -15,13 +15,9 @@ GnssFactorPtr GnssFactor::create(double *T_WB,
                                  const Vec3 &z_W,
                                  const Vec3 &r_BA,
                                  const Mat3 &covar) {
-  const std::vector<double *> param_ptrs{T_WB};
-  const std::vector<ParamBlock::Type> param_types{ParamBlock::POSE};
-  return std::make_shared<GnssFactor>(param_ptrs,
-                                      param_types,
-                                      z_W,
-                                      r_BA,
-                                      covar);
+  const std::vector<double *> ptrs{T_WB};
+  const std::vector<ParamBlock::Type> types{ParamBlock::POSE};
+  return std::make_shared<GnssFactor>(ptrs, types, z_W, r_BA, covar);
 }
 
 Mat3 GnssFactor::get_covariance_matrix() const { return covar_; }

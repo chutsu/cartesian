@@ -1,9 +1,14 @@
 #pragma once
 #include "../../core/Core.hpp"
 #include "../CalibTarget.hpp"
+
 #include "CharucoConfig.hpp"
 
 namespace cartesian {
+
+// Forward declaration
+struct Charuco;
+using CharucoPtr = std::shared_ptr<Charuco>;
 
 /** ChArUco board */
 struct Charuco : CalibTarget {
@@ -18,7 +23,7 @@ struct Charuco : CalibTarget {
   int save(const fs::path &save_path) const override;
 
   /** Load Charuco */
-  static std::shared_ptr<Charuco> load(const fs::path &data_path);
+  static CharucoPtr load(const fs::path &data_path);
 
   /** Draw detected corners */
   cv::Mat draw(const cv::Mat &image,

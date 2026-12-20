@@ -26,15 +26,16 @@ int Charuco::save(const fs::path &save_path) const {
   const auto square_size = std::to_string(config.square_size);
   const auto marker_size = std::to_string(config.marker_size);
 
-  return CalibTarget::save_corners(save_path,
-                                   {"rows " + rows,
-                                    "cols " + cols,
-                                    "square_size " + square_size,
-                                    "marker_size " + marker_size,
-                                    "dictionary " + config.dictionary});
+  std::vector<std::string> fields;
+  fields.push_back("rows " + rows);
+  fields.push_back("cols " + cols);
+  fields.push_back("square_size " + square_size);
+  fields.push_back("marker_size " + marker_size);
+  fields.push_back("dictionary " + config.dictionary);
+  return CalibTarget::save_corners(save_path, fields);
 }
 
-std::shared_ptr<Charuco> Charuco::load(const fs::path &data_path) {
+CharucoPtr Charuco::load(const fs::path &data_path) {
   timestamp_t ts = 0;
   int camera_id = 0;
   std::string target_type;
@@ -48,6 +49,7 @@ std::shared_ptr<Charuco> Charuco::load(const fs::path &data_path) {
                         config.target_id,
                         fields,
                         corners) != 0) {
+
     FATAL("Failed to load [%s]!", data_path.c_str());
   }
   if (target_type != "charuco") {

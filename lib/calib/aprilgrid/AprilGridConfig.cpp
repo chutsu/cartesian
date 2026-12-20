@@ -51,8 +51,7 @@ CalibTargetPtr AprilGridConfig::load(const fs::path &csv_path) const {
   return AprilGrid::load(csv_path);
 }
 
-std::vector<std::unique_ptr<CalibTargetDetector>>
-AprilGridConfig::create_detectors(
+std::vector<CalibTargetDetectorPtr> AprilGridConfig::create_detectors(
     const std::vector<const CalibTargetConfig *> &configs) const {
   // One detector for all the AprilGrids, the tags are found once per image
   std::map<int, AprilGridConfig> aprilgrids;
@@ -60,15 +59,15 @@ AprilGridConfig::create_detectors(
     const auto &aprilgrid = static_cast<const AprilGridConfig &>(*config);
     aprilgrids[aprilgrid.target_id] = aprilgrid;
   }
-  auto detector = std::make_unique<AprilGridDetector>(aprilgrids);
+  auto detector = std::make_shared<AprilGridDetector>(aprilgrids);
   detector->set_refine_corners(configs.front()->refine_corners);
 
-  std::vector<std::unique_ptr<CalibTargetDetector>> detectors;
+  std::vector<CalibTargetDetectorPtr> detectors;
   detectors.push_back(std::move(detector));
   return detectors;
 }
 
-// GRID GEOMETRY ////////////////////////////////////////////////////////////////
+// GRID GEOMETRY ///////////////////////////////////////////////////////////////
 
 double AprilGridConfig::get_width() const {
   auto w = (tag_cols * tag_size) + ((tag_cols - 1) * tag_size * tag_spacing);
@@ -150,8 +149,8 @@ std::map<int, Vec3> AprilGridConfig::get_object_points() const {
   for (int i = 0; i < (tag_rows * tag_cols); ++i) {
     for (int corner_index = 0; corner_index < 4; ++corner_index) {
       const int point_id = i * 4 + corner_index;
-      object_points[point_id] =
-          get_object_point(i + tag_id_offset, corner_index);
+      const int tag_id = i + tag_id_offset;
+      object_points[point_id] = get_object_point(tag_id, corner_index);
     }
   }
 

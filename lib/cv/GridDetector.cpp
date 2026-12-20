@@ -7,13 +7,11 @@ cv::Ptr<cv::Feature2D> GridDetector::gftt(const double quality_level,
                                           const int block_size,
                                           const bool use_harris,
                                           const double k) {
-  const int max_features = 1000;
-  return cv::GFTTDetector::create(max_features,
-                                  quality_level,
-                                  min_distance,
-                                  block_size,
-                                  use_harris,
-                                  k);
+  const int n = 1000;
+  const double q = quality_level;
+  const double d = min_distance;
+  const int b = block_size;
+  return cv::GFTTDetector::create(n, q, d, b, use_harris, k);
 }
 
 GridDetector::GridDetector(cv::Ptr<cv::Feature2D> detector)
@@ -70,11 +68,11 @@ void GridDetector::detect(const cv::Mat &image,
 
       // Keep the best ones, by response. Detectors that return the keypoints
       // ordered, without a response, keep their order
-      std::stable_sort(kps_cell.begin(),
-                       kps_cell.end(),
-                       [](const cv::KeyPoint &a, const cv::KeyPoint &b) {
-                         return a.response > b.response;
-                       });
+      auto by_response = [](const cv::KeyPoint &a, const cv::KeyPoint &b) {
+        return a.response > b.response;
+      };
+      std::stable_sort(kps_cell.begin(), kps_cell.end(), by_response);
+
       for (int i = 0; i < std::min((int) kps_cell.size(), vacancy); i++) {
         auto kp = kps_cell[i];
         kp.pt.x += x;

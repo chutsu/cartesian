@@ -41,21 +41,18 @@ static int64_t parse_dateline(const char *dt_str) {
   // daylight saving time is in effect, else it may fail on garbage
   struct tm tm = {};
   tm.tm_isdst = -1;
-  int fractional_seconds = 0;
-  const int num_parsed = sscanf(dt_str,
-                                "%d-%d-%d %d:%d:%d.%d",
-                                &tm.tm_year,
-                                &tm.tm_mon,
-                                &tm.tm_mday,
-                                &tm.tm_hour,
-                                &tm.tm_min,
-                                &tm.tm_sec,
-                                &fractional_seconds);
+  const char *fmt = "%d-%d-%d %d:%d:%d.%d";
+  int Y = 0, M = 0, D = 0, h = 0, m = 0, s = 0, frac = 0;
+  const int num_parsed = sscanf(dt_str, fmt, &Y, &M, &D, &h, &m, &s, &frac);
   if (num_parsed < 6) {
     KITTI_FATAL("Failed to parse date [%s]", dt_str);
   }
-  tm.tm_year -= 1900; // Adjust for tm_year (years since 1900)
-  tm.tm_mon -= 1;     // Adjust for 0-based months
+  tm.tm_year = Y - 1900; // Years since 1900
+  tm.tm_mon = M - 1;     // 0-based months
+  tm.tm_mday = D;
+  tm.tm_hour = h;
+  tm.tm_min = m;
+  tm.tm_sec = s;
 
   // Convert to time_t (Unix timestamp)
   time_t timestamp = mktime(&tm);
@@ -64,7 +61,7 @@ static int64_t parse_dateline(const char *dt_str) {
   }
 
   // Convert to uint64_t: Combine seconds and fractional part
-  return (uint64_t) timestamp * 1000000000LL + fractional_seconds;
+  return (uint64_t) timestamp * 1000000000LL + frac;
 }
 
 static void
@@ -186,9 +183,8 @@ KittiCamera::KittiCamera(const fs::path &data_dir) {
     // Timestamp
     char line[1024] = {0};
     if (fgets(line, sizeof(line), fp) == NULL) {
-      KITTI_FATAL("Failed to parse line %d in [%s]!\n",
-                  i,
-                  timestamps_path.c_str());
+      const char *path = timestamps_path.c_str();
+      KITTI_FATAL("Failed to parse line %d in [%s]!\n", i, path);
     }
     timestamps.push_back(parse_dateline(line));
 
@@ -363,8 +359,8 @@ KittiVelodyne::KittiVelodyne(const fs::path &data_dir) {
   // Check velodyne data directory exists
   const fs::path velodyne_data_dir = data_dir / "data";
   if (!fs::exists(velodyne_data_dir) || !fs::is_directory(velodyne_data_dir)) {
-    KITTI_FATAL("Velodyne data directory does not exist [%s]!\n",
-                velodyne_data_dir.string().c_str());
+    const std::string dir = velodyne_data_dir.string();
+    KITTI_FATAL("Velodyne data directory does not exist [%s]!\n", dir.c_str());
   }
 
   // Build pcd_paths from .bin files in data directory
@@ -374,11 +370,10 @@ KittiVelodyne::KittiVelodyne(const fs::path &data_dir) {
   }
 
   // Sort numerically by stem (filename without extension)
-  std::sort(bin_files.begin(),
-            bin_files.end(),
-            [](const fs::path &a, const fs::path &b) {
-              return a.stem().string() < b.stem().string();
-            });
+  auto by_stem = [](const fs::path &a, const fs::path &b) {
+    return a.stem().string() < b.stem().string();
+  };
+  std::sort(bin_files.begin(), bin_files.end(), by_stem);
 
   pcd_paths = std::move(bin_files);
 }
@@ -515,9 +510,8 @@ KittiCalib::KittiCalib(const fs::path &data_dir) {
   // Load IMU to Velodyne extrinsics
   {
     char calib_imu_to_velo_path[1024] = {0};
-    sprintf(calib_imu_to_velo_path,
-            "%s/calib_imu_to_velo.txt",
-            data_dir.c_str());
+    const char *dir = data_dir.c_str();
+    sprintf(calib_imu_to_velo_path, "%s/calib_imu_to_velo.txt", dir);
     FILE *fp = fopen(calib_imu_to_velo_path, "r");
     if (fp == NULL) {
       KITTI_FATAL("Failed to load [%s]\n", calib_imu_to_velo_path);
@@ -535,9 +529,9 @@ KittiCalib::KittiCalib(const fs::path &data_dir) {
   // Load Velodyne to camera extrinsics
   {
     char calib_velo_to_cam_path[1024] = {0};
-    sprintf(calib_velo_to_cam_path,
-            "%s/calib_velo_to_cam.txt",
-            data_dir.c_str());
+    const char *dir = data_dir.c_str();
+    sprintf(calib_velo_to_cam_path, "%s/calib_velo_to_cam.txt", dir);
+
     FILE *fp = fopen(calib_velo_to_cam_path, "r");
     if (fp == NULL) {
       KITTI_FATAL("Failed to load [%s]\n", calib_velo_to_cam_path);

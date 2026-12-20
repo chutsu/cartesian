@@ -2,8 +2,8 @@
 #include <map>
 #include <set>
 
-#include "GridDetector.hpp"
 #include "FeatureTrack.hpp"
+#include "GridDetector.hpp"
 
 namespace cartesian {
 

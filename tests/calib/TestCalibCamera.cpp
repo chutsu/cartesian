@@ -1,8 +1,7 @@
-#include <gtest/gtest.h>
-
 #include <fstream>
 #include <random>
 
+#include <gtest/gtest.h>
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 
@@ -47,34 +46,27 @@ static void perturb_camera(CameraGeometryPtr &camera) {
 }
 
 TEST(CalibCamera, solve_sim) {
-  const double camera_rate = 10.0;
-  const double sample_x = 1.0;
-  const double sample_y = 1.0;
-  const double sample_z = 0.3;
-  const double sample_z_offset = 1.0;
-  const int sample_num_x = 2;
-  const int sample_num_y = 2;
-  const int sample_num_z = 1;
+  // Camera rate [Hz], sampling range, z offset and number of samples
+  const double rate = 10.0;
+  const double sx = 1.0;
+  const double sy = 1.0;
+  const double sz = 0.3;
+  const double sz_offset = 1.0;
+  const int nx = 2;
+  const int ny = 2;
+  const int nz = 1;
   SimCalib sim;
-  sim.sim_camera_calib(camera_rate,
-                       sample_x,
-                       sample_y,
-                       sample_z,
-                       sample_z_offset,
-                       sample_num_x,
-                       sample_num_y,
-                       sample_num_z);
+  sim.sim_camera_calib(rate, sx, sy, sz, sz_offset, nx, ny, nz);
 
   // Setup calibration problem
   CalibCamera calib;
 
   // -- Add cameras
   for (const auto &[_, camera] : sim.cameras) {
-    calib.add_camera(camera.camera_id,
-                     camera.camera_model->type(),
-                     camera.resolution,
-                     camera.intrinsic,
-                     camera.extrinsic);
+    const auto &c = camera;
+    const auto model = c.camera_model->type();
+    const auto &res = c.resolution;
+    calib.add_camera(c.camera_id, model, res, c.intrinsic, c.extrinsic);
   }
 
   // -- Add targets
@@ -141,11 +133,13 @@ simulate_views(const CameraGeometry &camera,
   while (static_cast<int>(views.size()) < num_views) {
     // Camera pose, looking at the front of the board with some tilt
     const double d = (3.0 + 0.8 * uni(gen)) * extent;
-    const Vec3 r_TC =
-        center + Vec3{0.1 * uni(gen) * extent, 0.1 * uni(gen) * extent, d};
-    const Mat3 C_TC = rotx(M_PI) * rotx(deg2rad(30.0 * uni(gen))) *
-                      roty(deg2rad(30.0 * uni(gen))) *
-                      rotz(deg2rad(180.0 * uni(gen)));
+    const double dx = 0.1 * uni(gen) * extent;
+    const double dy = 0.1 * uni(gen) * extent;
+    const Vec3 r_TC = center + Vec3{dx, dy, d};
+    const double rx = deg2rad(30.0 * uni(gen));
+    const double ry = deg2rad(30.0 * uni(gen));
+    const double rz = deg2rad(180.0 * uni(gen));
+    const Mat3 C_TC = rotx(M_PI) * rotx(rx) * roty(ry) * rotz(rz);
     const Mat4 T_CT = tf(C_TC, r_TC).inverse();
 
     // Project corners
@@ -390,27 +384,25 @@ static fs::path make_dataset(const std::string &name,
   fs::create_directories(dir / "cam0" / "data");
 
   // Warp the board to a different quad in every image
-  const std::vector<cv::Point2f> src{{0.f, 0.f},
-                                     {(float) board.cols, 0.f},
-                                     {(float) board.cols, (float) board.rows},
-                                     {0.f, (float) board.rows}};
+  const float w = board.cols;
+  const float h = board.rows;
+  const std::vector<cv::Point2f> src{{0.f, 0.f}, {w, 0.f}, {w, h}, {0.f, h}};
   for (int i = 0; i < num_views; ++i) {
     const float j = 20.0f * i;
-    const std::vector<cv::Point2f> dst{{150.f + j, 60.f},
-                                       {600.f - j, 80.f + j},
-                                       {580.f, 420.f - j},
-                                       {170.f + j, 400.f}};
+    std::vector<cv::Point2f> dst;
+    dst.emplace_back(150.f + j, 60.f);
+    dst.emplace_back(600.f - j, 80.f + j);
+    dst.emplace_back(580.f, 420.f - j);
+    dst.emplace_back(170.f + j, 400.f);
     cv::Mat image;
-    cv::warpPerspective(board,
-                        image,
-                        cv::getPerspectiveTransform(src, dst),
-                        cv::Size{752, 480},
-                        cv::INTER_LINEAR,
-                        cv::BORDER_CONSTANT,
-                        cv::Scalar{255});
-    cv::imwrite(dir / "cam0" / "data" /
-                    (std::to_string(100000000 * (i + 1)) + ".png"),
-                image);
+    const cv::Mat M = cv::getPerspectiveTransform(src, dst);
+    const cv::Size size{752, 480};
+    const int interp = cv::INTER_LINEAR;
+    const int border = cv::BORDER_CONSTANT;
+    const cv::Scalar white{255};
+    cv::warpPerspective(board, image, M, size, interp, border, white);
+    const std::string ts = std::to_string(100000000 * (i + 1));
+    cv::imwrite(dir / "cam0" / "data" / (ts + ".png"), image);
   }
 
   std::ofstream config{dir / "config.yaml"};
@@ -464,32 +456,22 @@ TEST(CalibCamera, load_dataset_checkerboard) {
   for (int r = 0; r < config.rows; ++r) {
     for (int c = 0; c < config.cols; ++c) {
       if ((r + c) % 2 == 0) {
-        cv::rectangle(board,
-                      cv::Rect{c * sq, r * sq, sq, sq},
-                      cv::Scalar{0},
-                      cv::FILLED);
+        const cv::Rect rect{c * sq, r * sq, sq, sq};
+        cv::rectangle(board, rect, cv::Scalar{0}, cv::FILLED);
       }
     }
   }
-  cv::copyMakeBorder(board,
-                     board,
-                     sq,
-                     sq,
-                     sq,
-                     sq,
-                     cv::BORDER_CONSTANT,
-                     cv::Scalar{255});
+  const int border = cv::BORDER_CONSTANT;
+  cv::copyMakeBorder(board, board, sq, sq, sq, sq, border, cv::Scalar{255});
 
   const std::string yaml = "target0:\n"
                            "  target_type: \"checkerboard\"\n"
                            "  rows: 8\n"
                            "  cols: 9\n"
                            "  square_size: 0.05\n";
-  test_load_dataset("test_calib_camera_checkerboard",
-                    yaml,
-                    board,
-                    "checkerboard",
-                    config.get_num_corners());
+  const std::string name = "test_calib_camera_checkerboard";
+  const int n = config.get_num_corners();
+  test_load_dataset(name, yaml, board, "checkerboard", n);
 }
 
 TEST(CalibCamera, load_dataset_charuco) {
@@ -501,16 +483,10 @@ TEST(CalibCamera, load_dataset_charuco) {
 
   const int sq = 80;
   cv::Mat board;
-  charuco_board(config)
-      .generateImage(cv::Size{config.cols * sq, config.rows * sq}, board, 0, 1);
-  cv::copyMakeBorder(board,
-                     board,
-                     sq,
-                     sq,
-                     sq,
-                     sq,
-                     cv::BORDER_CONSTANT,
-                     cv::Scalar{255});
+  const cv::Size size{config.cols * sq, config.rows * sq};
+  charuco_board(config).generateImage(size, board, 0, 1);
+  const int border = cv::BORDER_CONSTANT;
+  cv::copyMakeBorder(board, board, sq, sq, sq, sq, border, cv::Scalar{255});
 
   const std::string yaml = "target0:\n"
                            "  target_type: \"charuco\"\n"
@@ -519,11 +495,9 @@ TEST(CalibCamera, load_dataset_charuco) {
                            "  square_size: 0.07\n"
                            "  marker_size: 0.056\n"
                            "  dictionary: \"DICT_5X5_250\"\n";
-  test_load_dataset("test_calib_camera_charuco",
-                    yaml,
-                    board,
-                    "charuco",
-                    config.get_num_corners());
+  const std::string name = "test_calib_camera_charuco";
+  const int n = config.get_num_corners();
+  test_load_dataset(name, yaml, board, "charuco", n);
 }
 
 } // namespace cartesian

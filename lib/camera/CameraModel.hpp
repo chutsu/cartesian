@@ -4,6 +4,10 @@
 
 namespace cartesian {
 
+// Forward declaration
+struct CameraModel;
+using CameraModelPtr = std::shared_ptr<CameraModel>;
+
 /** Camera Model, the interface of the camera projection models */
 struct CameraModel {
   CameraModel() = default;

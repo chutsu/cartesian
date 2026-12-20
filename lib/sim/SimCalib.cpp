@@ -25,6 +25,7 @@ void SimCalib::sim_camera_calib(const double camera_rate,
                      sample_num_x,
                      sample_num_y,
                      sample_num_z);
+
   simulate_camera_views();
 }
 
@@ -191,10 +192,9 @@ void SimCalib::setup_camera_poses(const double camera_rate,
   const Mat4 T_WT0 = target_poses.at(0);
   const Mat4 T_TO = target.get_center_relative_pose();
   const timestamp_t ts_start = 0;
-  const double calib_width = target.get_width_height().x();
-  const double calib_height = target.get_width_height().y();
-  LissajousTrajectory
-      traj{traj_type, ts_start, T_WT0, T_TO, calib_width, calib_height, R, T};
+  const double w = target.get_width_height().x();
+  const double h = target.get_width_height().y();
+  LissajousTrajectory traj{traj_type, ts_start, T_WT0, T_TO, w, h, R, T};
 
   // Simulate camera measurements
   {

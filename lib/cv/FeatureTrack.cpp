@@ -44,8 +44,10 @@ bool FeatureTrack::triangulate(const CameraGeometry &camera_geom,
   p_W = 0.5 * ((c1 + s1 * d1) + (c2 + s2 * d2));
 
   // Check the point projects back to the measurements
-  const std::vector<std::pair<Mat4, Vec2>> views = {{T_WC_first, z1},
-                                                    {T_WC_last, z2}};
+  const std::pair<Mat4, Vec2> view1{T_WC_first, z1};
+  const std::pair<Mat4, Vec2> view2{T_WC_last, z2};
+  const std::vector<std::pair<Mat4, Vec2>> views{view1, view2};
+
   for (const auto &[T_WC, z] : views) {
     const Vec3 p_C = tf_point(T_WC.inverse(), p_W);
     Vec2 z_hat;

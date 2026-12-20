@@ -39,10 +39,9 @@ int main(int argc, char *argv[]) {
         }
       }
     }
-    printf("cam%d: %zu frames, target detected in %zu\n",
-           camera_id,
-           camera_data.size(),
-           num_detected);
+    const size_t num_frames = camera_data.size();
+    const char *fmt = "cam%d: %zu frames, target detected in %zu\n";
+    printf(fmt, camera_id, num_frames, num_detected);
   }
 
   return 0;

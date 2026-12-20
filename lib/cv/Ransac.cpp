@@ -27,12 +27,8 @@ void Ransac::filter(const CameraGeometry &cam0_geom,
   }
 
   const int method = cv::FM_RANSAC;
-  cv::findFundamentalMat(pts0,
-                         pts1,
-                         method,
-                         reproj_threshold,
-                         confidence,
-                         inliers);
+  const double threshold = reproj_threshold;
+  cv::findFundamentalMat(pts0, pts1, method, threshold, confidence, inliers);
 }
 
 void Ransac::filter(const CameraGeometry &cam_geom,

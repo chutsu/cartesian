@@ -23,15 +23,17 @@
 
 #include "calib/aprilgrid/AprilGrid.hpp"
 #include "calib/CalibCameraImu.hpp"
+#include "calib/CalibInit.hpp"
 #include "calib/CalibTargetGeometry.hpp"
 #include "camera/CameraGeometry.hpp"
-#include "factors/Factor.hpp"
 #include "core/SO3.hpp"
+#include "factors/Factor.hpp"
 #include "imu/ImuBuffer.hpp"
 #include "imu/ImuGeometry.hpp"
 #include "imu/ImuParams.hpp"
 #include "imu/ImuPreintegrate.hpp"
 #include "sim/SimCalib.hpp"
+#include "timeline/timeline.hpp"
 
 using namespace cartesian;
 
@@ -63,6 +65,16 @@ struct Settings {
   std::vector<double> true_delays_ms;
   std::vector<NoiseLevel> noise_levels;
 
+  // EuRoC time delay sweep (optional, runs if `euroc.data_dir` is set)
+  fs::path euroc_dir;
+  std::vector<double> euroc_delays_ms;
+  int euroc_max_iters = 60;
+  double euroc_tolerance_ms = 2.0;                // Error of delays up to 15 ms
+  double euroc_tolerance_large_ms = 6.0;          // Error of delays above 15 ms
+  Vec3 euroc_ref_position{0.065, -0.021, -0.009}; // Published camera-imu [m]
+  double euroc_position_tolerance_m = 0.03;
+  double euroc_baseline_td_tolerance_ms = 5.0;
+
   Settings(const std::string &config_file) {
     config_t config{config_file};
     parse(config, "output_dir", output_dir);
@@ -79,6 +91,20 @@ struct Settings {
     parse(config, "td_methods", td_methods, false);
     parse(config, "true_delays_ms", true_delays_ms, false);
 
+    if (config.root["euroc"]) {
+      parse(config, "euroc.data_dir", euroc_dir);
+      parse(config, "euroc.delays_ms", euroc_delays_ms);
+      parse(config, "euroc.max_iters", euroc_max_iters, false);
+      parse(config, "euroc.tolerance_ms", euroc_tolerance_ms, false);
+      auto &large_ms = euroc_tolerance_large_ms;
+      parse(config, "euroc.tolerance_large_ms", large_ms, false);
+      parse(config, "euroc.ref_position", euroc_ref_position, false);
+      auto &pos_tol = euroc_position_tolerance_m;
+      parse(config, "euroc.position_tolerance_m", pos_tol, false);
+      auto &td_tol = euroc_baseline_td_tolerance_ms;
+      parse(config, "euroc.baseline_td_tolerance_ms", td_tol, false);
+    }
+
     for (const auto &node : config.root["noise_levels"]) {
       NoiseLevel level;
       level.name = node.first.as<std::string>();
@@ -92,6 +118,11 @@ struct Settings {
 /******************************************************************************
  * CAMERA ERROR WITH THE PIXEL VELOCITY
  *****************************************************************************/
+
+// Forward declaration
+class CalibCameraImuFactorPixelVelocity;
+using CalibCameraImuFactorPixelVelocityPtr =
+    std::shared_ptr<CalibCameraImuFactorPixelVelocity>;
 
 /**
  * Camera error with the pixel velocity
@@ -109,7 +140,7 @@ struct Settings {
  */
 class CalibCameraImuFactorPixelVelocity : public Factor {
 private:
-  std::shared_ptr<CameraGeometry> camera_geometry_;
+  CameraGeometryPtr camera_geometry_;
   Vec2 z_k_;
   Vec2 v_k_; // Pixel velocity [px / s]
   Mat2 covar_;
@@ -120,7 +151,7 @@ private:
 
 public:
   CalibCameraImuFactorPixelVelocity(
-      const std::shared_ptr<CameraGeometry> &camera_geometry,
+      const CameraGeometryPtr &camera_geometry,
       const std::vector<double *> &param_ptrs,
       const std::vector<ParamBlock::Type> &param_types,
       const Vec2 &z_k,
@@ -130,12 +161,12 @@ public:
   /**
    * Create residual block of the point `point_id`, seen at `z_km1` at `ts_km1`
    */
-  static std::shared_ptr<CalibCameraImuFactorPixelVelocity>
+  static CalibCameraImuFactorPixelVelocityPtr
   create(const timestamp_t ts_km1,
          const timestamp_t ts_k,
-         const std::shared_ptr<CameraGeometry> &camera,
-         const std::shared_ptr<ImuGeometry> &imu,
-         const std::shared_ptr<CalibTargetGeometry> &target,
+         const CameraGeometryPtr &camera,
+         const ImuGeometryPtr &imu,
+         const CalibTargetGeometryPtr &target,
          double *sensor_pose_k,
          double *target_pose,
          double *time_delay,
@@ -153,7 +184,7 @@ public:
 };
 
 CalibCameraImuFactorPixelVelocity::CalibCameraImuFactorPixelVelocity(
-    const std::shared_ptr<CameraGeometry> &camera_geometry,
+    const CameraGeometryPtr &camera_geometry,
     const std::vector<double *> &param_ptrs,
     const std::vector<ParamBlock::Type> &param_types,
     const Vec2 &z_k,
@@ -163,47 +194,42 @@ CalibCameraImuFactorPixelVelocity::CalibCameraImuFactorPixelVelocity(
       camera_geometry_{camera_geometry}, z_k_{z_k}, v_k_{v_k}, covar_{covar},
       info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {}
 
-std::shared_ptr<CalibCameraImuFactorPixelVelocity>
-CalibCameraImuFactorPixelVelocity::create(
-    const timestamp_t ts_km1,
-    const timestamp_t ts_k,
-    const std::shared_ptr<CameraGeometry> &camera,
-    const std::shared_ptr<ImuGeometry> &imu,
-    const std::shared_ptr<CalibTargetGeometry> &target,
-    double *sensor_pose_k,
-    double *target_pose,
-    double *time_delay,
-    const int point_id,
-    const Vec2 &z_km1,
-    const Vec2 &z_k,
-    const Mat2 &covar) {
-  std::vector<double *> param_ptrs;
-  param_ptrs.push_back(sensor_pose_k); // Sensor pose T_WS at k
-  param_ptrs.push_back(target_pose);   // Target pose T_WT0
-  param_ptrs.push_back(target->points[point_id].data()); // Target point p_Tj
-  param_ptrs.push_back(target->extrinsic.data()); // Target extrinsic T_T0Tj
-  param_ptrs.push_back(imu->extrinsic.data());    // Imu extrinsic T_C0S
-  param_ptrs.push_back(camera->extrinsic.data()); // Camera extrinsic T_C0Ci
-  param_ptrs.push_back(camera->intrinsic.data()); // Camera intrinsic
-  param_ptrs.push_back(time_delay);               // Time-delay
+CalibCameraImuFactorPixelVelocityPtr
+CalibCameraImuFactorPixelVelocity::create(const timestamp_t ts_km1,
+                                          const timestamp_t ts_k,
+                                          const CameraGeometryPtr &camera,
+                                          const ImuGeometryPtr &imu,
+                                          const CalibTargetGeometryPtr &target,
+                                          double *sensor_pose_k,
+                                          double *target_pose,
+                                          double *time_delay,
+                                          const int point_id,
+                                          const Vec2 &z_km1,
+                                          const Vec2 &z_k,
+                                          const Mat2 &covar) {
+  std::vector<double *> ptrs;
+  ptrs.push_back(sensor_pose_k);                   // Sensor pose T_WS at k
+  ptrs.push_back(target_pose);                     // Target pose T_WT0
+  ptrs.push_back(target->points[point_id].data()); // Target point p_Tj
+  ptrs.push_back(target->extrinsic.data());        // Target extrinsic T_T0Tj
+  ptrs.push_back(imu->extrinsic.data());           // Imu extrinsic T_C0S
+  ptrs.push_back(camera->extrinsic.data());        // Camera extrinsic T_C0Ci
+  ptrs.push_back(camera->intrinsic.data());        // Camera intrinsic
+  ptrs.push_back(time_delay);                      // Time-delay
 
-  std::vector<ParamBlock::Type> param_types;
-  param_types.push_back(ParamBlock::POSE);       // Sensor pose T_WS at k
-  param_types.push_back(ParamBlock::POSE);       // Target pose T_WT0
-  param_types.push_back(ParamBlock::POINT);      // Target point p_Tj
-  param_types.push_back(ParamBlock::EXTRINSIC);  // Target extrinsic T_T0Tj
-  param_types.push_back(ParamBlock::EXTRINSIC);  // Imu extrinsic T_C0S
-  param_types.push_back(ParamBlock::EXTRINSIC);  // Camera extrinsic T_C0Ci
-  param_types.push_back(ParamBlock::INTRINSIC8); // Camera intrinsic
-  param_types.push_back(ParamBlock::TIME_DELAY); // Time-delay
+  std::vector<ParamBlock::Type> types;
+  types.push_back(ParamBlock::POSE);       // Sensor pose T_WS at k
+  types.push_back(ParamBlock::POSE);       // Target pose T_WT0
+  types.push_back(ParamBlock::POINT);      // Target point p_Tj
+  types.push_back(ParamBlock::EXTRINSIC);  // Target extrinsic T_T0Tj
+  types.push_back(ParamBlock::EXTRINSIC);  // Imu extrinsic T_C0S
+  types.push_back(ParamBlock::EXTRINSIC);  // Camera extrinsic T_C0Ci
+  types.push_back(ParamBlock::INTRINSIC8); // Camera intrinsic
+  types.push_back(ParamBlock::TIME_DELAY); // Time-delay
 
   const Vec2 v_k = (z_k - z_km1) / ts2sec(ts_k - ts_km1);
-  return std::make_shared<CalibCameraImuFactorPixelVelocity>(camera,
-                                                             param_ptrs,
-                                                             param_types,
-                                                             z_k,
-                                                             v_k,
-                                                             covar);
+  using PixelVelocity = CalibCameraImuFactorPixelVelocity;
+  return std::make_shared<PixelVelocity>(camera, ptrs, types, z_k, v_k, covar);
 }
 
 bool CalibCameraImuFactorPixelVelocity::valid() const { return valid_; }
@@ -365,6 +391,10 @@ bool CalibCameraImuFactorPixelVelocity::eval(double const *const *params,
  * IMU ERROR WITH A TIME DELAY
  *****************************************************************************/
 
+// Forward declaration
+struct ImuFactorTimeDelay;
+using ImuFactorTimeDelayPtr = std::shared_ptr<ImuFactorTimeDelay>;
+
 /**
  * Imu error with a time delay
  *
@@ -400,8 +430,8 @@ struct ImuFactorTimeDelay : Factor {
   double Dt_ = 0.0;              // Duration of the window [s]
   MatX state_F_ = eye(15);       // State jacobian (r, theta, v, ba, bg)
   MatX state_P_ = zeros(15, 15); // State covariance (r, theta, v, ba, bg)
-  MatX sqrt_info_ =
-      eye(15, 15); // Square root information (r, v, theta, ba, bg)
+  // Square root information (r, v, theta, ba, bg)
+  MatX sqrt_info_ = eye(15, 15);
 
   ImuFactorTimeDelay(const std::vector<double *> &param_ptrs,
                      const std::vector<ParamBlock::Type> &param_types,
@@ -411,17 +441,17 @@ struct ImuFactorTimeDelay : Factor {
                      const timestamp_t ts_j);
 
   /** Create residual block */
-  static std::shared_ptr<ImuFactorTimeDelay> create(const ImuParams &imu_params,
-                                                    const ImuBuffer &imu_buffer,
-                                                    const timestamp_t ts_i,
-                                                    const timestamp_t ts_j,
-                                                    double *pose_i,
-                                                    double *vel_i,
-                                                    double *bias_i,
-                                                    double *pose_j,
-                                                    double *vel_j,
-                                                    double *bias_j,
-                                                    double *time_delay);
+  static ImuFactorTimeDelayPtr create(const ImuParams &imu_params,
+                                      const ImuBuffer &imu_buffer,
+                                      const timestamp_t ts_i,
+                                      const timestamp_t ts_j,
+                                      double *pose_i,
+                                      double *vel_i,
+                                      double *bias_i,
+                                      double *pose_j,
+                                      double *vel_j,
+                                      double *bias_j,
+                                      double *time_delay);
 
   /** Manually set square root information */
   void set_sqrt_info(const MatX &sqrt_info);
@@ -571,18 +601,17 @@ ImuFactorTimeDelay::ImuFactorTimeDelay(
   propagate();
 }
 
-std::shared_ptr<ImuFactorTimeDelay>
-ImuFactorTimeDelay::create(const ImuParams &imu_params,
-                           const ImuBuffer &imu_buffer,
-                           const timestamp_t ts_i,
-                           const timestamp_t ts_j,
-                           double *pose_i,
-                           double *vel_i,
-                           double *bias_i,
-                           double *pose_j,
-                           double *vel_j,
-                           double *bias_j,
-                           double *time_delay) {
+ImuFactorTimeDelayPtr ImuFactorTimeDelay::create(const ImuParams &imu_params,
+                                                 const ImuBuffer &imu_buffer,
+                                                 const timestamp_t ts_i,
+                                                 const timestamp_t ts_j,
+                                                 double *pose_i,
+                                                 double *vel_i,
+                                                 double *bias_i,
+                                                 double *pose_j,
+                                                 double *vel_j,
+                                                 double *bias_j,
+                                                 double *time_delay) {
   std::vector<double *> param_ptrs =
       {pose_i, vel_i, bias_i, pose_j, vel_j, bias_j, time_delay};
   std::vector<ParamBlock::Type> param_types = {ParamBlock::POSE,
@@ -843,8 +872,9 @@ bool ImuFactorTimeDelay::eval(double const *const *params,
     const Vec3 dv_td = dC * a_end - a_start - w_start.cross(dv_u);
 
     // dq' = dq Exp(eps), error = 2 vec(dq'^-1 dq_est) = 2 vec(Exp(-eps) q_e)
-    const Vec3 eps = -dq.toRotationMatrix().transpose() * w_start +
-                     dq_theta.toRotationMatrix().transpose() * w_end;
+    const Mat3 C_dq = dq.toRotationMatrix();
+    const Mat3 C_th = dq_theta.toRotationMatrix();
+    const Vec3 eps = -C_dq.transpose() * w_start + C_th.transpose() * w_end;
     const Quat q_e = dq.inverse() * (q_i.inverse() * q_j);
     const Mat3 derr_deps = -quat_right(q_e).block<3, 3>(1, 1);
 
@@ -918,19 +948,18 @@ struct ExpCalibCameraImu : CalibCameraImu {
   }
 
   /** Make the camera error of a point */
-  FactorPtr
-  create_camera_error(const timestamp_t ts_km1,
-                      const timestamp_t ts_k,
-                      const std::shared_ptr<CameraGeometry> &camera,
-                      const std::shared_ptr<ImuGeometry> &imu,
-                      const std::shared_ptr<CalibTargetGeometry> &target,
-                      double *pose_km1,
-                      double *pose_k,
-                      double *target_pose,
-                      double *time_delay,
-                      const int point_id,
-                      const Vec2 &z_km1,
-                      const Vec2 &z_k) override {
+  FactorPtr create_camera_error(const timestamp_t ts_km1,
+                                const timestamp_t ts_k,
+                                const CameraGeometryPtr &camera,
+                                const ImuGeometryPtr &imu,
+                                const CalibTargetGeometryPtr &target,
+                                double *pose_km1,
+                                double *pose_k,
+                                double *target_pose,
+                                double *time_delay,
+                                const int point_id,
+                                const Vec2 &z_km1,
+                                const Vec2 &z_k) override {
     if (method != Method::PIXEL_VELOCITY) {
       return CalibCameraImu::create_camera_error(ts_km1,
                                                  ts_k,
@@ -967,14 +996,16 @@ struct ExpCalibCameraImu : CalibCameraImu {
     }
 
     // Needs the measurements after ts_k, which are not there yet
-    pending.push_back({ts_km1,
-                       ts_k,
-                       get_pose_ptr(ts_km1),
-                       get_velocity_ptr(ts_km1),
-                       get_imu_biases_ptr(ts_km1),
-                       get_pose_ptr(ts_k),
-                       get_velocity_ptr(ts_k),
-                       get_imu_biases_ptr(ts_k)});
+    Pending p;
+    p.ts_km1 = ts_km1;
+    p.ts_k = ts_k;
+    p.pose_km1 = get_pose_ptr(ts_km1);
+    p.vel_km1 = get_velocity_ptr(ts_km1);
+    p.bias_km1 = get_imu_biases_ptr(ts_km1);
+    p.pose_k = get_pose_ptr(ts_k);
+    p.vel_k = get_velocity_ptr(ts_k);
+    p.bias_k = get_imu_biases_ptr(ts_k);
+    pending.push_back(p);
   }
 
   /**
@@ -995,10 +1026,10 @@ struct ExpCalibCameraImu : CalibCameraImu {
       }
 
       // Measurements around the window, as far as there are
-      const timestamp_t ts_start =
-          std::max(p.ts_km1 - margin, imu_history.timestamps.front());
-      const timestamp_t ts_end =
-          std::min(p.ts_k + margin, imu_history.timestamps.back());
+      const auto &hist = imu_history.timestamps;
+      const timestamp_t ts_start = std::max(p.ts_km1 - margin, hist.front());
+      const timestamp_t ts_end = std::min(p.ts_k + margin, hist.back());
+
       const auto imu_data = imu_history.extract(ts_start, ts_end);
 
       auto resblock = ImuFactorTimeDelay::create(imu_params,
@@ -1030,7 +1061,7 @@ struct ExpCalibCameraImu : CalibCameraImu {
   }
 
 private:
-  std::vector<std::shared_ptr<ImuFactorTimeDelay>> imu_errors;
+  std::vector<ImuFactorTimeDelayPtr> imu_errors;
 };
 
 static ExpCalibCameraImu::Method parse_method(const std::string &name) {
@@ -1069,11 +1100,8 @@ static Result run(const Settings &s,
                   const int seed) {
   // Simulated data. The IMU time stamps are the physical time + time delay.
   SimCalib sim;
-  sim.sim_camimu_calib(s.camera_rate,
-                       s.trajectory,
-                       s.radius,
-                       s.duration,
-                       true_delay_ms * 1e-3);
+  const double td = true_delay_ms * 1e-3;
+  sim.sim_camimu_calib(s.camera_rate, s.trajectory, s.radius, s.duration, td);
   const double imu_rate = [&]() {
     const auto first = sim.imu_acc.begin();
     return 1.0 / ts2sec(std::next(first)->first - first->first);
@@ -1094,11 +1122,10 @@ static Result run(const Settings &s,
   calib.set_method(parse_method(method));
   calib.add_target(sim.target_configs[0], sim.targets.at(0).extrinsic);
   for (auto &[camera_id, camera] : sim.cameras) {
-    calib.add_camera(camera.camera_id,
-                     camera.camera_model->type(),
-                     camera.resolution,
-                     camera.intrinsic,
-                     camera.extrinsic);
+    const auto &c = camera;
+    const auto model = c.camera_model->type();
+    const auto &res = c.resolution;
+    calib.add_camera(c.camera_id, model, res, c.intrinsic, c.extrinsic);
   }
   calib.add_imu(0, imu_params, sim.imus.at(0).extrinsic);
 
@@ -1116,14 +1143,14 @@ static Result run(const Settings &s,
           Vec2s keypoints;
           Vec3s object_points;
           src->get_measurements(point_ids, keypoints, object_points);
-          auto noisy = std::make_shared<AprilGrid>(ts,
-                                                   target_event->camera_id,
-                                                   sim.target_configs[0]);
+          const int cam_id = target_event->camera_id;
+          const auto &config = sim.target_configs[0];
+          auto noisy = std::make_shared<AprilGrid>(ts, cam_id, config);
           for (size_t i = 0; i < point_ids.size(); ++i) {
             const Vec2 n{normal(gen), normal(gen)};
-            noisy->add(src->get_tag_id(point_ids[i]),
-                       src->get_corner_index(point_ids[i]),
-                       keypoints[i] + noise.pixel * n);
+            const int tag_id = src->get_tag_id(point_ids[i]);
+            const int corner = src->get_corner_index(point_ids[i]);
+            noisy->add(tag_id, corner, keypoints[i] + noise.pixel * n);
           }
           target = noisy;
         }
@@ -1132,10 +1159,9 @@ static Result run(const Settings &s,
 
       if (auto imu_event = dynamic_cast<ImuEvent *>(event)) {
         // Noise density to the noise of a sample
-        const double acc_std =
-            imu_params.acc_noise_density * std::sqrt(imu_rate);
-        const double gyr_std =
-            imu_params.gyr_noise_density * std::sqrt(imu_rate);
+        const double sqrt_rate = std::sqrt(imu_rate);
+        const double acc_std = imu_params.acc_noise_density * sqrt_rate;
+        const double gyr_std = imu_params.gyr_noise_density * sqrt_rate;
         Vec3 acc = imu_event->acc;
         Vec3 gyr = imu_event->gyr;
         if (noise.imu > 0.0) {
@@ -1151,8 +1177,8 @@ static Result run(const Settings &s,
   const Vec7 gt_extrinsic = sim.imus.at(0).extrinsic;
   const Mat4 T_gt = tf(gt_extrinsic);
   const Vec3 rpy = deg2rad(s.init_rotation_deg);
-  const Mat4 T_init =
-      tf(tf_rot(T_gt) * euler321(rpy), tf_trans(T_gt) + s.init_position);
+  const Mat3 C_init = tf_rot(T_gt) * euler321(rpy);
+  const Mat4 T_init = tf(C_init, tf_trans(T_gt) + s.init_position);
   const Vec7 init = tf_vec(T_init);
   double *extrinsic = calib.imu_geometries.at(0)->extrinsic.data();
   for (int i = 0; i < 7; ++i) {
@@ -1162,15 +1188,14 @@ static Result run(const Settings &s,
   // Calibrate
   const auto t0 = std::chrono::steady_clock::now();
   calib.solve();
-  const double solve_s =
-      std::chrono::duration<double>(std::chrono::steady_clock::now() - t0)
-          .count();
+  const auto t1 = std::chrono::steady_clock::now();
+  const double solve_s = std::chrono::duration<double>(t1 - t0).count();
 
   // Results
   const Mat4 T_est = tf(calib.imu_geometries.at(0)->extrinsic);
   const Mat3 dC = tf_rot(T_gt).transpose() * tf_rot(T_est);
-  const double cos_angle =
-      std::min(1.0, std::max(-1.0, 0.5 * (dC.trace() - 1.0)));
+  const double cos_dC = 0.5 * (dC.trace() - 1.0);
+  const double cos_angle = std::min(1.0, std::max(-1.0, cos_dC));
 
   Result r;
   r.method = method;
@@ -1192,11 +1217,272 @@ static void save_results(const fs::path &path,
   f << "method,noise,true_delay_ms,seed,delay_ms,error_ms,ext_pos_mm,"
        "ext_rot_deg,iterations,cost,solve_s\n";
   for (const auto &r : results) {
-    f << r.method << "," << r.noise << "," << r.true_delay_ms << "," << r.seed
-      << "," << r.delay_ms << "," << r.delay_ms - r.true_delay_ms << ","
-      << r.ext_pos_mm << "," << r.ext_rot_deg << "," << r.iterations << ","
-      << r.cost << "," << r.solve_s << "\n";
+    f << r.method << "," << r.noise << "," << r.true_delay_ms << "," << r.seed;
+    f << "," << r.delay_ms << "," << r.delay_ms - r.true_delay_ms;
+    f << "," << r.ext_pos_mm << "," << r.ext_rot_deg << "," << r.iterations;
+    f << "," << r.cost << "," << r.solve_s << "\n";
   }
+}
+
+/******************************************************************************
+ * EUROC HELPERS
+ *****************************************************************************/
+
+static Timeline form_timeline(const fs::path &euroc_dir,
+                              const timestamp_t camera_time_delay = 0) {
+  const fs::path imu_path = euroc_dir / "mav0/imu0/data.csv";
+  Timeline timeline;
+
+  // -- Load imu data (original timestamps)
+  {
+    FILE *imu_csv = fopen(imu_path.c_str(), "r");
+    if (imu_csv == nullptr) {
+      FATAL("IMU data not found [%s]!", imu_path.c_str());
+    }
+    skip_line(imu_csv);
+
+    const char *scan_format = "%ld,%lf,%lf,%lf,%lf,%lf,%lf";
+    const int num_rows = file_rows(imu_path) - 1;
+    for (int i = 0; i < num_rows; i++) {
+      timestamp_t ts;
+      Vec3 imu_acc;
+      Vec3 imu_gyr;
+      double *w = imu_gyr.data();
+      double *a = imu_acc.data();
+      const char *fmt = scan_format;
+      FILE *fp = imu_csv;
+      const int n = fscanf(fp, fmt, &ts, w, w + 1, w + 2, a, a + 1, a + 2);
+      if (n != 7) {
+        FATAL("Failed to parse data line %d in [%s]\n", i, imu_path.c_str());
+      }
+      timeline.add(ts, imu_acc, imu_gyr);
+    }
+  }
+
+  // -- Load camera data (timestamps shifted forward by camera_time_delay)
+  // Shifting camera timestamps forward simulates the camera capturing
+  // camera_time_delay after its reported timestamp, creating a real
+  // inconsistency between the visual pose interval and the IMU integration
+  // interval that the time delay parameter must resolve.  We also update
+  // the target's internal timestamp to match the shifted timeline timestamp
+  // so that CalibCameraImu::add_measurement's ts-check assertion passes.
+  auto load_targets = [&](const int camera_id, const fs::path data_dir) {
+    for (const auto &target_csv : fs::directory_iterator(data_dir)) {
+      const std::string ts_str = target_csv.path().stem();
+      const timestamp_t ts = std::stoull(ts_str);
+      const timestamp_t ts_shifted = ts + camera_time_delay;
+
+      auto calib_target = AprilGrid::load(target_csv);
+      calib_target->ts = ts_shifted;
+      timeline.add(ts_shifted, camera_id, calib_target);
+    }
+  };
+  load_targets(0, euroc_dir / "mav0/target0/cam0");
+  load_targets(1, euroc_dir / "mav0/target0/cam1");
+
+  return timeline;
+}
+
+static AprilGridConfig euroc_target_config() {
+  AprilGridConfig target_config;
+  target_config.target_id = 0;
+  target_config.tag_rows = 6;
+  target_config.tag_cols = 6;
+  target_config.tag_size = 0.088;
+  target_config.tag_spacing = 0.3;
+  target_config.tag_id_offset = 0;
+  return target_config;
+}
+
+static CalibCameraImu euroc_calibrator(const AprilGridConfig &target_config,
+                                       const Timeline &timeline) {
+  // Calibrate
+  CalibCameraImu calib;
+
+  // -- Add target
+  calib.add_target(target_config, tf_vec());
+
+  // -- Add cam0
+  {
+    // Intrinsics
+    const int cam0_id = 0;
+    const std::string camera_model = "BrownConrady4";
+    const Vec2i resolution{752, 480};
+    Vec8 cam0_intrinsic;
+    cam0_intrinsic[0] = 458.654;        // fx
+    cam0_intrinsic[1] = 457.296;        // fy
+    cam0_intrinsic[2] = 367.215;        // cx
+    cam0_intrinsic[3] = 248.375;        // cy
+    cam0_intrinsic[4] = -0.28340811;    // k1
+    cam0_intrinsic[5] = 0.07395907;     // k2
+    cam0_intrinsic[6] = 0.00019359;     // p1
+    cam0_intrinsic[7] = 1.76187114e-05; // p2
+
+    // Extrinsics
+    Vec7 cam0_extrinsic;
+    cam0_extrinsic[0] = 0.0;
+    cam0_extrinsic[1] = 0.0;
+    cam0_extrinsic[2] = 0.0;
+    cam0_extrinsic[3] = 0.0;
+    cam0_extrinsic[4] = 0.0;
+    cam0_extrinsic[5] = 0.0;
+    cam0_extrinsic[6] = 1.0;
+
+    // Add camera
+    const auto &model = camera_model;
+    const auto &res = resolution;
+    calib.add_camera(cam0_id, model, res, cam0_intrinsic, cam0_extrinsic);
+  }
+
+  // -- Add cam1
+  {
+    // Intrinsics
+    const int cam1_id = 1;
+    const std::string camera_model = "BrownConrady4";
+    const Vec2i resolution{752, 480};
+    Vec8 cam1_intrinsic;
+    cam1_intrinsic[0] = 457.587;         // fx
+    cam1_intrinsic[1] = 456.134;         // fy
+    cam1_intrinsic[2] = 379.999;         // cx
+    cam1_intrinsic[3] = 255.238;         // cy
+    cam1_intrinsic[4] = -0.28368365;     // k1
+    cam1_intrinsic[5] = 0.07451284;      // k2
+    cam1_intrinsic[6] = -0.00010473;     // p1
+    cam1_intrinsic[7] = -3.55590700e-05; // p2
+
+    // Extrinsics
+    Vec7 cam1_extrinsic = zeros(7, 1);
+    cam1_extrinsic[0] = 0.109935;
+    cam1_extrinsic[1] = -0.000336639;
+    cam1_extrinsic[2] = 0.000643293;
+    cam1_extrinsic[3] = 0.00728166;
+    cam1_extrinsic[4] = -0.00287444;
+    cam1_extrinsic[5] = 0.00119855;
+    cam1_extrinsic[6] = 0.999969;
+
+    // Add camera
+    const auto &model = camera_model;
+    const auto &res = resolution;
+    calib.add_camera(cam1_id, model, res, cam1_intrinsic, cam1_extrinsic);
+  }
+
+  // -- Add Imu
+  {
+    ImuParams imu_params;
+    imu_params.imu_id = 0;
+    imu_params.acc_noise_density = 0.08;
+    imu_params.gyr_noise_density = 0.004;
+    imu_params.bias_walk_acc = 0.00004;
+    imu_params.bias_walk_gyr = 2.0e-6;
+
+    const auto &tl = timeline;
+    const auto &geoms = calib.camera_geometries;
+    const auto &p = imu_params;
+    const Mat4 T_C0S = CalibInit::initialize_camera_imu_extrinsic(tl, geoms, p);
+
+    calib.add_imu(imu_params.imu_id, imu_params, tf_vec(T_C0S));
+  }
+
+  // Add to calibration problem
+  for (const auto &ts : timeline.timestamps) {
+    for (const auto &event : timeline.getEvents(ts)) {
+      if (auto target_event = dynamic_cast<CalibTargetEvent *>(event)) {
+        const auto &cam_id = target_event->camera_id;
+        const auto &calib_target = target_event->calib_target;
+        calib.add_measurement(ts, cam_id, calib_target);
+      }
+
+      if (auto imu_event = dynamic_cast<ImuEvent *>(event)) {
+        calib.add_measurement(ts, imu_event->acc, imu_event->gyr);
+      }
+    }
+  }
+
+  return calib;
+}
+
+/******************************************************************************
+ * EUROC TIME DELAY SWEEP
+ *****************************************************************************/
+
+/** Calibrate the EuRoC data with the camera stamps shifted by -`td_ms` */
+static CalibCameraImu solve_euroc(const Settings &s, const double td_ms) {
+  const timestamp_t delay_ns = static_cast<timestamp_t>(td_ms * 1e6);
+  const auto timeline = form_timeline(s.euroc_dir, -delay_ns);
+  CalibCameraImu calib = euroc_calibrator(euroc_target_config(), timeline);
+  calib.verbose = false;
+  calib.max_iters = s.euroc_max_iters;
+  calib.solve();
+  return calib;
+}
+
+/**
+ * Calibrate the unmodified EuRoC data, and check the time delay is ~0 and the
+ * camera-imu translation is close to the published one.
+ */
+static CalibCameraImu run_euroc_baseline(const Settings &s) {
+  const CalibCameraImu calib = solve_euroc(s, 0.0);
+  const Vec3 r_C0S = calib.imu_geometries.at(0)->extrinsic.head<3>();
+  const double td_ms = calib.time_delay_ * 1000.0;
+  const double pos_err = (r_C0S - s.euroc_ref_position).norm();
+  const bool td_ok = std::abs(td_ms) < s.euroc_baseline_td_tolerance_ms;
+  const bool ok = td_ok && pos_err < s.euroc_position_tolerance_m;
+
+  const int iters = calib.num_iters;
+  const double cost = calib.final_cost;
+  printf("\nEuRoC baseline (%d iterations, cost %.3e)\n", iters, cost);
+  printf("  time delay:      %8.3f ms\n", td_ms);
+  const Vec3 &r_ref = s.euroc_ref_position;
+  printf("  camera-imu pos:  ");
+  printf("[%.3f, %.3f, %.3f] m ", r_C0S.x(), r_C0S.y(), r_C0S.z());
+  printf("(published [%.3f, %.3f, %.3f], ", r_ref.x(), r_ref.y(), r_ref.z());
+  printf("error %.3f m)\n", pos_err);
+  printf("  %s\n", ok ? "OK" : "FAILED");
+  return calib;
+}
+
+/**
+ * Inject a known time delay into real EuRoC data and see how well
+ * `CalibCameraImu` recovers it. The EuRoC data has its own camera-imu time
+ * offset, so the delay is estimated relative to the estimate on the unmodified
+ * data.
+ *
+ * Time delay convention: shifting the camera stamps by -td introduces a delay
+ * of +td.
+ */
+static void run_euroc_sweep(const Settings &s) {
+  const CalibCameraImu baseline = run_euroc_baseline(s);
+
+  const double baseline_ms = baseline.time_delay_ * 1000.0;
+  printf("\nEuRoC time delay sweep (baseline td: %.3f ms)\n", baseline_ms);
+  const char *header = "%-8s  %-10s  %-10s  %-10s  %5s\n";
+  printf(header, "gt[ms]", "td[ms]", "est[ms]", "err[ms]", "iter");
+
+  std::ofstream f{s.output_dir / "euroc_results.csv"};
+  f << "true_delay_ms,delay_ms,estimate_ms,error_ms,iterations,failed\n";
+  int failed = 0;
+  for (const double td_ms : s.euroc_delays_ms) {
+    const auto calib = solve_euroc(s, td_ms);
+    const double est_ms = (calib.time_delay_ - baseline.time_delay_) * 1000.0;
+    const double err_ms = std::abs(est_ms - td_ms);
+
+    // The delay is not observable to better than a couple of ms on real data,
+    // the largest delays are the least accurate
+    double tol_ms = s.euroc_tolerance_ms;
+    if (std::abs(td_ms) > 15.0) {
+      tol_ms = s.euroc_tolerance_large_ms;
+    }
+    const bool fail = err_ms > tol_ms;
+    failed += fail;
+    const double delay_ms = calib.time_delay_ * 1000.0;
+    const int iters = calib.num_iters;
+    const char *status = fail ? "  FAILED" : "";
+    const char *fmt = "%8.2f  %10.3f  %10.3f  %10.3f  %5d%s\n";
+    printf(fmt, td_ms, delay_ms, est_ms, err_ms, iters, status);
+    f << td_ms << "," << delay_ms << "," << est_ms << ",";
+    f << err_ms << "," << iters << "," << fail << "\n";
+  }
+  printf("failed: %d/%zu\n", failed, s.euroc_delays_ms.size());
 }
 
 /******************************************************************************
@@ -1211,6 +1497,10 @@ int main(int argc, char *argv[]) {
   const Settings s{argv[1]};
   fs::create_directories(s.output_dir);
 
+  if (!s.euroc_dir.empty()) {
+    run_euroc_sweep(s);
+  }
+
   std::vector<Result> results;
   for (const auto &noise : s.noise_levels) {
     // Without noise every seed is the same data
@@ -1220,16 +1510,12 @@ int main(int argc, char *argv[]) {
         for (int seed = 0; seed < num_seeds; ++seed) {
           const auto r = run(s, method, noise, true_delay_ms, seed);
           results.push_back(r);
-          printf("%-10s %-15s true %+6.1f ms  seed %d  estimate %+7.2f ms  "
-                 "error %+7.2f ms  (%d iterations, %.1f s)\n",
-                 noise.name.c_str(),
-                 method.c_str(),
-                 true_delay_ms,
-                 seed,
-                 r.delay_ms,
-                 r.delay_ms - true_delay_ms,
-                 r.iterations,
-                 r.solve_s);
+          const char *noise_name = noise.name.c_str();
+          const double err_ms = r.delay_ms - true_delay_ms;
+          printf("%-10s %-15s ", noise_name, method.c_str());
+          printf("true %+6.1f ms  seed %d  ", true_delay_ms, seed);
+          printf("estimate %+7.2f ms  error %+7.2f ms  ", r.delay_ms, err_ms);
+          printf("(%d iterations, %.1f s)\n", r.iterations, r.solve_s);
           fflush(stdout);
           save_results(s.output_dir / "results.csv", results);
         }
@@ -1238,13 +1524,8 @@ int main(int argc, char *argv[]) {
   }
 
   // Summary
-  printf("\n%-10s %-15s %10s %10s %10s %8s\n",
-         "noise",
-         "method",
-         "rms [ms]",
-         "mean [ms]",
-         "max [ms]",
-         "failed");
+  printf("\n%-10s %-15s ", "noise", "method");
+  printf("%10s %10s %10s %8s\n", "rms [ms]", "mean [ms]", "max [ms]", "failed");
   for (const auto &noise : s.noise_levels) {
     for (const auto &method : s.td_methods) {
       double sum_sq = 0.0;
@@ -1263,14 +1544,11 @@ int main(int argc, char *argv[]) {
         failed += (std::abs(e) > s.tolerance_ms);
         ++n;
       }
-      printf("%-10s %-15s %10.2f %+10.2f %10.2f %5d/%d\n",
-             noise.name.c_str(),
-             method.c_str(),
-             std::sqrt(sum_sq / n),
-             sum / n,
-             max_abs,
-             failed,
-             n);
+      const char *noise_name = noise.name.c_str();
+      const double rms = std::sqrt(sum_sq / n);
+      const double mean = sum / n;
+      printf("%-10s %-15s ", noise_name, method.c_str());
+      printf("%10.2f %+10.2f %10.2f %5d/%d\n", rms, mean, max_abs, failed, n);
     }
   }
   return 0;

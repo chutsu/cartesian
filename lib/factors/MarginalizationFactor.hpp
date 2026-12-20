@@ -3,8 +3,9 @@
 #include <set>
 
 #include "../core/Core.hpp"
-#include "ParamBlock.hpp"
+
 #include "Factor.hpp"
+#include "ParamBlock.hpp"
 
 namespace cartesian {
 
@@ -55,7 +56,7 @@ public:
    * Marginalize `marg_params` out of `factors`. Returns nullptr if there is
    * nothing left to put a prior on.
    */
-  static std::shared_ptr<MarginalizationFactor>
+  static MarginalizationFactorPtr
   create(const FactorPtrs &factors,
          const std::vector<double *> &marg_params,
          const std::set<double *> &fixed_params = {},

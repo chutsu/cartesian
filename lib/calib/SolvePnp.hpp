@@ -1,8 +1,8 @@
 #pragma once
 #include <ceres/ceres.h>
 
-#include "../core/Core.hpp"
 #include "../camera/CameraGeometry.hpp"
+#include "../core/Core.hpp"
 
 #include "CalibTarget.hpp"
 
@@ -10,11 +10,12 @@ namespace cartesian {
 
 /** SolvePnp */
 struct SolvePnp {
-  const CameraGeometry *camera_geometry = nullptr;
+  const CameraGeometry *cam_geom = nullptr;
 
+  /** Constructors / Destructors */
   SolvePnp() = delete;
-  SolvePnp(const std::shared_ptr<CameraGeometry> &camera_geometry);
-  SolvePnp(const CameraGeometry &camera_geometry);
+  SolvePnp(const CameraGeometryPtr &cam_geom);
+  SolvePnp(const CameraGeometry &cam_geom);
   virtual ~SolvePnp() = default;
 
   /** Estimate relative pose */
@@ -23,8 +24,8 @@ struct SolvePnp {
                Mat4 &T_camera_object);
 
   /** Estimate relative pose */
-  static int estimate(const std::shared_ptr<CameraGeometry> &camera_geometry,
-                      const std::shared_ptr<CalibTarget> &calib_target,
+  static int estimate(const CameraGeometryPtr &cam_geom,
+                      const CalibTargetPtr &calib_target,
                       Mat4 &T_camera_target);
 };
 

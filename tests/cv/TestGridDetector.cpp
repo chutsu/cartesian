@@ -28,9 +28,11 @@ static int count_in_cell(const std::vector<cv::KeyPoint> &kps,
 
 /** The detectors the grid detector is tested with */
 static std::vector<std::pair<std::string, cv::Ptr<cv::Feature2D>>> detectors() {
-  return {{"gftt", GridDetector::gftt()},
-          {"fast", cv::FastFeatureDetector::create()},
-          {"orb", cv::ORB::create(2000)}};
+  std::vector<std::pair<std::string, cv::Ptr<cv::Feature2D>>> dets;
+  dets.emplace_back("gftt", GridDetector::gftt());
+  dets.emplace_back("fast", cv::FastFeatureDetector::create());
+  dets.emplace_back("orb", cv::ORB::create(2000));
+  return dets;
 }
 
 TEST(GridDetector, test) {
@@ -93,8 +95,8 @@ TEST(GridDetector, grid_size) {
     ASSERT_GT(kps_new.size(), 0u);
     for (int row = 0; row < 2; row++) {
       for (int col = 0; col < 2; col++) {
-        ASSERT_LE(count_in_cell(kps_new, img, detector, row, col),
-                  detector.max_keypoints / 4);
+        const int count = count_in_cell(kps_new, img, detector, row, col);
+        ASSERT_LE(count, detector.max_keypoints / 4);
       }
     }
   }

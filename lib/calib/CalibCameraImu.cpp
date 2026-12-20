@@ -1,6 +1,7 @@
+#include "CalibCameraImu.hpp"
+
 #include <optional>
 
-#include "CalibCameraImu.hpp"
 #include "SolvePnp.hpp"
 
 namespace cartesian {
@@ -15,9 +16,9 @@ CalibCameraImu::CalibCameraImu(const std::string &config_file)
   if (has_readout_time) {
     parse(config, "readout_time", readout_time_);
     if (readout_time_ < 0.0 || readout_time_ > 0.1) {
-      FATAL("Invalid readout_time [%f] in [%s], expected [0, 0.1] seconds!",
-            readout_time_,
-            config_file.c_str());
+      const double t = readout_time_;
+      const char *f = config_file.c_str();
+      FATAL("Invalid readout_time [%f] in [%s], expected [0, 0.1] s!", t, f);
     }
   }
   estimate_readout_time = has_readout_time;
@@ -126,9 +127,7 @@ void CalibCameraImu::add_view(const timestamp_t ts, const Mat4 &T_WS) {
   }
 
   // Lambda function - Get last two keys in std::map
-  auto last_two_keys = [](const auto &m)
-      -> std::pair<typename std::decay_t<decltype(m)>::key_type,
-                   typename std::decay_t<decltype(m)>::key_type> {
+  auto last_two_keys = [](const auto &m) {
     assert(m.size() >= 2);
 
     auto it = m.rbegin();
@@ -179,19 +178,15 @@ void CalibCameraImu::add_view(const timestamp_t ts, const Mat4 &T_WS) {
     // Get previous target measurements
     std::vector<int> prev_point_ids;
     Vec2s prev_keypoints;
-    Vec3s prev_object_points;
+    Vec3s prev_points;
     const auto target_km1 = prev_camera_buffers.at(cam_id).at(target_id);
-    target_km1->get_measurements(prev_point_ids,
-                                 prev_keypoints,
-                                 prev_object_points);
+    target_km1->get_measurements(prev_point_ids, prev_keypoints, prev_points);
 
     // Get current target measurements
     std::vector<int> curr_point_ids;
     Vec2s curr_keypoints;
-    Vec3s curr_object_points;
-    target_k->get_measurements(curr_point_ids,
-                               curr_keypoints,
-                               curr_object_points);
+    Vec3s curr_points;
+    target_k->get_measurements(curr_point_ids, curr_keypoints, curr_points);
 
     // Build point_id -> keypoint map for previous frame
     std::map<int, Vec2> prev_kp_map;
@@ -314,26 +309,29 @@ void CalibCameraImu::print_readout_time(FILE *fp) const {
   fprintf(fp, "\n");
 }
 
-FactorPtr CalibCameraImu::create_camera_error(
-    const timestamp_t ts_km1,
-    const timestamp_t ts_k,
-    const std::shared_ptr<CameraGeometry> &camera,
-    const std::shared_ptr<ImuGeometry> &imu,
-    const std::shared_ptr<CalibTargetGeometry> &target,
-    double *pose_km1,
-    double *pose_k,
-    double *target_pose,
-    double *time_delay,
-    const int point_id,
-    const Vec2 &z_km1,
-    const Vec2 &z_k) {
+FactorPtr
+CalibCameraImu::create_camera_error(const timestamp_t ts_km1,
+                                    const timestamp_t ts_k,
+                                    const CameraGeometryPtr &camera,
+                                    const ImuGeometryPtr &imu,
+                                    const CalibTargetGeometryPtr &target,
+                                    double *pose_km1,
+                                    double *pose_k,
+                                    double *target_pose,
+                                    double *time_delay,
+                                    const int point_id,
+                                    const Vec2 &z_km1,
+                                    const Vec2 &z_k) {
   (void) z_km1;
   if (use_readout_time() && estimate_time_delay == false) {
     throw std::invalid_argument(
         "CalibCameraImu: the readout time needs estimate_time_delay!");
   }
-  const auto mode = estimate_time_delay ? CalibCameraImuFactor::POSE_INTERP
-                                        : CalibCameraImuFactor::STANDARD;
+  auto mode = CalibCameraImuFactor::STANDARD;
+  if (estimate_time_delay) {
+    mode = CalibCameraImuFactor::POSE_INTERP;
+  }
+
   double *readout_time = use_readout_time() ? &readout_time_ : nullptr;
   return CalibCameraImuFactor::create(mode,
                                       ts_km1,

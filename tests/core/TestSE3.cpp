@@ -95,14 +95,12 @@ TEST(SE3, right_jacobian) {
 TEST(SE3, jacobian_inverse) {
   for (const auto &xi : test_tangents()) {
     const Mat<6, 6> I = Mat<6, 6>::Identity();
-    ASSERT_NEAR((SE3::right_jacobian(xi) * SE3::right_jacobian_inv(xi) - I)
-                    .norm(),
-                0.0,
-                1e-8);
-    ASSERT_NEAR((SE3::left_jacobian(xi) * SE3::left_jacobian_inv(xi) - I)
-                    .norm(),
-                0.0,
-                1e-8);
+    const Mat<6, 6> Jr = SE3::right_jacobian(xi);
+    const Mat<6, 6> Jr_inv = SE3::right_jacobian_inv(xi);
+    const Mat<6, 6> Jl = SE3::left_jacobian(xi);
+    const Mat<6, 6> Jl_inv = SE3::left_jacobian_inv(xi);
+    ASSERT_NEAR((Jr * Jr_inv - I).norm(), 0.0, 1e-8);
+    ASSERT_NEAR((Jl * Jl_inv - I).norm(), 0.0, 1e-8);
   }
 }
 

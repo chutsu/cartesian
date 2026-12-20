@@ -41,8 +41,8 @@ TEST(Core, spread_keypoints) {
 }
 
 // TEST(Core, optflow_track) {
-//   const auto img_i_path = "./test_data/frontend/cam0/1403715297312143104.jpg";
-//   const auto img_j_path = "./test_data/frontend/cam1/1403715297312143104.jpg";
+// const auto img_i_path = "./test_data/frontend/cam0/1403715297312143104.jpg";
+// const auto img_j_path = "./test_data/frontend/cam1/1403715297312143104.jpg";
 //   const auto img_i = cv::imread(img_i_path, cv::IMREAD_GRAYSCALE);
 //   const auto img_j = cv::imread(img_j_path, cv::IMREAD_GRAYSCALE);
 //

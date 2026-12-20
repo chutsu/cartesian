@@ -1,4 +1,5 @@
 #include "SE3.hpp"
+
 #include "SO3.hpp"
 
 namespace cartesian {

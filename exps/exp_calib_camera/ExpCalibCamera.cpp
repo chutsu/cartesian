@@ -27,9 +27,9 @@
 #include "calib/CalibCamera.hpp"
 #include "calib/charuco/CharucoDetector.hpp"
 #include "calib/checkerboard/CheckerboardDetector.hpp"
+#include "sim/SimCamera.hpp"
 #include "sim/SimPoseSampling.hpp"
 #include "sim/SimRenderer.hpp"
-#include "sim/SimCamera.hpp"
 #include "sim/SimTarget.hpp"
 
 using namespace cartesian;
@@ -154,22 +154,24 @@ struct Settings {
             c.dist = Vec4{k[0], k[1], k[2], k[3]};
           } else {
             // Radius of the normalized image plane at the horizontal edge
-            const double r = (model == "UnifiedCameraModel")
-                                 ? ucm_edge_radius(fov, ucm_xi)
-                                 : pinhole_edge_radius(fov);
-            const auto tan_d =
-                level_cfg["tangential"].as<std::vector<double>>();
-            c.dist =
-                Vec4{level_cfg["radial_edge"].as<double>() / (r * r),
-                     level_cfg["radial2_edge"].as<double>() / (r * r * r * r),
-                     tan_d[0],
-                     tan_d[1]};
+            double r = 0.0;
+            if (model == "UnifiedCameraModel") {
+              r = ucm_edge_radius(fov, ucm_xi);
+            } else {
+              r = pinhole_edge_radius(fov);
+            }
+            const auto &cfg = level_cfg;
+            const auto tan_d = cfg["tangential"].as<std::vector<double>>();
+            const double r2 = r * r;
+            const double k1 = cfg["radial_edge"].as<double>() / r2;
+            const double k2 = cfg["radial2_edge"].as<double>() / (r2 * r2);
+            c.dist = Vec4{k1, k2, tan_d[0], tan_d[1]};
           }
 
           // Distance range
-          const auto range =
-              config.root["poses"]["dist_range"][std::to_string(fov)]
-                  .as<std::vector<double>>();
+          const auto dist_ranges = config.root["poses"]["dist_range"];
+          const auto node = dist_ranges[std::to_string(fov)];
+          const auto range = node.as<std::vector<double>>();
           c.dist_range = Vec2{range[0], range[1]};
 
           // Check the camera can be simulated
@@ -235,8 +237,8 @@ static CalibSimTarget make_calib_sim_target(const std::string &name,
 
   } else if (name == "checkerboard") {
     const auto config = SimTarget::checkerboard_config();
-    auto detector =
-        std::make_shared<CheckerboardDetector>(config, refine.checkerboard);
+    const bool refine_cb = refine.checkerboard;
+    auto detector = std::make_shared<CheckerboardDetector>(config, refine_cb);
     t.sim = SimTarget::checkerboard(refine.checkerboard);
     t.detect = [detector](const cv::Mat &image,
                           const timestamp_t ts) -> CalibTargetPtr {
@@ -451,10 +453,9 @@ run_case(const Settings &s,
         }
         Vec2 z_gt;
         gt_camera.project(p_C, z_gt);
-        view_corners.push_back(Corner{point_ids[j],
-                                      theta,
-                                      (keypoints[j] - z_gt).norm(),
-                                      keypoints[j]});
+        const double error = (keypoints[j] - z_gt).norm();
+        const Corner corner{point_ids[j], theta, error, keypoints[j]};
+        view_corners.push_back(corner);
       }
       detections[t].push_back(detection);
       corners[t].push_back(view_corners);
@@ -516,9 +517,9 @@ run_case(const Settings &s,
             continue;
           }
           for (const auto &corner : corners[t][i]) {
-            corners_csv << c.name << "," << targets[t].name << ","
-                        << corner.keypoint.x() << "," << corner.keypoint.y()
-                        << "\n";
+            const Vec2 &z = corner.keypoint;
+            corners_csv << c.name << "," << targets[t].name << ",";
+            corners_csv << z.x() << "," << z.y() << "\n";
           }
         }
         for (size_t i = 0; i < images[t].size(); ++i) {
@@ -529,8 +530,8 @@ run_case(const Settings &s,
           }
           char name[64];
           snprintf(name, sizeof(name), "view_%02zu.png", i);
-          const auto dir = s.output_dir / "samples" / "views" /
-                           (c.name + "_" + targets[t].name);
+          const std::string view = c.name + "_" + targets[t].name;
+          const auto dir = s.output_dir / "samples" / "views" / view;
           fs::create_directories(dir);
           cv::imwrite(dir / name, draw_overlay(images[t][i], good, bad));
         }
@@ -593,17 +594,18 @@ static void save_results(const fs::path &path,
   f << ",model_rmse_px,model_max_px,reproj_rmse_px,solve_s,est_params\n";
 
   for (const auto &r : results) {
-    f << r.c.name << "," << r.c.model << "," << r.c.fov << "," << r.c.level
-      << "," << r.target << "," << r.fit_model << "," << r.init << "," << r.ok
-      << ",\"" << r.note << "\"," << r.num_views << "," << r.num_views_used
-      << "," << r.num_corners << "," << r.num_outliers;
+    f << r.c.name << "," << r.c.model << "," << r.c.fov << "," << r.c.level;
+    f << "," << r.target << "," << r.fit_model << "," << r.init;
+    f << "," << r.ok << ",\"" << r.note << "\"";
+    f << "," << r.num_views << "," << r.num_views_used;
+    f << "," << r.num_corners << "," << r.num_outliers;
     for (const auto &v : {r.gt, r.est}) {
       for (int i = 0; i < 4; ++i) {
         f << "," << v(i);
       }
     }
-    f << "," << r.model_rmse << "," << r.model_max << "," << r.reproj_rmse
-      << "," << r.solve_s << ",\"";
+    f << "," << r.model_rmse << "," << r.model_max << "," << r.reproj_rmse;
+    f << "," << r.solve_s << ",\"";
     for (int i = 0; i < r.est.size(); ++i) {
       f << (i ? " " : "") << r.est(i);
     }
@@ -615,13 +617,14 @@ static void save_target_samples(const Settings &s) {
   const auto dir = s.output_dir / "samples" / "targets";
   fs::create_directories(dir);
 
-  const std::vector<SimTarget> targets{SimTarget::aprilgrid(true, "kaess"),
-                                       SimTarget::aprilgrid(false, "kaess"),
-                                       SimTarget::checkerboard(),
-                                       SimTarget::charuco()};
+  std::vector<SimTarget> targets;
+  targets.push_back(SimTarget::aprilgrid(true, "kaess"));
+  targets.push_back(SimTarget::aprilgrid(false, "kaess"));
+  targets.push_back(SimTarget::checkerboard());
+  targets.push_back(SimTarget::charuco());
   for (const auto &target : targets) {
-    cv::imwrite(dir / (target.name + ".png"),
-                target.render(s.render.margin, s.render.ppm));
+    const cv::Mat image = target.render(s.render.margin, s.render.ppm);
+    cv::imwrite(dir / (target.name + ".png"), image);
   }
 }
 
@@ -675,11 +678,12 @@ int main(int argc, char *argv[]) {
     const auto gt_camera = make_gt_camera(c);
     const SimRenderer renderer{s.render, gt_camera};
     const double pose_theta = s.limit(c, c.model);
-    const SimPoseSampling sampling{s.seed,
-                                   s.num_views,
-                                   c.dist_range.x(),
-                                   c.dist_range.y(),
-                                   s.max_tilt};
+    SimPoseSampling sampling;
+    sampling.seed = s.seed;
+    sampling.num_poses = s.num_views;
+    sampling.min_dist = c.dist_range.x();
+    sampling.max_dist = c.dist_range.y();
+    sampling.max_tilt = s.max_tilt;
 
     // Sample render, looking straight at an AprilGrid
     if (s.save_samples) {
@@ -689,10 +693,9 @@ int main(int argc, char *argv[]) {
       const Vec3 center{board.width / 2.0, board.height / 2.0, 0.0};
       Mat4 T_TC = tf(rotx(M_PI), center + Vec3{0.0, 0.0, c.dist_range.x()});
       std::mt19937 gen{0};
-      cv::imwrite(dir / (c.name + ".png"),
-                  renderer.render(board.render(s.render.margin, s.render.ppm),
-                                  T_TC,
-                                  gen));
+      const cv::Mat texture = board.render(s.render.margin, s.render.ppm);
+      const cv::Mat image = renderer.render(texture, T_TC, gen);
+      cv::imwrite(dir / (c.name + ".png"), image);
     }
 
     // Poses where the whole board of every target is visible, so that all the
@@ -707,21 +710,22 @@ int main(int argc, char *argv[]) {
         points[static_cast<int>(points.size())] = p_T;
       }
     }
-    const auto poses = sampling.sample_poses_full_board(width,
-                                                        height,
-                                                        points,
-                                                        gt_camera,
-                                                        pose_theta);
+    const auto &gt = gt_camera;
+    const double theta = pose_theta;
+    const double w = width;
+    const double h = height;
+    const auto &pts = points;
+    const auto poses = sampling.sample_poses_full_board(w, h, pts, gt, theta);
     if (static_cast<int>(poses.size()) < s.num_views) {
-      printf("%-26s only %zu of %d poses see the whole boards\n",
-             c.name.c_str(),
-             poses.size(),
-             s.num_views);
+      const char *name = c.name.c_str();
+      const char *fmt = "%-26s only %zu of %d poses see the whole boards\n";
+      printf(fmt, name, poses.size(), s.num_views);
     }
 
-    const auto case_results =
-        run_case(s, c, targets, poses, gt_camera, renderer, corners_csv);
-    for (const auto &r : case_results) {
+    auto &csv = corners_csv;
+    const auto case_res = run_case(s, c, targets, poses, gt, renderer, csv);
+    for (const auto &r : case_res) {
+
       printf("%-26s %-15s fit %-6.6s %-10s views %3d/%3d corners %6d "
              "outliers %4d  ",
              c.name.c_str(),
@@ -733,10 +737,9 @@ int main(int argc, char *argv[]) {
              r.num_corners,
              r.num_outliers);
       if (r.ok) {
-        printf("model rmse %9.3f px  max %10.3f px  reproj %.3f px\n",
-               r.model_rmse,
-               r.model_max,
-               r.reproj_rmse);
+        printf("model rmse %9.3f px  ", r.model_rmse);
+        printf("max %10.3f px  reproj %.3f px\n", r.model_max, r.reproj_rmse);
+
       } else {
         printf("FAILED: %s\n", r.note.c_str());
       }

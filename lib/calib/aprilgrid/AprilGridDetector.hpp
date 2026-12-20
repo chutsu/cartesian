@@ -2,17 +2,18 @@
 
 #include "../../core/Core.hpp"
 #include "../CalibTargetDetector.hpp"
+
 #include "AprilGrid.hpp"
 #include "AprilGridConfig.hpp"
 
 // AprilTags3 by Ed Olsen
 extern "C" {
 #include "apriltag/apriltag.h"
-#include "apriltag/tag36h11.h"
 #include "apriltag/common/getopt.h"
+#include "apriltag/tag36h11.h"
 }
 
-// AprilTags by Michael Kaess
+// AprilTags by Michael Kaess, Tag36h11.h needs TagDetector.h first
 #include "ethz_apriltag/TagDetector.h"
 #include "ethz_apriltag/Tag36h11.h"
 

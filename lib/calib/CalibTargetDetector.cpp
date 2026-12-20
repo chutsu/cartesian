@@ -29,17 +29,19 @@ void CalibTargetDetector::refine_corners_subpix(
   assert(image.channels() == 1);
   assert(corners.size() == half_windows.size());
 
-  const auto criteria =
-      cv::TermCriteria{cv::TermCriteria::EPS + cv::TermCriteria::COUNT,
-                       30,
-                       0.01};
+  const int type = cv::TermCriteria::EPS + cv::TermCriteria::COUNT;
+  const auto criteria = cv::TermCriteria{type, 30, 0.01};
   for (size_t i = 0; i < corners.size(); ++i) {
     // Skip corners with their search window not inside the image
     const int w = half_windows[i];
     const double margin = w + 2;
     const Vec2 &c = corners[i];
-    if (w < 1 || c.x() < margin || c.y() < margin ||
-        c.x() > image.cols - 1 - margin || c.y() > image.rows - 1 - margin) {
+    const double x_max = image.cols - 1 - margin;
+    const double y_max = image.rows - 1 - margin;
+    const bool x_out = c.x() < margin || c.x() > x_max;
+    const bool y_out = c.y() < margin || c.y() > y_max;
+    if (w < 1 || x_out || y_out) {
+
       continue;
     }
 

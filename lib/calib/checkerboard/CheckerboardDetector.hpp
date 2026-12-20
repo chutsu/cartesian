@@ -3,6 +3,7 @@
 
 #include "../../core/Core.hpp"
 #include "../CalibTargetDetector.hpp"
+
 #include "Checkerboard.hpp"
 
 namespace cartesian {
@@ -34,9 +35,9 @@ public:
    * Detect Checkerboard in a grayscale image. The checkerboard is returned
    * even if it was not found, check `detected()`.
    */
-  std::shared_ptr<Checkerboard> detect_board(const timestamp_t ts,
-                                             const int camera_id,
-                                             const cv::Mat &image) const;
+  CheckerboardPtr detect_board(const timestamp_t ts,
+                               const int camera_id,
+                               const cv::Mat &image) const;
 };
 
 } // namespace cartesian

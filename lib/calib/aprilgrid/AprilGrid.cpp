@@ -2,9 +2,7 @@
 
 namespace cartesian {
 
-/******************************************************************************
- * CONSTRUCTORS
- *****************************************************************************/
+// CONSTRUCTORS ////////////////////////////////////////////////////////////////
 
 AprilGrid::AprilGrid(const timestamp_t &ts,
                      const int camera_id,
@@ -16,9 +14,7 @@ AprilGrid::AprilGrid(const timestamp_t &ts,
                   config.get_object_points()},
       config_{config} {}
 
-/******************************************************************************
- * CONFIG
- *****************************************************************************/
+// CONFIG //////////////////////////////////////////////////////////////////////
 
 AprilGridConfig AprilGrid::get_config() const { return config_; }
 
@@ -32,9 +28,7 @@ double AprilGrid::get_tag_spacing() const { return config_.tag_spacing; }
 
 int AprilGrid::get_tag_id_offset() const { return config_.tag_id_offset; }
 
-/******************************************************************************
- * GEOMETRY
- *****************************************************************************/
+// GEOMETRY ////////////////////////////////////////////////////////////////////
 
 Vec2 AprilGrid::get_width_height() const {
   const auto rows = get_tag_rows();
@@ -136,9 +130,7 @@ Vec3 AprilGrid::get_center_3d() const {
   return Vec3{center.x(), center.y(), 0.0};
 }
 
-/******************************************************************************
- * MEASUREMENTS
- *****************************************************************************/
+// MEASUREMENTS ////////////////////////////////////////////////////////////////
 
 bool AprilGrid::has(const int tag_id, const int corner_index) const {
   return has(get_point_id(tag_id, corner_index));
@@ -167,9 +159,7 @@ void AprilGrid::remove_tag(const int tag_id) {
   }
 }
 
-/******************************************************************************
- * FILE I/O
- *****************************************************************************/
+// FILE I/O ////////////////////////////////////////////////////////////////////
 
 int AprilGrid::save(const fs::path &save_path) const {
   // Check save dir
@@ -277,7 +267,7 @@ static void aprilgrid_parse_skip_line(FILE *fp) {
   UNUSED(retval);
 }
 
-std::shared_ptr<AprilGrid> AprilGrid::load(const fs::path &data_path) {
+AprilGridPtr AprilGrid::load(const fs::path &data_path) {
   // Open file for loading
   FILE *fp = fopen(data_path.c_str(), "r");
   if (fp == NULL) {
@@ -308,23 +298,16 @@ std::shared_ptr<AprilGrid> AprilGrid::load(const fs::path &data_path) {
   const char *scan_format = "%d %d %lf %lf %lf %lf %lf";
   for (int i = 0; i < corners_detected; i++) {
     // Parse data line
-    int tag_id = 0;
-    int corner_index = 0;
-    double kp[2] = {0};
+    int tid = 0;
+    int ci = 0;
+    double z[2] = {0};
     double p[3] = {0};
-    const int retval = fscanf(fp,
-                              scan_format,
-                              &tag_id,
-                              &corner_index,
-                              &kp[0],
-                              &kp[1],
-                              &p[0],
-                              &p[1],
-                              &p[2]);
-    if (retval != 7) {
+    const char *fmt = scan_format;
+    const int n = fscanf(fp, fmt, &tid, &ci, &z[0], &z[1], &p[0], &p[1], &p[2]);
+    if (n != 7) {
       FATAL("Failed to parse data line %d in [%s]\n", i, data_path.c_str());
     }
-    grid->add(tag_id, corner_index, {kp[0], kp[1]});
+    grid->add(tid, ci, {z[0], z[1]});
   }
 
   // Clean up
@@ -333,7 +316,7 @@ std::shared_ptr<AprilGrid> AprilGrid::load(const fs::path &data_path) {
   return grid;
 }
 
-std::vector<std::shared_ptr<CalibTarget>>
+std::vector<CalibTargetPtr>
 AprilGrid::load_directory(const fs::path &dir_path) {
   std::vector<fs::path> csv_files;
   for (const auto &csv_file : fs::directory_iterator(dir_path)) {
@@ -341,7 +324,7 @@ AprilGrid::load_directory(const fs::path &dir_path) {
   }
   sort(csv_files.begin(), csv_files.end());
 
-  std::vector<std::shared_ptr<CalibTarget>> grids;
+  std::vector<CalibTargetPtr> grids;
   for (const auto &grid_csv : csv_files) {
     const auto csv_path = dir_path / grid_csv;
     grids.push_back(AprilGrid::load(grid_csv));
@@ -350,9 +333,7 @@ AprilGrid::load_directory(const fs::path &dir_path) {
   return grids;
 }
 
-/******************************************************************************
- * VISUALIZATION
- *****************************************************************************/
+// VISUALIZATION ///////////////////////////////////////////////////////////////
 
 cv::Mat AprilGrid::draw(const cv::Mat &image,
                         const int marker_size,

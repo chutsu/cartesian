@@ -6,7 +6,7 @@
 
 namespace cartesian {
 
-static std::shared_ptr<CameraGeometry> setup_euroc_camera0() {
+static CameraGeometryPtr setup_euroc_camera0() {
   const int camera_index = 0;
   const Vec2i resolution{752, 480};
   const std::string camera_model = "BrownConrady4";
@@ -27,14 +27,12 @@ static std::shared_ptr<CameraGeometry> setup_euroc_camera0() {
   extrinsic.setZero();
   extrinsic(6) = 1.0;
 
-  return CameraGeometry::create(camera_index,
-                                camera_model,
-                                resolution,
-                                intrinsic,
-                                extrinsic);
+  const int id = camera_index;
+  const auto &model = camera_model;
+  return CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
 }
 
-static std::shared_ptr<CameraGeometry> setup_euroc_camera1() {
+static CameraGeometryPtr setup_euroc_camera1() {
   const int camera_index = 1;
   const Vec2i resolution{752, 480};
   const std::string camera_model = "BrownConrady4";
@@ -55,11 +53,9 @@ static std::shared_ptr<CameraGeometry> setup_euroc_camera1() {
   extrinsic.setZero();
   extrinsic(6) = 1.0;
 
-  return CameraGeometry::create(camera_index,
-                                camera_model,
-                                resolution,
-                                intrinsic,
-                                extrinsic);
+  const int id = camera_index;
+  const auto &model = camera_model;
+  return CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
 }
 
 TEST(CameraChain, construct) {

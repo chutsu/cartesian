@@ -1,11 +1,12 @@
 #pragma once
 #include <deque>
-#include <vector>
 #include <unordered_map>
+#include <vector>
 
-#include "CalibProblem.hpp"
 #include "../core/Core.hpp"
 #include "../core/TransformChain.hpp"
+
+#include "CalibProblem.hpp"
 
 namespace cartesian {
 

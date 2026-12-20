@@ -2,10 +2,11 @@
 
 #include <deque>
 
-#include "SolvePnp.hpp"
-#include "CalibProblem.hpp"
 #include "../ceres/PoseManifold.hpp"
 #include "../factors/CalibCameraFactor.hpp"
+
+#include "CalibProblem.hpp"
+#include "SolvePnp.hpp"
 
 namespace cartesian {
 

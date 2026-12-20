@@ -52,8 +52,8 @@ static cv::Mat aprilgrid_tag(const std::string &detector_type,
     for (int r = 0; r < dim; ++r) {
       for (int c = 0; c < dim; ++c) {
         const int bit = dim * dim - 1 - (r * dim + c);
-        tag.at<uchar>(r + border, c + border) =
-            ((code >> bit) & 1ULL) ? 255 : 0;
+        const bool white = (code >> bit) & 1ULL;
+        tag.at<uchar>(r + border, c + border) = white ? 255 : 0;
       }
     }
     return tag;
@@ -92,12 +92,9 @@ static cv::Mat aprilgrid_board(const AprilGridConfig &config,
     config.get_grid_index(tag_id, i, j);
 
     cv::Mat tag_scaled;
-    cv::resize(aprilgrid_tag(detector_type, tag_id),
-               tag_scaled,
-               cv::Size{tag_px, tag_px},
-               0,
-               0,
-               cv::INTER_NEAREST);
+    const cv::Mat tag = aprilgrid_tag(detector_type, tag_id);
+    const cv::Size size{tag_px, tag_px};
+    cv::resize(tag, tag_scaled, size, 0, 0, cv::INTER_NEAREST);
 
     // Paste tag, with the grid origin (i, j) = (0, 0) at the bottom left
     const int x = j * (tag_px + gap_px);
@@ -111,10 +108,8 @@ static cv::Mat aprilgrid_board(const AprilGridConfig &config,
       for (int j = 1; j < config.tag_cols; ++j) {
         const int x = j * (tag_px + gap_px) - gap_px;
         const int y = h - (i * (tag_px + gap_px));
-        cv::rectangle(board,
-                      cv::Rect{x, y, gap_px, gap_px},
-                      cv::Scalar{0},
-                      cv::FILLED);
+        const cv::Rect rect{x, y, gap_px, gap_px};
+        cv::rectangle(board, rect, cv::Scalar{0}, cv::FILLED);
       }
     }
   }
@@ -129,10 +124,8 @@ static cv::Mat checkerboard_board(const CheckerboardConfig &config,
   for (int r = 0; r < config.rows; ++r) {
     for (int c = 0; c < config.cols; ++c) {
       if ((r + c) % 2 == 0) {
-        cv::rectangle(board,
-                      cv::Rect{c * sq, r * sq, sq, sq},
-                      cv::Scalar{0},
-                      cv::FILLED);
+        const cv::Rect rect{c * sq, r * sq, sq, sq};
+        cv::rectangle(board, rect, cv::Scalar{0}, cv::FILLED);
       }
     }
   }
@@ -142,12 +135,12 @@ static cv::Mat checkerboard_board(const CheckerboardConfig &config,
 static cv::Mat charuco_board_image(const CharucoConfig &config,
                                    const double ppm) {
   cv::Mat image;
-  charuco_board(config)
-      .generateImage(cv::Size{meters2px(config.get_width(), ppm),
-                              meters2px(config.get_height(), ppm)},
-                     image,
-                     0,  // Margin
-                     1); // Marker border bits
+  const int w = meters2px(config.get_width(), ppm);
+  const int h = meters2px(config.get_height(), ppm);
+  const int margin = 0;
+  const int border_bits = 1;
+  const auto board = charuco_board(config);
+  board.generateImage(cv::Size{w, h}, image, margin, border_bits);
   return image;
 }
 
@@ -158,14 +151,10 @@ static cv::Mat charuco_board_image(const CharucoConfig &config,
 cv::Mat SimTarget::render(const double margin, const double ppm) const {
   const int m = meters2px(margin, ppm);
   cv::Mat texture;
-  cv::copyMakeBorder(render_board(ppm),
-                     texture,
-                     m,
-                     m,
-                     m,
-                     m,
-                     cv::BORDER_CONSTANT,
-                     cv::Scalar{255});
+  const cv::Mat board = render_board(ppm);
+  const int border = cv::BORDER_CONSTANT;
+  const cv::Scalar white{255};
+  cv::copyMakeBorder(board, texture, m, m, m, m, border, white);
   return texture;
 }
 
@@ -209,8 +198,8 @@ SimTarget SimTarget::aprilgrid(const bool kalibr_style,
   detector->set_refine_corners(refine_corners);
 
   SimTarget t;
-  t.name = std::string("aprilgrid_") + (kalibr_style ? "kalibr" : "plain") +
-           "_" + detector_type;
+  const std::string style = kalibr_style ? "kalibr" : "plain";
+  t.name = "aprilgrid_" + style + "_" + detector_type;
   t.width = config.get_width();
   t.height = config.get_height();
   t.corners = config.get_object_points();
@@ -221,9 +210,8 @@ SimTarget SimTarget::aprilgrid(const bool kalibr_style,
     std::vector<int> point_ids;
     Vec2s keypoints;
     Vec3s object_points;
-    detector->detect(0, 0, image)[0]->get_measurements(point_ids,
-                                                       keypoints,
-                                                       object_points);
+    const auto target = detector->detect(0, 0, image)[0];
+    target->get_measurements(point_ids, keypoints, object_points);
     std::map<int, Vec2> detected;
     for (size_t i = 0; i < point_ids.size(); ++i) {
       detected[point_ids[i]] = keypoints[i];
@@ -235,8 +223,8 @@ SimTarget SimTarget::aprilgrid(const bool kalibr_style,
 
 SimTarget SimTarget::checkerboard(const bool refine_corners) {
   const auto config = checkerboard_config();
-  auto detector =
-      std::make_shared<CheckerboardDetector>(config, refine_corners);
+  const bool refine = refine_corners;
+  auto detector = std::make_shared<CheckerboardDetector>(config, refine);
 
   SimTarget t;
   t.name = "checkerboard";

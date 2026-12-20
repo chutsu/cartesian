@@ -67,8 +67,8 @@ static Vec7 setup_target_extrinsic() {
   return extrinsic;
 }
 
-static std::shared_ptr<CameraGeometry>
-setup_camera_geometry(const int camera_id, const Vec7 &extrinsic) {
+static CameraGeometryPtr setup_camera_geometry(const int camera_id,
+                                               const Vec7 &extrinsic) {
   const Vec2i resolution{752, 480};
   const std::string camera_model = "BrownConrady4";
 
@@ -86,11 +86,9 @@ setup_camera_geometry(const int camera_id, const Vec7 &extrinsic) {
   intrinsic.resize(8);
   intrinsic << fx, fy, cx, cy, k1, k2, p1, p2;
 
-  return CameraGeometry::create(camera_id,
-                                camera_model,
-                                resolution,
-                                intrinsic,
-                                extrinsic);
+  const int id = camera_id;
+  const auto &model = camera_model;
+  return CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
 }
 
 static AprilGridConfig setup_aprilgrid_config() {
@@ -104,22 +102,21 @@ static AprilGridConfig setup_aprilgrid_config() {
   return config;
 }
 
-static std::shared_ptr<CalibTargetGeometry>
+static CalibTargetGeometryPtr
 setup_target_geometry(const AprilGridConfig &config, const Vec7 &extrinsic) {
   return std::make_shared<CalibTargetGeometry>(config.target_id,
                                                extrinsic,
                                                config.get_object_points());
 }
 
-void simulate_camera_measurements(
-    const AprilGridConfig &config,
-    const std::shared_ptr<CalibTargetGeometry> &target_geometry,
-    const std::shared_ptr<CameraGeometry> &camera_geometry,
-    const Vec7 body_pose,
-    const Vec7 target_pose,
-    std::vector<int> &point_ids,
-    Vec2s &keypoints,
-    Vec3s &object_points) {
+void simulate_camera_measurements(const AprilGridConfig &config,
+                                  const CalibTargetGeometryPtr &target_geometry,
+                                  const CameraGeometryPtr &camera_geometry,
+                                  const Vec7 body_pose,
+                                  const Vec7 target_pose,
+                                  std::vector<int> &point_ids,
+                                  Vec2s &keypoints,
+                                  Vec3s &object_points) {
   // Get camera parameters
   const auto res = camera_geometry->resolution;
   const auto camera = camera_geometry->camera_model;
@@ -185,12 +182,12 @@ TEST(CalibCameraFactor, evaluate) {
   const Mat4 T_WT0 = tf(target_pose);
   const Mat4 T_BF = T_WC0.inverse() * T_WT0;
   VecX relpose = tf_vec(T_BF);
-  auto resblock = CalibCameraFactor::create(camera_geometry,
-                                            target_geometry,
-                                            point_ids[0],
-                                            relpose.data(),
-                                            keypoints[0],
-                                            covar);
+  const auto &cam = camera_geometry;
+  const auto &geom = target_geometry;
+  const int pid = point_ids[0];
+  double *pose = relpose.data();
+  const Vec2 &z = keypoints[0];
+  auto resblock = CalibCameraFactor::create(cam, geom, pid, pose, z, covar);
 
   // Check residual size and parameter block sizes
   auto block_sizes = resblock->get_param_sizes();

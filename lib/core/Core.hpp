@@ -17,45 +17,42 @@
  * - PARAMETERS
  ****************************************************************************/
 
+#include <deque>
+#include <dirent.h>
+#include <filesystem>
+#include <fstream>
+#include <inttypes.h>
+#include <iostream>
+#include <list>
+#include <random>
+#include <regex>
+#include <set>
+#include <signal.h>
+#include <sstream>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-#include <time.h>
-#include <sys/time.h>
-#include <inttypes.h>
-#include <dirent.h>
-#include <execinfo.h>
-#include <signal.h>
-#include <unistd.h>
-
-#include <iostream>
-#include <sstream>
-#include <fstream>
 #include <string>
-#include <random>
-#include <set>
-#include <list>
-#include <deque>
-#include <vector>
-#include <regex>
+#include <string.h>
+#include <sys/time.h>
+#include <time.h>
+#include <type_traits>
+#include <unistd.h>
 #include <unordered_map>
 #include <unordered_set>
-#include <type_traits>
-#include <filesystem>
-
-#include <yaml-cpp/yaml.h>
+#include <vector>
 
 #include <Eigen/Core>
 #include <Eigen/Dense>
 #include <Eigen/Geometry>
-
-#include <opencv2/opencv.hpp>
+#include <execinfo.h>
+#include <opencv2/calib3d.hpp>
 #include <opencv2/core/core.hpp>
 #include <opencv2/core/eigen.hpp>
-#include <opencv2/imgproc/imgproc.hpp>
-#include <opencv2/highgui/highgui.hpp>
-#include <opencv2/calib3d.hpp>
 #include <opencv2/features2d.hpp>
+#include <opencv2/highgui/highgui.hpp>
+#include <opencv2/imgproc/imgproc.hpp>
+#include <opencv2/opencv.hpp>
+#include <yaml-cpp/yaml.h>
 
 namespace cartesian {
 
@@ -460,10 +457,10 @@ size_t yaml_check_vector(const YAML::Node &node,
 
   // Check number of values in the param
   if (node.size() == 0 && node.size() != vector_size) {
-    FATAL("Vector [%s] should have %d values but config has %d!",
-          key.c_str(),
-          static_cast<int>(vector_size),
-          static_cast<int>(node.size()));
+    const char *k = key.c_str();
+    const int n = static_cast<int>(vector_size);
+    const int m = static_cast<int>(node.size());
+    FATAL("Vector [%s] should have %d values but config has %d!", k, n, m);
   }
 
   return vector_size;
@@ -496,8 +493,8 @@ void yaml_check_matrix(const YAML::Node &node,
     FATAL("Unsportted matrix type!");
   }
   if (node["data"].size() != nb_elements) {
-    FATAL("Matrix [%s] rows and cols do not match number of values!",
-          key.c_str());
+    const char *k = key.c_str();
+    FATAL("Matrix [%s] rows and cols do not match number of values!", k);
   }
 }
 
@@ -789,8 +786,8 @@ const V *lookup(const std::unordered_map<K, V> &map, K key) {
  */
 template <typename K, typename V>
 V *lookup(std::unordered_map<K, V> &map, K key) {
-  return const_cast<V *>(
-      lookup(const_cast<const std::unordered_map<K, V> &>(map), key));
+  const std::unordered_map<K, V> &const_map = map;
+  return const_cast<V *>(lookup(const_map, key));
 }
 
 /**
@@ -809,11 +806,8 @@ T set_union(const T &s1, const T &s2) {
 template <typename T>
 T set_diff(const T &a, const T &b) {
   T results;
-  std::set_difference(a.begin(),
-                      a.end(),
-                      b.begin(),
-                      b.end(),
-                      std::inserter(results, results.end()));
+  auto out = std::inserter(results, results.end());
+  std::set_difference(a.begin(), a.end(), b.begin(), b.end(), out);
   return results;
 }
 
@@ -823,11 +817,9 @@ T set_diff(const T &a, const T &b) {
 template <typename T>
 T set_symmetric_diff(const T &a, const T &b) {
   T results;
-  std::set_symmetric_difference(a.begin(),
-                                a.end(),
-                                b.begin(),
-                                b.end(),
-                                std::back_inserter(results));
+  auto out = std::back_inserter(results);
+  std::set_symmetric_difference(a.begin(), a.end(), b.begin(), b.end(), out);
+
   return results;
 }
 

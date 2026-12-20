@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../core/Core.hpp"
+
 #include "TimelineEvent.hpp"
 
 namespace cartesian {

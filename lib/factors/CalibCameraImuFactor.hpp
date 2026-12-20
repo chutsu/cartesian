@@ -1,8 +1,8 @@
 #pragma once
-#include "Factor.hpp"
-#include "imu/ImuGeometry.hpp"
-#include "camera/CameraGeometry.hpp"
 #include "calib/CalibTargetGeometry.hpp"
+#include "camera/CameraGeometry.hpp"
+#include "imu/ImuGeometry.hpp"
+#include "Factor.hpp"
 
 namespace cartesian {
 
@@ -61,8 +61,8 @@ public:
 
 private:
   // Config
-  Mode mode_ = STANDARD;                            // Factor mode
-  std::shared_ptr<CameraGeometry> camera_geometry_; // Camera geometry
+  Mode mode_ = STANDARD;              // Factor mode
+  CameraGeometryPtr camera_geometry_; // Camera geometry
 
   // Measurement
   timestamp_t ts_km1_; // Previous timestamp
@@ -86,7 +86,7 @@ public:
   CalibCameraImuFactor(const Mode mode,
                        const timestamp_t ts_km1,
                        const timestamp_t ts_k,
-                       const std::shared_ptr<CameraGeometry> &camera_geometry,
+                       const CameraGeometryPtr &camera_geometry,
                        const std::vector<double *> &param_ptrs,
                        const std::vector<ParamBlock::Type> &param_types,
                        const Vec2 &z_k,
@@ -97,21 +97,20 @@ public:
    * `readout_time` [s] the rolling shutter of the camera is estimated, only for
    * POSE_INTERP, see the class description. It is null for a global shutter.
    */
-  static CalibCameraImuFactorPtr
-  create(CalibCameraImuFactor::Mode mode,
-         const timestamp_t ts_km1,
-         const timestamp_t ts_k,
-         const std::shared_ptr<CameraGeometry> &camera,
-         const std::shared_ptr<ImuGeometry> &imu,
-         const std::shared_ptr<CalibTargetGeometry> &target,
-         double *sensor_pose_km1,
-         double *sensor_pose_k,
-         double *target_pose,
-         double *time_delay,
-         const int point_id,
-         const Vec2 &z_k,
-         const Mat2 &covar = eye(2),
-         double *readout_time = nullptr);
+  static CalibCameraImuFactorPtr create(CalibCameraImuFactor::Mode mode,
+                                        const timestamp_t ts_km1,
+                                        const timestamp_t ts_k,
+                                        const CameraGeometryPtr &camera,
+                                        const ImuGeometryPtr &imu,
+                                        const CalibTargetGeometryPtr &target,
+                                        double *sensor_pose_km1,
+                                        double *sensor_pose_k,
+                                        double *target_pose,
+                                        double *time_delay,
+                                        const int point_id,
+                                        const Vec2 &z_k,
+                                        const Mat2 &covar = eye(2),
+                                        double *readout_time = nullptr);
 
   /** True if the point projected into the camera in the last evaluation */
   bool valid() const;

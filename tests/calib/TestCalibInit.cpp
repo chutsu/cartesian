@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
-#include "core/Logger.hpp"
 #include "calib/aprilgrid/AprilGrid.hpp"
 #include "calib/CalibInit.hpp"
+#include "core/Logger.hpp"
 #include "sim/SimCalib.hpp"
 
 #define TEST_EUROC "/data/euroc/imu_april"
@@ -34,16 +34,12 @@ static Timeline form_timeline() {
       timestamp_t ts;
       Vec3 imu_acc;
       Vec3 imu_gyr;
-      const int retval = fscanf(imu_csv,
-                                scan_format,
-                                &ts,
-                                &imu_gyr.data()[0],
-                                &imu_gyr.data()[1],
-                                &imu_gyr.data()[2],
-                                &imu_acc.data()[0],
-                                &imu_acc.data()[1],
-                                &imu_acc.data()[2]);
-      if (retval != 7) {
+      double *w = imu_gyr.data();
+      double *a = imu_acc.data();
+      const char *fmt = scan_format;
+      FILE *fp = imu_csv;
+      const int n = fscanf(fp, fmt, &ts, w, w + 1, w + 2, a, a + 1, a + 2);
+      if (n != 7) {
         FATAL("Failed to parse data line %d in [%s]\n", i, imu_path.c_str());
       }
       timeline.add(ts, imu_acc, imu_gyr);
@@ -74,7 +70,7 @@ static ImuParams setup_imu_params() {
   return imu_params;
 }
 
-static std::shared_ptr<CameraGeometry> setup_camera_geometry() {
+static CameraGeometryPtr setup_camera_geometry() {
   const int cam_id = 0;
   const std::string cam_model = "BrownConrady4";
   const Vec2i &cam_res{752, 480};
@@ -91,9 +87,7 @@ static std::shared_ptr<CameraGeometry> setup_camera_geometry() {
   // -- Extrinsics
   Vec7 cam0_ext = tf_vec();
   // -- Camera geometry
-  auto cam0_geom =
-      CameraGeometry::create(cam_id, cam_model, cam_res, cam0_int, cam0_ext);
-  return cam0_geom;
+  return CameraGeometry::create(cam_id, cam_model, cam_res, cam0_int, cam0_ext);
 }
 
 TEST(CalibInit, initialize_intrinsics) {
@@ -126,19 +120,18 @@ TEST(CalibInit, initialize_intrinsics) {
   init_intrinsic[6] = 0.0;   // p1
   init_intrinsic[7] = 0.0;   // p2
 
-  auto cam0_geom = CameraGeometry::create(gt_cam.camera_id,
-                                          gt_cam.camera_model->type(),
-                                          gt_cam.resolution,
-                                          init_intrinsic,
-                                          gt_cam.extrinsic);
-  std::map<int, std::shared_ptr<CameraGeometry>> cam_geoms;
+  const int id = gt_cam.camera_id;
+  const auto model = gt_cam.camera_model->type();
+  const auto &res = gt_cam.resolution;
+  const auto &init = init_intrinsic;
+  const auto &ext = gt_cam.extrinsic;
+  auto cam0_geom = CameraGeometry::create(id, model, res, init, ext);
+  std::map<int, CameraGeometryPtr> cam_geoms;
   cam_geoms[0] = cam0_geom;
 
   // Initialize intrinsics
-  CalibInit::initialize_camera_intrinsics(camera_data,
-                                          sim.target_configs,
-                                          cam_geoms,
-                                          false);
+  const auto &cfgs = sim.target_configs;
+  CalibInit::initialize_camera_intrinsics(camera_data, cfgs, cam_geoms, false);
 
   // Check intrinsics converged to ground truth
   const Vec8 &gt = gt_cam.intrinsic;
@@ -159,13 +152,12 @@ TEST(CalibInit, initialize_extrinsics) {
   const auto &imu_params = setup_imu_params();
   const auto &cam0_geom = setup_camera_geometry();
 
-  std::map<int, std::shared_ptr<CameraGeometry>> cam_geoms;
+  std::map<int, CameraGeometryPtr> cam_geoms;
   cam_geoms[0] = cam0_geom;
 
-  const Mat4 &T_cam0_imu0_est =
-      CalibInit::initialize_camera_imu_extrinsic(timeline,
-                                                 cam_geoms,
-                                                 imu_params);
+  const auto &tl = timeline;
+  const auto &p = imu_params;
+  const Mat4 T = CalibInit::initialize_camera_imu_extrinsic(tl, cam_geoms, p);
 
   // clang-format off
   Mat4 T_imu0_cam0_gnd;
@@ -177,7 +169,8 @@ TEST(CalibInit, initialize_extrinsics) {
   Mat4 T_cam0_imu0_gnd = T_imu0_cam0_gnd.inverse();
 
   print_matrix("T_cam0_imu0", T_cam0_imu0_gnd);
-  print_matrix("T_cam0_imu0", T_cam0_imu0_est);
+  print_matrix("T_cam0_imu0", T);
+
   // clang-format on
 }
 

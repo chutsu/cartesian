@@ -72,7 +72,7 @@ struct AprilGridConfig : CalibTargetConfig {
   CalibTargetPtr load(const fs::path &csv_path) const override;
 
   /** Create one `AprilGridDetector` for all the AprilGrids in `configs` */
-  std::vector<std::unique_ptr<CalibTargetDetector>> create_detectors(
+  std::vector<CalibTargetDetectorPtr> create_detectors(
       const std::vector<const CalibTargetConfig *> &configs) const override;
 };
 

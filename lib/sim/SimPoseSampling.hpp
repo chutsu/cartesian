@@ -4,6 +4,7 @@
 
 #include "../camera/CameraGeometry.hpp"
 #include "../core/Core.hpp"
+
 #include "SimTarget.hpp"
 
 namespace cartesian {

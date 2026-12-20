@@ -1,25 +1,30 @@
 #pragma once
 
-#include <string>
 #include <algorithm>
+#include <string>
 
-#include "../../core/Core.hpp"
 #include "../../camera/CameraModel.hpp"
+#include "../../core/Core.hpp"
 #include "../CalibTarget.hpp"
+
 #include "AprilGridConfig.hpp"
 
 // AprilTags3 by Ed Olsen
 extern "C" {
 #include "apriltag/apriltag.h"
-#include "apriltag/tag36h11.h"
 #include "apriltag/common/getopt.h"
+#include "apriltag/tag36h11.h"
 }
 
-// AprilTags by Michael Kaess
+// AprilTags by Michael Kaess, Tag36h11.h needs TagDetector.h first
 #include "ethz_apriltag/TagDetector.h"
 #include "ethz_apriltag/Tag36h11.h"
 
 namespace cartesian {
+
+// Forward declaration
+class AprilGrid;
+using AprilGridPtr = std::shared_ptr<AprilGrid>;
 
 /** AprilGrid */
 class AprilGrid : public CalibTarget {
@@ -121,11 +126,10 @@ public:
   int save(const fs::path &save_path) const override;
 
   /** Load AprilGrid **/
-  static std::shared_ptr<AprilGrid> load(const fs::path &data_path);
+  static AprilGridPtr load(const fs::path &data_path);
 
   /** Load CalibTargets **/
-  static std::vector<std::shared_ptr<CalibTarget>>
-  load_directory(const fs::path &dir_path);
+  static std::vector<CalibTargetPtr> load_directory(const fs::path &dir_path);
 
   /*****************************************************************************
    * VISUALIZATION

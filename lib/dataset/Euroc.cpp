@@ -27,24 +27,17 @@ EurocImu::EurocImu(const fs::path &data_dir_) : data_dir{data_dir_} {
 
     // Parse line
     timestamp_t ts = 0;
-    double w_x, w_y, w_z = 0.0;
-    double a_x, a_y, a_z = 0.0;
-    int retval = fscanf(fp,
-                        "%" SCNu64 ",%lf,%lf,%lf,%lf,%lf,%lf",
-                        &ts,
-                        &w_x,
-                        &w_y,
-                        &w_z,
-                        &a_x,
-                        &a_y,
-                        &a_z);
+    double w[3] = {0.0};
+    double a[3] = {0.0};
+    const char *fmt = "%" SCNu64 ",%lf,%lf,%lf,%lf,%lf,%lf";
+    int retval = fscanf(fp, fmt, &ts, &w[0], &w[1], &w[2], &a[0], &a[1], &a[2]);
     if (retval != 7) {
       FATAL("Failed to parse line in [%s]", data_path.c_str());
     }
 
     timestamps.push_back(ts);
-    w_B.emplace_back(w_x, w_y, w_z);
-    a_B.emplace_back(a_x, a_y, a_z);
+    w_B.emplace_back(w[0], w[1], w[2]);
+    a_B.emplace_back(a[0], a[1], a[2]);
   }
   fclose(fp);
 
@@ -134,10 +127,8 @@ EurocCamera::EurocCamera(const fs::path &data_dir_, bool is_calib_data)
   parse(config, "camera_model", camera_model, is_calib_data);
   parse(config, "intrinsics", intrinsics, is_calib_data);
   parse(config, "distortion_model", distortion_model, is_calib_data);
-  parse(config,
-        "distortion_coefficients",
-        distortion_coefficients,
-        is_calib_data);
+  auto &dist_coeffs = distortion_coefficients;
+  parse(config, "distortion_coefficients", dist_coeffs, is_calib_data);
 
   ok = true;
 }
@@ -151,8 +142,8 @@ void EurocCamera::print() const {
   printf("camera_model: %s\n", camera_model.c_str());
   printf("intrinsics: %s\n", vec2str(intrinsics).c_str());
   printf("distortion_model: %s\n", distortion_model.c_str());
-  printf("distortion_coefficients: %s\n",
-         vec2str(distortion_coefficients).c_str());
+  const std::string dist_coeffs = vec2str(distortion_coefficients);
+  printf("distortion_coefficients: %s\n", dist_coeffs.c_str());
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -169,14 +160,8 @@ EurocGroundTruth::EurocGroundTruth(const fs::path &data_dir_)
     FATAL("Failed to open [%s]!", data_path.c_str());
   }
 
-  // Parse file
-  std::string str_format;
-  str_format += "%" SCNu64 ",";     // Timestamp
-  str_format += "%lf,%lf,%lf,";     // Position
-  str_format += "%lf,%lf,%lf,%lf,"; // Quaternion
-  str_format += "%lf,%lf,%lf,";     // Velocity
-  str_format += "%lf,%lf,%lf,";     // Gyro bias
-  str_format += "%lf,%lf,%lf";      // Accel bias
+  // Parse file, a line is the timestamp followed by 16 values: position (3),
+  // quaternion w, x, y, z (4), velocity (3), gyro bias (3) and accel bias (3)
 
   for (int i = 0; i < num_rows; i++) {
     // Skip first line
@@ -187,40 +172,21 @@ EurocGroundTruth::EurocGroundTruth(const fs::path &data_dir_)
 
     // Parse line
     timestamp_t ts = 0;
-    double p_x, p_y, p_z = 0.0;
-    double q_x, q_y, q_z, q_w = 0.0;
-    double v_x, v_y, v_z = 0.0;
-    double b_w_x, b_w_y, b_w_z = 0.0;
-    double b_a_x, b_a_y, b_a_z = 0.0;
-    int retval = fscanf(fp,
-                        str_format.c_str(),
-                        &ts,
-                        &p_x,
-                        &p_y,
-                        &p_z,
-                        &q_w,
-                        &q_x,
-                        &q_y,
-                        &q_z,
-                        &v_x,
-                        &v_y,
-                        &v_z,
-                        &b_w_x,
-                        &b_w_y,
-                        &b_w_z,
-                        &b_a_x,
-                        &b_a_y,
-                        &b_a_z);
+    double x[16] = {0.0};
+    int retval = fscanf(fp, "%" SCNu64, &ts);
+    for (int j = 0; j < 16 && retval == j + 1; j++) {
+      retval += fscanf(fp, ",%lf", &x[j]);
+    }
     if (retval != 17) {
       FATAL("Failed to parse line in [%s]", data_path.c_str());
     }
 
     timestamps.push_back(ts);
-    p_RS_R.emplace_back(p_x, p_y, p_z);
-    q_RS.emplace_back(q_w, q_x, q_y, q_z);
-    v_RS_R.emplace_back(v_x, v_y, v_z);
-    b_w_RS_S.emplace_back(b_w_x, b_w_y, b_w_z);
-    b_a_RS_S.emplace_back(b_a_x, b_a_y, b_a_z);
+    p_RS_R.emplace_back(x[0], x[1], x[2]);
+    q_RS.emplace_back(x[3], x[4], x[5], x[6]);
+    v_RS_R.emplace_back(x[7], x[8], x[9]);
+    b_w_RS_S.emplace_back(x[10], x[11], x[12]);
+    b_a_RS_S.emplace_back(x[13], x[14], x[15]);
   }
   fclose(fp);
 

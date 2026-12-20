@@ -29,11 +29,11 @@ void Timeline::add(const timestamp_t &ts, const Vec3 &acc, const Vec3 &gyr) {
 
 void Timeline::add(const timestamp_t &ts,
                    const int camera_id,
-                   const std::shared_ptr<CalibTarget> &calib_target) {
+                   const CalibTargetPtr &calib_target) {
   const int target_id = calib_target->target_id;
   timestamps.insert(ts);
-  data.insert(
-      {ts, new CalibTargetEvent{ts, camera_id, target_id, calib_target}});
+  const auto &target = calib_target;
+  data.insert({ts, new CalibTargetEvent{ts, camera_id, target_id, target}});
 }
 
 int Timeline::getNumEvents(const timestamp_t &ts) {

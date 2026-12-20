@@ -13,6 +13,7 @@ struct CalibTargetGeometry {
   Vec7 extrinsic;
   std::map<int, Vec3> points;
 
+  /** Constructors / Destructors */
   CalibTargetGeometry() = delete;
   CalibTargetGeometry(const int target_id_,
                       const Vec7 &extrinsic_,

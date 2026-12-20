@@ -119,7 +119,8 @@ struct KittiTestData {
     fprintf(f, "T_00: 1.0 2.0 3.0\n");
     fprintf(f, "S_rect_00: 1.0 2.0\n");
     fprintf(f, "R_rect_00: 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0\n");
-    fprintf(f, "P_rect_00: 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0\n");
+    fprintf(f, "P_rect_00: 1.0 2.0 3.0 4.0 5.0 6.0 ");
+    fprintf(f, "7.0 8.0 9.0 10.0 11.0 12.0\n");
     fprintf(f, "S_01: 1.0 2.0\n");
     fprintf(f, "K_01: 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0\n");
     fprintf(f, "D_01: 1.0 2.0 3.0 4.0 5.0\n");
@@ -127,7 +128,8 @@ struct KittiTestData {
     fprintf(f, "T_01: 1.0 2.0 3.0\n");
     fprintf(f, "S_rect_01: 1.0 2.0\n");
     fprintf(f, "R_rect_01: 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0\n");
-    fprintf(f, "P_rect_01: 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0\n");
+    fprintf(f, "P_rect_01: 1.0 2.0 3.0 4.0 5.0 6.0 ");
+    fprintf(f, "7.0 8.0 9.0 10.0 11.0 12.0\n");
     fprintf(f, "S_02: 1.0 2.0\n");
     fprintf(f, "K_02: 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0\n");
     fprintf(f, "D_02: 1.0 2.0 3.0 4.0 5.0\n");
@@ -135,7 +137,8 @@ struct KittiTestData {
     fprintf(f, "T_02: 1.0 2.0 3.0\n");
     fprintf(f, "S_rect_02: 1.0 2.0\n");
     fprintf(f, "R_rect_02: 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0\n");
-    fprintf(f, "P_rect_02: 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0\n");
+    fprintf(f, "P_rect_02: 1.0 2.0 3.0 4.0 5.0 6.0 ");
+    fprintf(f, "7.0 8.0 9.0 10.0 11.0 12.0\n");
     fprintf(f, "S_03: 1.0 2.0\n");
     fprintf(f, "K_03: 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0\n");
     fprintf(f, "D_03: 1.0 2.0 3.0 4.0 5.0\n");
@@ -143,7 +146,8 @@ struct KittiTestData {
     fprintf(f, "T_03: 1.0 2.0 3.0\n");
     fprintf(f, "S_rect_03: 1.0 2.0\n");
     fprintf(f, "R_rect_03: 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0\n");
-    fprintf(f, "P_rect_03: 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0\n");
+    fprintf(f, "P_rect_03: 1.0 2.0 3.0 4.0 5.0 6.0 ");
+    fprintf(f, "7.0 8.0 9.0 10.0 11.0 12.0\n");
     fclose(f);
     // clang-format on
 

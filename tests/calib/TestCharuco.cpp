@@ -1,5 +1,4 @@
 #include <gtest/gtest.h>
-
 #include <opencv2/calib3d.hpp>
 #include <opencv2/imgproc.hpp>
 
@@ -22,22 +21,14 @@ static CharucoConfig test_config() {
 /** Render the ChArUco board with a white margin of one square */
 static cv::Mat render_charuco(const CharucoConfig &config,
                               const int square_px) {
+  const int sq = square_px;
   cv::Mat board;
-  charuco_board(config).generateImage(cv::Size{config.cols * square_px,
-                                               config.rows * square_px},
-                                      board,
-                                      0,
-                                      1);
+  const cv::Size size{config.cols * sq, config.rows * sq};
+  charuco_board(config).generateImage(size, board, 0, 1);
 
   cv::Mat image;
-  cv::copyMakeBorder(board,
-                     image,
-                     square_px,
-                     square_px,
-                     square_px,
-                     square_px,
-                     cv::BORDER_CONSTANT,
-                     cv::Scalar{255});
+  const int border = cv::BORDER_CONSTANT;
+  cv::copyMakeBorder(board, image, sq, sq, sq, sq, border, cv::Scalar{255});
   return image;
 }
 
@@ -103,9 +94,8 @@ TEST(Charuco, save_load) {
   ASSERT_NEAR(loaded->config.marker_size, 0.056, 1e-6);
   ASSERT_EQ(loaded->config.dictionary, "DICT_5X5_250");
   ASSERT_EQ(loaded->get_num_detected(), 2);
-  ASSERT_NEAR((loaded->keypoints.at(30) - Vec2{300.125, 40.0625}).norm(),
-              0.0,
-              1e-9);
+  const Vec2 expected{300.125, 40.0625};
+  ASSERT_NEAR((loaded->keypoints.at(30) - expected).norm(), 0.0, 1e-9);
   fs::remove(path);
 }
 
@@ -127,8 +117,8 @@ TEST(CharucoDetector, detect_partial) {
   const auto config = test_config();
   const auto image = render_charuco(config, 80);
   cv::Mat partial = image.clone();
-  partial(cv::Rect{0, 0, image.cols / 2, image.rows / 3})
-      .setTo(cv::Scalar{255});
+  const cv::Rect roi{0, 0, image.cols / 2, image.rows / 3};
+  partial(roi).setTo(cv::Scalar{255});
 
   CharucoDetector detector{config};
   const auto target = detector.detect_board(0, 0, partial);

@@ -27,10 +27,9 @@ CalibTargetConfigPtr CalibTargetConfig::parse(const config_t &config,
 
   target_config->target_id = target_id;
   target_config->parse(config, prefix);
-  ::cartesian::parse(config,
-                     "refine_corners." + target_type,
-                     target_config->refine_corners,
-                     true);
+  const std::string key = "refine_corners." + target_type;
+  ::cartesian::parse(config, key, target_config->refine_corners, true);
+
   return target_config;
 }
 

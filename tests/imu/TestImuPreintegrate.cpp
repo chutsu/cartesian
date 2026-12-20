@@ -32,8 +32,8 @@ TEST(ImuPreintegrate, relative_rotation_stays_normalized) {
   ASSERT_NEAR(pint.dq.norm(), 1.0, 1e-12);
 
   const Quat expected = quat_delta(w * 1.0);
-  ASSERT_LT((pint.dq.toRotationMatrix() - expected.toRotationMatrix()).norm(),
-            1e-9);
+  const Mat3 C = pint.dq.toRotationMatrix();
+  ASSERT_LT((C - expected.toRotationMatrix()).norm(), 1e-9);
 }
 
 TEST(ImuPreintegrate, covariance_does_not_depend_on_imu_rate) {
@@ -66,13 +66,12 @@ TEST(ImuPreintegrate, agrees_with_imu_error) {
                                        vel.data(),
                                        bias.data());
 
-  ASSERT_LT((pint.dq.coeffs() - block->get_relative_rotation().coeffs()).norm(),
-            1e-12);
+  const Quat dq = block->get_relative_rotation();
+  ASSERT_LT((pint.dq.coeffs() - dq.coeffs()).norm(), 1e-12);
   ASSERT_LT((pint.dr - block->get_relative_position()).norm(), 1e-12);
   ASSERT_LT((pint.dv - block->get_relative_velocity()).norm(), 1e-12);
-  ASSERT_LT((pint.state_P - block->get_matrix_p()).norm() /
-                block->get_matrix_p().norm(),
-            1e-9);
+  const MatX P = block->get_matrix_p();
+  ASSERT_LT((pint.state_P - P).norm() / P.norm(), 1e-9);
 }
 
 TEST(ImuPreintegrate, correct_at_linearization_point_is_unchanged) {
@@ -105,11 +104,11 @@ TEST(ImuPreintegrate, correct_approximates_reintegration) {
   pint.correct(ba, bg, dq_c, dr_c, dv_c);
 
   // The correction removes most of the error of ignoring the bias change
-  const double rot_err =
-      (dq_c.normalized().toRotationMatrix() - pint_b.dq.toRotationMatrix())
-          .norm();
-  const double rot_err0 =
-      (pint.dq.toRotationMatrix() - pint_b.dq.toRotationMatrix()).norm();
+  const Mat3 C_b = pint_b.dq.toRotationMatrix();
+  const Mat3 C_c = dq_c.normalized().toRotationMatrix();
+  const double rot_err = (C_c - C_b).norm();
+  const double rot_err0 = (pint.dq.toRotationMatrix() - C_b).norm();
+
   ASSERT_LT(rot_err, 0.01 * rot_err0);
   ASSERT_LT((dr_c - pint_b.dr).norm(), 0.01 * (pint.dr - pint_b.dr).norm());
   ASSERT_LT((dv_c - pint_b.dv).norm(), 0.01 * (pint.dv - pint_b.dv).norm());

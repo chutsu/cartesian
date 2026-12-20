@@ -68,8 +68,8 @@ int CalibTarget::save_corners(const fs::path &save_path,
   file << "# point_id kp_x kp_y pt_x pt_y pt_z\n";
   for (const auto &[id, kp] : keypoints) {
     const Vec3 &pt = points.at(id);
-    file << id << " " << kp.x() << " " << kp.y() << " " << pt.x() << " "
-         << pt.y() << " " << pt.z() << "\n";
+    file << id << " " << kp.x() << " " << kp.y() << " ";
+    file << pt.x() << " " << pt.y() << " " << pt.z() << "\n";
   }
 
   return 0;
@@ -112,9 +112,8 @@ int CalibTarget::load(const fs::path &data_path,
       double kp_x = 0.0;
       double kp_y = 0.0;
       if (!(ss >> id >> kp_x >> kp_y)) {
-        LOG_ERROR("Failed to parse line [%s] in [%s]!",
-                  line.c_str(),
-                  data_path.c_str());
+        const char *path = data_path.c_str();
+        LOG_ERROR("Failed to parse line [%s] in [%s]!", line.c_str(), path);
         return -1;
       }
       corners[id] = Vec2{kp_x, kp_y};
@@ -131,9 +130,13 @@ int CalibTarget::load(const fs::path &data_path,
     return true;
   };
   std::string ts_str, camera_id_str, target_id_str, num_str;
-  if (!pop("timestamp", ts_str) || !pop("camera_id", camera_id_str) ||
-      !pop("target_type", target_type) || !pop("target_id", target_id_str) ||
-      !pop("corners_detected", num_str)) {
+  bool complete = pop("timestamp", ts_str);
+  complete = complete && pop("camera_id", camera_id_str);
+  complete = complete && pop("target_type", target_type);
+  complete = complete && pop("target_id", target_id_str);
+  complete = complete && pop("corners_detected", num_str);
+  if (!complete) {
+
     LOG_ERROR("Incomplete header in [%s]!", data_path.c_str());
     return -1;
   }
@@ -141,10 +144,10 @@ int CalibTarget::load(const fs::path &data_path,
   camera_id = std::stoi(camera_id_str);
   target_id = std::stoi(target_id_str);
   if (static_cast<size_t>(std::stoi(num_str)) != corners.size()) {
-    LOG_ERROR("Expected %s corners but found %zu in [%s]!",
-              num_str.c_str(),
-              corners.size(),
-              data_path.c_str());
+    const char *n = num_str.c_str();
+    const char *path = data_path.c_str();
+    const size_t m = corners.size();
+    LOG_ERROR("Expected %s corners but found %zu in [%s]!", n, m, path);
     return -1;
   }
 

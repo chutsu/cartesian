@@ -1,4 +1,5 @@
 #include "UnifiedCameraModel.hpp"
+
 #include "BrownConrady4.hpp"
 
 namespace cartesian {
@@ -51,9 +52,7 @@ MatX UnifiedCameraModel::project_jacobian(const VecX &params,
   const double d = p_C.norm();
   const double denom = p_C.z() + xi * d;
   const Vec2 p{p_C.x() / denom, p_C.y() / denom};
-  const Vec3 denom_jac{xi * p_C.x() / d,
-                       xi * p_C.y() / d,
-                       1.0 + xi * p_C.z() / d};
+  const Vec3 denom_jac = Vec3{0.0, 0.0, 1.0} + xi * p_C / d;
 
   Mat<2, 3> J_p;
   J_p.row(0) = (Vec3{1.0, 0.0, 0.0} - p.x() * denom_jac).transpose() / denom;
@@ -104,8 +103,9 @@ void UnifiedCameraModel::back_project(const VecX &params,
   const Vec4 dist_params = params.tail<4>();
 
   // Undistort to the normalized image plane
-  const Vec2 p_d{(x.x() - params(CX)) / params(FX),
-                 (x.y() - params(CY)) / params(FY)};
+  const double px = (x.x() - params(CX)) / params(FX);
+  const double py = (x.y() - params(CY)) / params(FY);
+  const Vec2 p_d{px, py};
   const Vec2 p = radtan4_undistort(dist_params, p_d);
 
   // Lift to the unit sphere
@@ -121,8 +121,9 @@ Vec2 UnifiedCameraModel::undistort(const VecX &params, const Vec2 &z) const {
 
   // Project the ray with a pinhole camera
   const double depth = std::max(ray.z(), 1e-9);
-  return Vec2{params(FX) * ray.x() / depth + params(CX),
-              params(FY) * ray.y() / depth + params(CY)};
+  const double u = params(FX) * ray.x() / depth + params(CX);
+  const double v = params(FY) * ray.y() / depth + params(CY);
+  return Vec2{u, v};
 }
 
 } // namespace cartesian

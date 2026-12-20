@@ -275,8 +275,8 @@ TEST(KannalaBrandt4, jacobians_beyond_90_degrees) {
       camera.project(cam_res, lo, p_C, z_lo);
       fdiff_params.col(j) = (z_hi - z_lo) / (2.0 * step);
     }
-    ASSERT_LT((J_params - fdiff_params).norm(),
-              1e-3 * std::max(1.0, J_params.norm()));
+    const double tol = 1e-3 * std::max(1.0, J_params.norm());
+    ASSERT_LT((J_params - fdiff_params).norm(), tol);
   }
 }
 

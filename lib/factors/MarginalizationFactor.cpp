@@ -18,7 +18,7 @@ MarginalizationFactor::MarginalizationFactor(
              static_cast<int>(r0.size())},
       offsets_{offsets}, x0_{x0}, r0_{r0}, J0_{J0} {}
 
-std::shared_ptr<MarginalizationFactor>
+MarginalizationFactorPtr
 MarginalizationFactor::create(const FactorPtrs &factors,
                               const std::vector<double *> &marg_params,
                               const std::set<double *> &fixed_params,
@@ -113,18 +113,18 @@ MarginalizationFactor::create(const FactorPtrs &factors,
   MatX Hrr = H.block(m, m, r, r);
   VecX br = b.segment(m, r);
   if (m > 0) {
-    const MatX Hmm =
-        0.5 * (H.block(0, 0, m, m) + H.block(0, 0, m, m).transpose());
+    const MatX Hmm_raw = H.block(0, 0, m, m);
+    const MatX Hmm = 0.5 * (Hmm_raw + Hmm_raw.transpose());
     const Eigen::SelfAdjointEigenSolver<MatX> eig(Hmm);
     // Relative to the largest eigenvalue, the imu factors have a wide range
-    const double tol_m = std::numeric_limits<double>::epsilon() * m *
-                         eig.eigenvalues().maxCoeff();
+    const double eps = std::numeric_limits<double>::epsilon();
+    const double tol_m = eps * m * eig.eigenvalues().maxCoeff();
     VecX inv = VecX::Zero(m);
     for (int i = 0; i < m; i++) {
       inv(i) = eig.eigenvalues()(i) > tol_m ? 1.0 / eig.eigenvalues()(i) : 0.0;
     }
-    const MatX Hmm_inv =
-        eig.eigenvectors() * inv.asDiagonal() * eig.eigenvectors().transpose();
+    const MatX &V = eig.eigenvectors();
+    const MatX Hmm_inv = V * inv.asDiagonal() * V.transpose();
     const MatX Hrm = H.block(m, 0, r, m);
     const MatX Hmr = H.block(0, m, m, r);
     Hrr -= Hrm * Hmm_inv * Hmr;
@@ -162,17 +162,16 @@ MarginalizationFactor::create(const FactorPtrs &factors,
     x0.push_back(Eigen::Map<VecX>(ptr, ParamBlock::get_param_size(type)));
   }
 
-  return std::shared_ptr<MarginalizationFactor>(
-      new MarginalizationFactor(remain, remain_types, offsets, x0, r0, J0));
+  const auto &rtypes = remain_types;
+  auto factor = new MarginalizationFactor(remain, rtypes, offsets, x0, r0, J0);
+  return MarginalizationFactorPtr(factor);
 }
 
 VecX MarginalizationFactor::delta_chi(double const *const *params) const {
   VecX dx = VecX::Zero(r0_.size());
   for (size_t i = 0; i < param_ptrs_.size(); i++) {
-    ParamBlock::minus(param_types_[i],
-                      params[i],
-                      x0_[i].data(),
-                      dx.data() + offsets_[i]);
+    double *dx_i = dx.data() + offsets_[i];
+    ParamBlock::minus(param_types_[i], params[i], x0_[i].data(), dx_i);
   }
   return dx;
 }

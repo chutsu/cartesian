@@ -43,9 +43,9 @@ void SimImu::Sensor::measurement(std::default_random_engine &rndeng,
   // Check consistency of time increments:
   if (started == false) {
     if (fabs(ts2sec(ts - ts_prev) - dt) < (dt / 2.0)) {
-      FATAL("Inconsisten sample rate with parameter setting: %f < %f",
-            fabs(double(ts - ts_prev) * 1.0e-9 - dt),
-            dt / 2.0);
+      const double e = fabs(double(ts - ts_prev) * 1.0e-9 - dt);
+      const double t = dt / 2.0;
+      FATAL("Inconsisten sample rate with parameter setting: %f < %f", e, t);
     }
   }
 

@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
 #include "camera/BrownConrady4.hpp"
-#include "factors/CameraFactor.hpp"
 #include "core/Core.hpp"
+#include "factors/CameraFactor.hpp"
 
 namespace cartesian {
 
@@ -22,8 +22,8 @@ static Vec7 setup_camera_extrinsic() {
   return tf_vec(T_BCi);
 }
 
-static std::shared_ptr<CameraGeometry>
-setup_camera_geometry(const int camera_index, const Vec7 &extrinsic) {
+static CameraGeometryPtr setup_camera_geometry(const int camera_index,
+                                               const Vec7 &extrinsic) {
   const Vec2i resolution{752, 480};
   const std::string camera_model = "BrownConrady4";
 
@@ -41,11 +41,9 @@ setup_camera_geometry(const int camera_index, const Vec7 &extrinsic) {
   intrinsic.resize(8);
   intrinsic << fx, fy, cx, cy, k1, k2, p1, p2;
 
-  return CameraGeometry::create(camera_index,
-                                camera_model,
-                                resolution,
-                                intrinsic,
-                                extrinsic);
+  const int id = camera_index;
+  const auto &model = camera_model;
+  return CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
 }
 
 TEST(CameraFactor, evaluate) {
@@ -86,17 +84,16 @@ TEST(CameraFactor, invalid_projection_has_zero_residual_and_recovers) {
   // Measurement of the point in front of the camera
   const Mat4 T_CiW = tf(cam_ext).inverse() * tf(pose).inverse();
   Vec2 z{0.0, 0.0};
-  ASSERT_EQ(cam_geom->camera_model->project(cam_geom->resolution,
-                                            cam_geom->intrinsic,
-                                            tf_point(T_CiW, point),
-                                            z),
-            0);
+  const auto &model = cam_geom->camera_model;
+  const auto &res = cam_geom->resolution;
+  const Vec3 p_Ci = tf_point(T_CiW, point);
+  ASSERT_EQ(model->project(res, cam_geom->intrinsic, p_Ci, z), 0);
 
-  const auto factor = CameraFactor::create(cam_geom,
-                                           pose.data(),
-                                           point.data(),
-                                           z + Vec2{5.0, -3.0},
-                                           eye(2));
+  const Vec2 z_off = z + Vec2{5.0, -3.0};
+  double *T_WB = pose.data();
+  double *p_W = point.data();
+  const auto factor = CameraFactor::create(cam_geom, T_WB, p_W, z_off, eye(2));
+
   const auto ptrs = factor->get_param_ptrs();
   Vec2 r;
   Eigen::Matrix<double, 2, 6, Eigen::RowMajor> J;

@@ -1,7 +1,8 @@
 #pragma once
-#include "Factor.hpp"
-#include "../camera/CameraGeometry.hpp"
 #include "../calib/CalibTargetGeometry.hpp"
+#include "../camera/CameraGeometry.hpp"
+
+#include "Factor.hpp"
 
 namespace cartesian {
 
@@ -32,8 +33,8 @@ using CalibCameraFactorPtr = std::shared_ptr<CalibCameraFactor>;
 class CalibCameraFactor : public Factor {
 private:
   // Geometry
-  std::shared_ptr<CameraGeometry> camera_geometry_;
-  std::shared_ptr<CalibTargetGeometry> target_geometry_;
+  CameraGeometryPtr camera_geometry_;
+  CalibTargetGeometryPtr target_geometry_;
 
   // Measurement
   Vec2 z_;
@@ -49,20 +50,19 @@ private:
 
 public:
   /** Constructor */
-  CalibCameraFactor(const std::shared_ptr<CameraGeometry> &camera_geometry,
+  CalibCameraFactor(const CameraGeometryPtr &camera_geometry,
                     const std::vector<double *> &param_ptrs,
                     const std::vector<ParamBlock::Type> &param_types,
                     const Vec2 &z,
                     const Mat2 &covar = eye(2));
 
   /** Create the factor of target point `point_id`, measured at pixel `z` */
-  static std::shared_ptr<CalibCameraFactor>
-  create(const std::shared_ptr<CameraGeometry> &camera,
-         const std::shared_ptr<CalibTargetGeometry> &target,
-         const int point_id,
-         double *T_C0T0,
-         const Vec2 &z,
-         const Mat2 &covar = eye(2));
+  static CalibCameraFactorPtr create(const CameraGeometryPtr &camera,
+                                     const CalibTargetGeometryPtr &target,
+                                     const int point_id,
+                                     double *T_C0T0,
+                                     const Vec2 &z,
+                                     const Mat2 &covar = eye(2));
 
   /** Is point reprojection valid? */
   bool valid() const;

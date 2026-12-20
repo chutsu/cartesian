@@ -130,8 +130,9 @@ equi4_theta(const Vec4 &k, const double th, double &thd, double &thd_th) {
   const double th6 = th4 * th2;
   const double th8 = th4 * th4;
   thd = th * (1.0 + k(0) * th2 + k(1) * th4 + k(2) * th6 + k(3) * th8);
-  thd_th = 1.0 + 3.0 * k(0) * th2 + 5.0 * k(1) * th4 + 7.0 * k(2) * th6 +
-           9.0 * k(3) * th8;
+  const double a = 3.0 * k(0) * th2 + 5.0 * k(1) * th4;
+  const double b = 7.0 * k(2) * th6 + 9.0 * k(3) * th8;
+  thd_th = 1.0 + a + b;
 }
 
 int KannalaBrandt4::project(const Vec2i &res,
@@ -246,8 +247,10 @@ void KannalaBrandt4::back_project(const VecX &params,
                                   const Vec2 &x,
                                   Vec3 &ray) const {
   const Vec4 k = params.tail(4);
-  const Vec2 p_d{(x.x() - params(2)) / params(0),
-                 (x.y() - params(3)) / params(1)};
+  const double px = (x.x() - params(2)) / params(0);
+  const double py = (x.y() - params(3)) / params(1);
+  const Vec2 p_d{px, py};
+
   const double thd = p_d.norm();
   if (thd < 1e-12) {
     ray = Vec3{0.0, 0.0, 1.0};

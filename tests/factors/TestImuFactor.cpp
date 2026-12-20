@@ -1,15 +1,19 @@
 #include <gtest/gtest.h>
 
-#include "core/Logger.hpp"
-#include "sim/SimCircle.hpp"
-#include "sim/SimImu.hpp"
 #include "ceres/CeresBlock.hpp"
 #include "ceres/CeresFactor.hpp"
+#include "ceres/PoseManifold.hpp"
+#include "core/Logger.hpp"
 #include "factors/ImuFactor.hpp"
 #include "imu/ImuBiases.hpp"
-#include "ceres/PoseManifold.hpp"
+#include "sim/SimCircle.hpp"
+#include "sim/SimImu.hpp"
 
 namespace cartesian {
+
+// Forward declaration
+struct TestState;
+using TestStatePtr = std::shared_ptr<TestState>;
 
 /** Pose, velocity and imu biases of a node, as ImuFactor expects */
 struct TestState {
@@ -19,9 +23,9 @@ struct TestState {
 
   TestState(const VecX &pose_, const Vec3 &vel) : pose{pose_}, velocity{vel} {}
 
-  static std::shared_ptr<TestState> create(const timestamp_t,
-                                           const VecX &pose,
-                                           const Vec3 &vel) {
+  static TestStatePtr create(const timestamp_t,
+                             const VecX &pose,
+                             const Vec3 &vel) {
     return std::make_shared<TestState>(pose, vel);
   }
 
@@ -178,10 +182,10 @@ TEST(ImuFactor, solve) {
 
   // Setup problem
   std::vector<timestamp_t> state_timestamps;
-  std::map<timestamp_t, std::shared_ptr<TestState>> states_gnd;
-  std::map<timestamp_t, std::shared_ptr<TestState>> states_init;
-  std::map<timestamp_t, std::shared_ptr<TestState>> states_est;
-  std::vector<std::shared_ptr<Factor>> resblocks;
+  std::map<timestamp_t, TestStatePtr> states_gnd;
+  std::map<timestamp_t, TestStatePtr> states_init;
+  std::map<timestamp_t, TestStatePtr> states_est;
+  std::vector<FactorPtr> resblocks;
 
   ceres::Problem::Options prob_options;
   prob_options.manifold_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
@@ -310,9 +314,9 @@ TEST(ImuFactor, sqrt_info_matches_residual_order) {
   imu_params.bias_walk_gyr = 2.0e-6;
   ImuBuffer imu_buffer;
   for (int k = 0; k < 21; ++k) {
-    imu_buffer.add(sec2ts(k * 0.005),
-                   Vec3{0.1, 0.2, 9.81},
-                   Vec3{0.3, 0.1, 0.2});
+    const Vec3 acc{0.1, 0.2, 9.81};
+    const Vec3 gyr{0.3, 0.1, 0.2};
+    imu_buffer.add(sec2ts(k * 0.005), acc, gyr);
   }
 
   VecX pose = VecX::Zero(7);
@@ -343,8 +347,9 @@ TEST(ImuFactor, sqrt_info_matches_residual_order) {
   MatX P_res = zeros(15, 15);
   for (int i = 0; i < 5; ++i) {
     for (int j = 0; j < 5; ++j) {
-      P_res.block<3, 3>(3 * i, 3 * j) =
-          P.block<3, 3>(3 * order[i], 3 * order[j]);
+      const int oi = 3 * order[i];
+      const int oj = 3 * order[j];
+      P_res.block<3, 3>(3 * i, 3 * j) = P.block<3, 3>(oi, oj);
     }
   }
 
@@ -383,9 +388,9 @@ TEST(ImuFactor, covariance_does_not_depend_on_imu_rate) {
     ImuBuffer imu_buffer;
     const int n = static_cast<int>(rate * 0.2) + 1; // 0.2 s
     for (int k = 0; k < n; ++k) {
-      imu_buffer.add(sec2ts(k / rate),
-                     Vec3{0.1, 0.2, 9.81},
-                     Vec3{0.1, 0.05, 0.02});
+      const Vec3 acc{0.1, 0.2, 9.81};
+      const Vec3 gyr{0.1, 0.05, 0.02};
+      imu_buffer.add(sec2ts(k / rate), acc, gyr);
     }
     VecX pose = VecX::Zero(7);
     pose(6) = 1.0;

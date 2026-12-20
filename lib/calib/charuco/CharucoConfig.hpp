@@ -17,12 +17,21 @@ struct CharucoConfig : CalibTargetConfig {
   double marker_size = 0.0; // Side length of the ArUco markers [m]
   std::string dictionary = "DICT_5X5_250"; // OpenCV ArUco dictionary name
 
+  // BOARD GEOMETRY ////////////////////////////////////////////////////////////
+
   /** Get number of inner corners, (rows - 1) x (cols - 1) */
   int get_num_corners() const;
 
-  /** Get board width and height [m] */
+  /** Get board width [m] */
   double get_width() const;
+
+  /** Get board height [m] */
   double get_height() const;
+
+  /** Get the inner corners (corner id -> p_B) in the board frame, y up */
+  std::map<int, Vec3> get_board_points() const;
+
+  // CALIB TARGET //////////////////////////////////////////////////////////////
 
   /** Get object points (corner id -> p_T), as OpenCV's CharucoBoard */
   std::map<int, Vec3> get_object_points() const override;
@@ -43,11 +52,8 @@ struct CharucoConfig : CalibTargetConfig {
   CalibTargetPtr load(const fs::path &csv_path) const override;
 
   /** Create one `CharucoDetector` per board in `configs` */
-  std::vector<std::unique_ptr<CalibTargetDetector>> create_detectors(
+  std::vector<CalibTargetDetectorPtr> create_detectors(
       const std::vector<const CalibTargetConfig *> &configs) const override;
-
-  /** Get the inner corners (corner id -> p_B) in the board frame, y up */
-  std::map<int, Vec3> get_board_points() const;
 };
 
 /** Get the OpenCV ChArUco board of a config, fatal if dictionary is unknown */

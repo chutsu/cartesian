@@ -130,9 +130,8 @@ int yaml_get_node(const config_t &config,
 
   // Check key
   if (node.IsDefined() == false && optional == false) {
-    FATAL("Opps [%s] missing in yaml file [%s]!",
-          key.c_str(),
-          config.file_path.c_str());
+    const auto &path = config.file_path;
+    FATAL("Opps [%s] missing in yaml file [%s]!", key.c_str(), path.c_str());
     return -1;
   } else if (node.IsDefined() == false && optional == true) {
     return -1;
@@ -183,9 +182,8 @@ void yaml_check_matrix_fields(const YAML::Node &node,
   const std::string targets[3] = {"rows", "cols", "data"};
   for (int i = 0; i < 3; i++) {
     if (!node[targets[i]]) {
-      FATAL("Key [%s] is missing for matrix [%s]!",
-            targets[i].c_str(),
-            key.c_str());
+      const char *t = targets[i].c_str();
+      FATAL("Key [%s] is missing for matrix [%s]!", t, key.c_str());
     }
   }
   rows = node["rows"].as<int>();
@@ -251,10 +249,9 @@ int parse(const config_t &config,
 
   // Parse
   yaml_check_vector<Vec4>(node, key, optional);
-  vec = Vec4{node[0].as<double>(),
-             node[1].as<double>(),
-             node[2].as<double>(),
-             node[3].as<double>()};
+  for (int i = 0; i < 4; i++) {
+    vec(i) = node[i].as<double>();
+  }
   return 0;
 }
 
@@ -270,8 +267,9 @@ int parse(const config_t &config,
 
   // Parse
   yaml_check_vector<Vec5>(node, key, optional);
-  vec << node[0].as<double>(), node[1].as<double>(), node[2].as<double>(),
-      node[3].as<double>(), node[4].as<double>();
+  for (int i = 0; i < 5; i++) {
+    vec(i) = node[i].as<double>();
+  }
   return 0;
 }
 
@@ -287,8 +285,9 @@ int parse(const config_t &config,
 
   // Parse
   yaml_check_vector<Vec6>(node, key, optional);
-  vec << node[0].as<double>(), node[1].as<double>(), node[2].as<double>(),
-      node[3].as<double>(), node[4].as<double>(), node[5].as<double>();
+  for (int i = 0; i < 6; i++) {
+    vec(i) = node[i].as<double>();
+  }
   return 0;
 }
 
@@ -304,9 +303,9 @@ int parse(const config_t &config,
 
   // Parse
   yaml_check_vector<Vec7>(node, key, optional);
-  vec << node[0].as<double>(), node[1].as<double>(), node[2].as<double>(),
-      node[3].as<double>(), node[4].as<double>(), node[5].as<double>(),
-      node[6].as<double>();
+  for (int i = 0; i < 7; i++) {
+    vec(i) = node[i].as<double>();
+  }
   return 0;
 }
 
@@ -373,10 +372,9 @@ int parse(const config_t &config,
 
   // Parse
   yaml_check_vector<Vec4i>(node, key, optional);
-  vec = Vec4i{node[0].as<int>(),
-              node[1].as<int>(),
-              node[2].as<int>(),
-              node[3].as<int>()};
+  for (int i = 0; i < 4; i++) {
+    vec(i) = node[i].as<int>();
+  }
   return 0;
 }
 
@@ -1006,9 +1004,9 @@ int ts2csv(const std::string &file_path, const std::deque<timestamp_t> &data) {
 }
 
 void print_progress(const double percentage, const std::string &prefix) {
-  const char *PBSTR =
-      "||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||";
   const int PBWIDTH = 60;
+  const std::string bar(PBWIDTH, '|');
+  const char *PBSTR = bar.c_str();
 
   if ((fabs(percentage - 1.0) < 1e-10)) {
     printf("\n");
@@ -1173,8 +1171,8 @@ Mat4 load_pose(const std::string &fpath) {
     timestamp_t ts = 0;
     double qw, qx, qy, qz = 0.0;
     double rx, ry, rz = 0.0;
-    int retval =
-        fscanf(fp, str_format.c_str(), &ts, &rx, &ry, &rz, &qx, &qy, &qz, &qw);
+    const char *fmt = str_format.c_str();
+    int retval = fscanf(fp, fmt, &ts, &rx, &ry, &rz, &qx, &qy, &qz, &qw);
     if (retval != 8) {
       FATAL("Failed to parse line in [%s:%d]", fpath.c_str(), i);
     }
@@ -1216,8 +1214,8 @@ void load_poses(const std::string &fpath,
     timestamp_t ts = 0;
     double rx, ry, rz = 0.0;
     double qw, qx, qy, qz = 0.0;
-    int retval =
-        fscanf(fp, str_format.c_str(), &ts, &rx, &ry, &rz, &qx, &qy, &qz, &qw);
+    const char *fmt = str_format.c_str();
+    int retval = fscanf(fp, fmt, &ts, &rx, &ry, &rz, &qx, &qy, &qz, &qw);
     if (retval != 8) {
       FATAL("Failed to parse line in [%s:%d]", fpath.c_str(), i);
     }
@@ -2774,10 +2772,8 @@ quat_average(const std::vector<Eigen::Quaterniond> &quaternions) {
   // ^The last column corresponds to the largest eigenvalue
 
   // Convert the eigenvector to a quaternion
-  Eigen::Quaterniond average_quaternion(average_quat_vec(0),
-                                        average_quat_vec(1),
-                                        average_quat_vec(2),
-                                        average_quat_vec(3));
+  const Eigen::Vector4d &q = average_quat_vec;
+  Eigen::Quaterniond average_quaternion(q(0), q(1), q(2), q(3));
 
   // Normalize the resulting quaternion
   return average_quaternion.normalized();
@@ -3409,15 +3405,11 @@ void optflow_track(const cv::Mat &img_i,
   const auto crit = cv::TermCriteria(crit_type, max_iter, epsilon);
   const auto errs = cv::noArray();
   std::vector<uchar> optflow_inliers;
-  cv::calcOpticalFlowPyrLK(img_i,
-                           img_j,
-                           pts_i,
-                           pts_j,
-                           optflow_inliers,
-                           errs,
-                           win_size,
-                           max_level,
-                           crit);
+  auto &st = optflow_inliers;
+  const auto &ws = win_size;
+  const int lvl = max_level;
+  const auto &tc = crit;
+  cv::calcOpticalFlowPyrLK(img_i, img_j, pts_i, pts_j, st, errs, ws, lvl, tc);
 
   // Make sure keypoints are within image dimensions
   std::vector<bool> bound_inliers;
@@ -3436,12 +3428,10 @@ void optflow_track(const cv::Mat &img_i,
   kps_j.clear();
   inliers.clear();
   for (size_t i = 0; i < pts_i.size(); i++) {
-    kps_j.emplace_back(pts_j[i],
-                       kps_i[i].size,
-                       kps_i[i].angle,
-                       kps_i[i].response,
-                       kps_i[i].octave,
-                       kps_i[i].class_id);
+    cv::KeyPoint kp = kps_i[i];
+    kp.pt = pts_j[i];
+    kps_j.push_back(kp);
+
     inliers.push_back(optflow_inliers[i] && bound_inliers[i]);
   }
 

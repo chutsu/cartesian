@@ -28,10 +28,9 @@ std::vector<CalibTargetPtr> CharucoDetector::detect(const timestamp_t ts,
   return {detect_board(ts, camera_id, image)};
 }
 
-std::shared_ptr<Charuco>
-CharucoDetector::detect_board(const timestamp_t ts,
-                              const int camera_id,
-                              const cv::Mat &image) const {
+CharucoPtr CharucoDetector::detect_board(const timestamp_t ts,
+                                         const int camera_id,
+                                         const cv::Mat &image) const {
   assert(image.channels() == 1);
   auto target = std::make_shared<Charuco>(ts, camera_id, config_);
 
@@ -61,14 +60,13 @@ CharucoDetector::detect_board(const timestamp_t ts,
     std::vector<int> half_windows(points.size(), 0);
     for (const auto &[id, i] : index) {
       double nearest = 1e9;
-      for (const int other :
-           {id - 1, id + 1, id - row_corners, id + row_corners}) {
-        const bool same_row = (other == id - 1 || other == id + 1)
-                                  ? (other / row_corners == id / row_corners)
-                                  : true;
+      const int n = row_corners;
+      for (const int other : {id - 1, id + 1, id - n, id + n}) {
+        const bool horizontal = (other == id - 1 || other == id + 1);
+        const bool same_row = !horizontal || (other / n == id / n);
         if (same_row && index.count(other)) {
-          nearest =
-              std::min(nearest, (points[index.at(other)] - points[i]).norm());
+          const double dist = (points[index.at(other)] - points[i]).norm();
+          nearest = std::min(nearest, dist);
         }
       }
       if (nearest < 1e8) {

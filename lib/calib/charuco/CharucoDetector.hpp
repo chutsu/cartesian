@@ -5,6 +5,7 @@
 
 #include "../../core/Core.hpp"
 #include "../CalibTargetDetector.hpp"
+
 #include "Charuco.hpp"
 
 namespace cartesian {
@@ -37,9 +38,9 @@ public:
    * Detect ChArUco board in a grayscale image. The board is returned even if
    * it was not found, check `detected()`.
    */
-  std::shared_ptr<Charuco> detect_board(const timestamp_t ts,
-                                        const int camera_id,
-                                        const cv::Mat &image) const;
+  CharucoPtr detect_board(const timestamp_t ts,
+                          const int camera_id,
+                          const cv::Mat &image) const;
 };
 
 } // namespace cartesian

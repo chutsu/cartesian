@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "../core/Core.hpp"
+
 #include "ParamBlock.hpp"
 
 namespace cartesian {

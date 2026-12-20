@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+
 #include "core/Logger.hpp"
 
 namespace cartesian {

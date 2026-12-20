@@ -108,13 +108,10 @@ TEST(AprilGridDetector, detect_multiple) {
       const int thickness = 6;
       const cv::Scalar text_color(0, 0, 255);
       std::string text = std::to_string(grids[i]->target_id);
-      cv::putText(viz,
-                  text,
-                  cv::Point2f(center.x(), center.y()),
-                  font,
-                  font_scale,
-                  text_color,
-                  thickness);
+      const cv::Point2f org(center.x(), center.y());
+      const double scale = font_scale;
+      const cv::Scalar &color = text_color;
+      cv::putText(viz, text, org, font, scale, color, thickness);
     }
 
     // Visualize
@@ -129,11 +126,9 @@ TEST(AprilGridDetector, olsen_corners_have_no_half_pixel_offset) {
   // (0, 0) is at (0, 0), they are at 59.5 and 139.5
   apriltag_family_t *family = tag36h11_create();
   image_u8_t *im = apriltag_to_image(family, 0);
-  const cv::Mat tag_with_ring(im->height,
-                              im->width,
-                              CV_8UC1,
-                              im->buf,
-                              im->stride);
+  const int h = im->height;
+  const int w = im->width;
+  const cv::Mat tag_with_ring(h, w, CV_8UC1, im->buf, im->stride);
   const cv::Mat tag = tag_with_ring(cv::Rect{1, 1, 8, 8}).clone();
   image_u8_destroy(im);
   tag36h11_destroy(family);
@@ -155,10 +150,12 @@ TEST(AprilGridDetector, olsen_corners_have_no_half_pixel_offset) {
   grids[0]->get_measurements(point_ids, keypoints, object_points);
   ASSERT_EQ(keypoints.size(), 4);
 
-  const std::vector<Vec2> expected{{59.5, 59.5},
-                                   {139.5, 59.5},
-                                   {139.5, 139.5},
-                                   {59.5, 139.5}};
+  std::vector<Vec2> expected;
+  expected.emplace_back(59.5, 59.5);
+  expected.emplace_back(139.5, 59.5);
+  expected.emplace_back(139.5, 139.5);
+  expected.emplace_back(59.5, 139.5);
+
   for (const auto &kp : keypoints) {
     double nearest = 1e9;
     for (const auto &p : expected) {

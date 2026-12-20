@@ -63,21 +63,15 @@ cv::Mat SimRenderer::render(const cv::Mat &texture,
 
   // Sample texture (gray outside of the texture)
   cv::Mat image;
-  cv::remap(texture,
-            image,
-            map_x,
-            map_y,
-            cv::INTER_LINEAR,
-            cv::BORDER_CONSTANT,
-            cv::Scalar{128});
+  const int interp = cv::INTER_LINEAR;
+  const int border = cv::BORDER_CONSTANT;
+  const cv::Scalar gray{128};
+  cv::remap(texture, image, map_x, map_y, interp, border, gray);
 
   // Anti-alias, blur and add noise
-  cv::resize(image,
-             image,
-             cv::Size{resolution_.x(), resolution_.y()},
-             0,
-             0,
-             cv::INTER_AREA);
+  const cv::Size size{resolution_.x(), resolution_.y()};
+  cv::resize(image, image, size, 0, 0, cv::INTER_AREA);
+
   if (params_.blur_sigma > 0.0) {
     cv::GaussianBlur(image, image, cv::Size{}, params_.blur_sigma);
   }

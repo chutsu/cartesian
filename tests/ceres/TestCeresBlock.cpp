@@ -1,16 +1,15 @@
 #include <gtest/gtest.h>
 
-#include "AffineFactor.hpp"
 #include "ceres/CeresBlock.hpp"
 #include "core/Core.hpp"
+#include "AffineFactor.hpp"
 
 namespace cartesian {
 
 TEST(CeresBlock, add_factor) {
   Vec3 v{1.0, 2.0, 3.0};
-  const auto factor = std::make_shared<AffineFactor>(v.data(),
-                                                     setup_A(),
-                                                     Vec2{0.0, 0.0});
+  const Vec2 b{0.0, 0.0};
+  const auto factor = std::make_shared<AffineFactor>(v.data(), setup_A(), b);
   ceres::Problem::Options options;
   options.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   ceres::Problem problem{options};
@@ -24,9 +23,8 @@ TEST(CeresBlock, add_factor) {
 
 TEST(CeresBlock, add_factor_with_loss) {
   Vec3 v{1.0, 2.0, 3.0};
-  const auto factor = std::make_shared<AffineFactor>(v.data(),
-                                                     setup_A(),
-                                                     Vec2{0.0, 0.0});
+  const Vec2 b{0.0, 0.0};
+  const auto factor = std::make_shared<AffineFactor>(v.data(), setup_A(), b);
   ceres::Problem::Options options;
   options.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   ceres::Problem problem{options};
@@ -34,14 +32,14 @@ TEST(CeresBlock, add_factor_with_loss) {
 
   ASSERT_TRUE(block.id != nullptr);
   ASSERT_EQ(problem.GetLossFunctionForResidualBlock(block.id) != nullptr, true);
-  ASSERT_EQ(problem.GetCostFunctionForResidualBlock(block.id), block.cost.get());
+  const auto cost = problem.GetCostFunctionForResidualBlock(block.id);
+  ASSERT_EQ(cost, block.cost.get());
 }
 
 TEST(CeresBlock, add_factor_without_loss) {
   Vec3 v{1.0, 2.0, 3.0};
-  const auto factor = std::make_shared<AffineFactor>(v.data(),
-                                                     setup_A(),
-                                                     Vec2{0.0, 0.0});
+  const Vec2 b{0.0, 0.0};
+  const auto factor = std::make_shared<AffineFactor>(v.data(), setup_A(), b);
   ceres::Problem::Options options;
   options.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   ceres::Problem problem{options};
@@ -51,16 +49,18 @@ TEST(CeresBlock, add_factor_without_loss) {
 
 TEST(CeresBlock, add_factors_share_parameter_block) {
   Vec3 v{1.0, 2.0, 3.0};
-  const auto f0 = std::make_shared<AffineFactor>(v.data(), setup_A(), Vec2::Zero());
-  const auto f1 = std::make_shared<AffineFactor>(v.data(), setup_A(), Vec2::Ones());
+  const Vec2 b0 = Vec2::Zero();
+  const Vec2 b1 = Vec2::Ones();
+  const auto f0 = std::make_shared<AffineFactor>(v.data(), setup_A(), b0);
+  const auto f1 = std::make_shared<AffineFactor>(v.data(), setup_A(), b1);
   ceres::Problem::Options options;
   options.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   ceres::Problem problem{options};
-  const auto b0 = add_factor(problem, f0);
-  const auto b1 = add_factor(problem, f1);
+  const auto block0 = add_factor(problem, f0);
+  const auto block1 = add_factor(problem, f1);
   ASSERT_EQ(problem.NumResidualBlocks(), 2);
   ASSERT_EQ(problem.NumParameterBlocks(), 1);
-  ASSERT_TRUE(b0.id != b1.id);
+  ASSERT_TRUE(block0.id != block1.id);
 }
 
 TEST(CeresBlock, huber_loss_reduces_outlier_influence) {
@@ -77,9 +77,8 @@ TEST(CeresBlock, huber_loss_reduces_outlier_influence) {
     const auto f1 = std::make_shared<AffineFactor>(v.data(), A1, A1 * v_gt);
     const auto f2 = std::make_shared<AffineFactor>(v.data(), A2, A2 * v_gt);
     // Outlier measurement
-    const auto f3 = std::make_shared<AffineFactor>(v.data(),
-                                                   A1,
-                                                   A1 * v_gt + Vec2{50.0, -50.0});
+    const Vec2 z3 = A1 * v_gt + Vec2{50.0, -50.0};
+    const auto f3 = std::make_shared<AffineFactor>(v.data(), A1, z3);
 
     ceres::Problem::Options options;
     options.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
@@ -97,9 +96,10 @@ TEST(CeresBlock, huber_loss_reduces_outlier_influence) {
     return (v - v_gt).norm();
   };
 
-  const double err_l2 = solve([]() -> ceres::LossFunction * { return nullptr; });
-  const double err_huber =
-      solve([]() -> ceres::LossFunction * { return new ceres::HuberLoss(1.0); });
+  using Loss = ceres::LossFunction;
+  const double err_l2 = solve([]() -> Loss * { return nullptr; });
+  auto huber = []() -> Loss * { return new ceres::HuberLoss(1.0); };
+  const double err_huber = solve(huber);
   ASSERT_GT(err_l2, 1.0);
   ASSERT_LT(err_huber, err_l2);
 }

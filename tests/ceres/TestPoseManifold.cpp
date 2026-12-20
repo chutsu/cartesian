@@ -32,9 +32,9 @@ TEST(PoseManifold, plus_translation_and_unit_quaternion) {
   Vec7 x_plus;
   ASSERT_TRUE(m.Plus(x.data(), delta.data(), x_plus.data()));
 
-  ASSERT_NEAR((x_plus.head<3>() - (x.head<3>() + delta.head<3>())).norm(),
-              0.0,
-              1e-12);
+  const Vec3 r_expected = x.head<3>() + delta.head<3>();
+  ASSERT_NEAR((x_plus.head<3>() - r_expected).norm(), 0.0, 1e-12);
+
   ASSERT_NEAR(x_plus.tail<4>().norm(), 1.0, 1e-12);
   ASSERT_GT((x_plus.tail<4>() - x.tail<4>()).norm(), 1e-4);
 }

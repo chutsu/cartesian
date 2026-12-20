@@ -1,9 +1,9 @@
 #pragma once
-#include "Factor.hpp"
 #include "imu/ImuBiases.hpp"
-#include "imu/ImuParams.hpp"
 #include "imu/ImuBuffer.hpp"
+#include "imu/ImuParams.hpp"
 #include "imu/ImuPreintegrate.hpp"
+#include "Factor.hpp"
 
 namespace cartesian {
 

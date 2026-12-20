@@ -2,12 +2,11 @@
 
 #include <unordered_map>
 
-#include "Core.hpp"
-
-#include "imu/ImuGeometry.hpp"
 #include "camera/CameraGeometry.hpp"
-#include "factors/ParamBlock.hpp"
 #include "factors/Factor.hpp"
+#include "factors/ParamBlock.hpp"
+#include "imu/ImuGeometry.hpp"
+#include "Core.hpp"
 
 namespace cartesian {
 
@@ -24,9 +23,9 @@ private:
   double final_cost = 0.0;
   double num_iterations = 0.0;
 
-  std::unorderd_map<int, std::shared_ptr<Factor>> residual_blocks_;
-  std::unorderd_map<int, std::shared_ptr<CameraGeometry>> camera_geometries_;
-  std::unorderd_map<int, std::shared_ptr<ImuGeometry>> imu_geometries_;
+  std::unorderd_map<int, FactorPtr> residual_blocks_;
+  std::unorderd_map<int, CameraGeometryPtr> camera_geometries_;
+  std::unorderd_map<int, ImuGeometryPtr> imu_geometries_;
 
 public:
   Solver() = default;
@@ -42,10 +41,10 @@ public:
   size_t getNumResidualBlocks() const;
 
   /** Add camera geometry */
-  int addCameraGeometry(std::shared_ptr<CameraGeometry> &camera_geometry);
+  int addCameraGeometry(CameraGeometryPtr &camera_geometry);
 
   /** Add imu geometry */
-  int addImuGeometry(std::shared_ptr<CameraGeometry> &imu_geometry);
+  int addImuGeometry(CameraGeometryPtr &imu_geometry);
 
   /** Solve */
   virtual void solve() = 0;

@@ -54,14 +54,17 @@ bool CeresFactor::Evaluate(double const *const *params,
       continue;
     }
 
+    using Type = ParamBlock::Type;
     const auto param_type = param_types[i];
     const int param_size = ParamBlock::get_param_size(param_type);
     const int local_size = ParamBlock::get_local_size(param_type);
+    const bool pose = param_type == Type::POSE;
+    const bool extrinsic = param_type == Type::EXTRINSIC;
+    const bool fiducial = param_type == Type::FIDUCIAL;
     if (param_size == local_size) {
       Eigen::Map<MatXRowMajor>(jacs[i], r_size, param_size) = min_jacs[i];
-    } else if (param_type == ParamBlock::Type::POSE ||
-               param_type == ParamBlock::Type::EXTRINSIC ||
-               param_type == ParamBlock::Type::FIDUCIAL) {
+    } else if (pose || extrinsic || fiducial) {
+
       Eigen::Map<MatXRowMajor> J(jacs[i], r_size, param_size);
       J.setZero();
       J.leftCols(local_size) = min_jacs[i];

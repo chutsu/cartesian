@@ -7,13 +7,13 @@
 #include "../ceres/CeresFactor.hpp"
 #include "../ceres/PoseManifold.hpp"
 #include "../ceres/TiltManifold.hpp"
+#include "../factors/CameraFactor.hpp"
 #include "../factors/ImuFactor.hpp"
 #include "../factors/MarginalizationFactor.hpp"
-#include "../factors/CameraFactor.hpp"
 #include "../imu/ImuBiases.hpp"
-#include "../imu/ImuParams.hpp"
 #include "../imu/ImuBuffer.hpp"
 #include "../imu/ImuGeometry.hpp"
+#include "../imu/ImuParams.hpp"
 
 #include "camera/CameraGeometry.hpp"
 #include "FeatureTrack.hpp"
@@ -55,13 +55,15 @@ private:
 
   std::deque<PendingFrame> pending_frames_;
   std::map<int, FeatureTracker> trackers_;
-  std::map<timestamp_t, std::vector<FactorEntry>>
-      factors_;                      // By the frame it is of
-  std::map<size_t, int> point_refs_; // Number of factors of the points
-  std::set<size_t>
-      guessed_points_; // Points at the initial guess, not triangulated
-  std::shared_ptr<MarginalizationFactor>
-      prior_; // Marginalization of the old frames
+  /** Factors, by the frame they are of */
+  std::map<timestamp_t, std::vector<FactorEntry>> factors_;
+  /** Number of factors of the points */
+  std::map<size_t, int> point_refs_;
+  /** Points at the initial guess, not triangulated */
+  std::set<size_t> guessed_points_;
+  /** Marginalization of the old frames */
+  MarginalizationFactorPtr prior_;
+
   CeresFactorPtr prior_cost_;
   ceres::ResidualBlockId prior_id_ = nullptr;
 

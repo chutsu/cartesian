@@ -3,9 +3,14 @@
 
 #include "../../core/Core.hpp"
 #include "../CalibTarget.hpp"
+
 #include "CheckerboardConfig.hpp"
 
 namespace cartesian {
+
+// Forward declaration
+struct Checkerboard;
+using CheckerboardPtr = std::shared_ptr<Checkerboard>;
 
 /** Checkerboard, the corners detected in an image of the board */
 struct Checkerboard : CalibTarget {
@@ -23,7 +28,7 @@ struct Checkerboard : CalibTarget {
   int save(const fs::path &save_path) const override;
 
   /** Load a checkerboard saved by `save`, fatal if it fails */
-  static std::shared_ptr<Checkerboard> load(const fs::path &data_path);
+  static CheckerboardPtr load(const fs::path &data_path);
 
   /** Draw the detected corners on `image` */
   cv::Mat draw(const cv::Mat &image,

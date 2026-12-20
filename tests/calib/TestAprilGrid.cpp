@@ -134,18 +134,17 @@ TEST(AprilGrid, point_ids) {
   grid.get_measurements(point_ids, keypoints, object_points);
   ASSERT_EQ(point_ids.size(), 2);
   ASSERT_NE(point_ids[0], point_ids[1]);
-  ASSERT_TRUE((point_ids[0] == 6 && point_ids[1] == 23) ||
-              (point_ids[0] == 23 && point_ids[1] == 6));
+  const bool order_a = point_ids[0] == 6 && point_ids[1] == 23;
+  const bool order_b = point_ids[0] == 23 && point_ids[1] == 6;
+  ASSERT_TRUE(order_a || order_b);
 
   // The ids are those of the points of the config (the order is not defined)
   const auto points = config.get_object_points();
   for (size_t i = 0; i < point_ids.size(); ++i) {
-    ASSERT_NEAR((points.at(point_ids[i]) - object_points[i]).norm(),
-                0.0,
-                1e-12);
-    ASSERT_NEAR((grid.get_object_point(point_ids[i]) - object_points[i]).norm(),
-                0.0,
-                1e-12);
+    const Vec3 &p = object_points[i];
+    ASSERT_NEAR((points.at(point_ids[i]) - p).norm(), 0.0, 1e-12);
+    ASSERT_NEAR((grid.get_object_point(point_ids[i]) - p).norm(), 0.0, 1e-12);
+
     const Vec2 expected = (point_ids[i] == 6) ? Vec2{1.0, 2.0} : Vec2{3.0, 4.0};
     ASSERT_NEAR((keypoints[i] - expected).norm(), 0.0, 1e-12);
   }

@@ -1,5 +1,4 @@
 #include <gtest/gtest.h>
-
 #include <opencv2/calib3d.hpp>
 #include <opencv2/imgproc.hpp>
 
@@ -20,33 +19,20 @@ static CheckerboardConfig test_config() {
 /** Render the checkerboard with a white margin of one square */
 static cv::Mat render_checkerboard(const CheckerboardConfig &config,
                                    const int square_px) {
-  cv::Mat board(config.rows * square_px,
-                config.cols * square_px,
-                CV_8UC1,
-                cv::Scalar{255});
+  const int sq = square_px;
+  cv::Mat board(config.rows * sq, config.cols * sq, CV_8UC1, cv::Scalar{255});
   for (int r = 0; r < config.rows; ++r) {
     for (int c = 0; c < config.cols; ++c) {
       if ((r + c) % 2 == 0) {
-        cv::rectangle(board,
-                      cv::Rect{c * square_px,
-                               r * square_px,
-                               square_px,
-                               square_px},
-                      cv::Scalar{0},
-                      cv::FILLED);
+        const cv::Rect rect{c * sq, r * sq, sq, sq};
+        cv::rectangle(board, rect, cv::Scalar{0}, cv::FILLED);
       }
     }
   }
 
   cv::Mat image;
-  cv::copyMakeBorder(board,
-                     image,
-                     square_px,
-                     square_px,
-                     square_px,
-                     square_px,
-                     cv::BORDER_CONSTANT,
-                     cv::Scalar{255});
+  const int border = cv::BORDER_CONSTANT;
+  cv::copyMakeBorder(board, image, sq, sq, sq, sq, border, cv::Scalar{255});
   return image;
 }
 
@@ -86,9 +72,8 @@ TEST(Checkerboard, object_points) {
   ASSERT_NEAR((points.at(0) - Vec3{0.0, 0.0, 0.0}).norm(), 0.0, 1e-12);
   ASSERT_NEAR((points.at(1) - Vec3{0.05, 0.0, 0.0}).norm(), 0.0, 1e-12);
   ASSERT_NEAR((points.at(8) - Vec3{0.0, 0.05, 0.0}).norm(), 0.0, 1e-12);
-  ASSERT_NEAR((points.at(55) - Vec3{7 * 0.05, 6 * 0.05, 0.0}).norm(),
-              0.0,
-              1e-12);
+  const Vec3 expected{7 * 0.05, 6 * 0.05, 0.0};
+  ASSERT_NEAR((points.at(55) - expected).norm(), 0.0, 1e-12);
 }
 
 TEST(Checkerboard, measurements) {
@@ -132,9 +117,8 @@ TEST(Checkerboard, save_load) {
   ASSERT_NEAR(loaded->config.square_size, 0.05, 1e-9);
   ASSERT_EQ(loaded->get_num_detected(), 2);
   ASSERT_NEAR((loaded->keypoints.at(3) - Vec2{10.25, 20.5}).norm(), 0.0, 1e-9);
-  ASSERT_NEAR((loaded->keypoints.at(9) - Vec2{30.125, 40.0625}).norm(),
-              0.0,
-              1e-9);
+  const Vec2 expected{30.125, 40.0625};
+  ASSERT_NEAR((loaded->keypoints.at(9) - expected).norm(), 0.0, 1e-9);
   fs::remove(path);
 }
 

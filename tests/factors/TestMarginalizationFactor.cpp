@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
-#include "factors/MarginalizationFactor.hpp"
 #include "core/Core.hpp"
+#include "factors/MarginalizationFactor.hpp"
 
 namespace cartesian {
 
@@ -50,12 +50,10 @@ TEST(MarginalizationFactor, linear_chain) {
   const Vec3 d{1.0, -1.0, 2.0};
 
   FactorPtrs factors;
-  factors.push_back(
-      std::make_shared<LinearFactor>(std::vector<double *>{x0.data()}, a));
-  factors.push_back(
-      std::make_shared<LinearFactor>(std::vector<double *>{x0.data(),
-                                                           x1.data()},
-                                     d));
+  const std::vector<double *> ptrs0{x0.data()};
+  const std::vector<double *> ptrs01{x0.data(), x1.data()};
+  factors.push_back(std::make_shared<LinearFactor>(ptrs0, a));
+  factors.push_back(std::make_shared<LinearFactor>(ptrs01, d));
   auto prior = MarginalizationFactor::create(factors, {x0.data()});
   ASSERT_NE(prior, nullptr);
   ASSERT_EQ(prior->size(), 3);
@@ -73,6 +71,10 @@ TEST(MarginalizationFactor, linear_chain) {
     ASSERT_NEAR((J.transpose() * J - 0.5 * Mat3::Identity()).norm(), 0.0, 1e-9);
   }
 }
+
+// Forward declaration
+struct DenseFactor;
+using DenseFactorPtr = std::shared_ptr<DenseFactor>;
 
 /** Dense linear factor over points, e = sum_k A_k * x_k - c */
 struct DenseFactor : Factor {
@@ -121,7 +123,7 @@ TEST(MarginalizationFactor, dense_random_with_pivoting) {
   }
 
   FactorPtrs factors;
-  std::vector<std::shared_ptr<DenseFactor>> dense;
+  std::vector<DenseFactorPtr> dense;
   for (int i = 0; i < 12; i++) {
     const int rows = 2 + i % 3;
     std::vector<double *> p;
@@ -132,8 +134,8 @@ TEST(MarginalizationFactor, dense_random_with_pivoting) {
         A.push_back(100.0 * MatX::Random(rows, 3) * std::pow(10.0, k % 3));
       }
     }
-    auto factor =
-        std::make_shared<DenseFactor>(p, A, 100.0 * VecX::Random(rows));
+    const VecX b = 100.0 * VecX::Random(rows);
+    auto factor = std::make_shared<DenseFactor>(p, A, b);
     factors.push_back(factor);
     dense.push_back(factor);
   }
@@ -222,10 +224,8 @@ TEST(MarginalizationFactor, fixed_params) {
   const Vec3 d{1.0, -1.0, 2.0};
 
   FactorPtrs factors;
-  factors.push_back(
-      std::make_shared<LinearFactor>(std::vector<double *>{x0.data(),
-                                                           x1.data()},
-                                     d));
+  const std::vector<double *> ptrs01{x0.data(), x1.data()};
+  factors.push_back(std::make_shared<LinearFactor>(ptrs01, d));
   auto prior = MarginalizationFactor::create(factors, {}, {x0.data()});
   ASSERT_NE(prior, nullptr);
   ASSERT_EQ(prior->get_param_ptrs().size(), 1u);
@@ -239,9 +239,8 @@ TEST(MarginalizationFactor, fixed_params) {
 TEST(MarginalizationFactor, nothing_remains) {
   Vec3 x0{0.3, -0.2, 0.1};
   FactorPtrs factors;
-  factors.push_back(
-      std::make_shared<LinearFactor>(std::vector<double *>{x0.data()},
-                                     Vec3::Zero()));
+  const std::vector<double *> ptrs0{x0.data()};
+  factors.push_back(std::make_shared<LinearFactor>(ptrs0, Vec3::Zero()));
   ASSERT_EQ(MarginalizationFactor::create(factors, {x0.data()}), nullptr);
 }
 

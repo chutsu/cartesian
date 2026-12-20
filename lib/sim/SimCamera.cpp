@@ -5,8 +5,10 @@ namespace cartesian {
 /** Radial distortion `thd(th)` of the Kannala-Brandt model */
 static double equi_thd(const Vec4 &k, const double th) {
   const double th2 = th * th;
-  return th * (1 + k(0) * th2 + k(1) * th2 * th2 + k(2) * th2 * th2 * th2 +
-               k(3) * th2 * th2 * th2 * th2);
+  const double th4 = th2 * th2;
+  const double th6 = th4 * th2;
+  const double th8 = th4 * th4;
+  return th * (1 + k(0) * th2 + k(1) * th4 + k(2) * th6 + k(3) * th8);
 }
 
 /** Radial distortion of the radial-tangential model along the x-axis */

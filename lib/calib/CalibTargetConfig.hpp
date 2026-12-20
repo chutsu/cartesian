@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "../core/Core.hpp"
+
 #include "CalibTarget.hpp"
 #include "CalibTargetDetector.hpp"
 
@@ -60,7 +61,7 @@ struct CalibTargetConfig {
    * Most types need one detector per target, the AprilGrid detector handles all
    * the AprilGrids in an image at once.
    */
-  virtual std::vector<std::unique_ptr<CalibTargetDetector>> create_detectors(
+  virtual std::vector<CalibTargetDetectorPtr> create_detectors(
       const std::vector<const CalibTargetConfig *> &configs) const = 0;
 
   /**

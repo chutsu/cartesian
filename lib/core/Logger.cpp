@@ -36,8 +36,8 @@ Logger::Logger(const std::string session_name, const std::string recording_name)
   } else {
     // Connect to a viewer that is already running, returns immediately
     const char *url = std::getenv("CARTESIAN_VIZ_URL");
-    rec_->connect_grpc(url ? url : "rerun+http://127.0.0.1:9876/proxy")
-        .exit_on_failure();
+    const char *default_url = "rerun+http://127.0.0.1:9876/proxy";
+    rec_->connect_grpc(url ? url : default_url).exit_on_failure();
   }
   rec_->log_static("world", rerun::ViewCoordinates::RIGHT_HAND_Z_UP);
   if (recording_name.empty() == false) {
@@ -81,9 +81,9 @@ rerun::Transform3D Logger::convert_pose(const Mat4 &pose,
   const rerun::components::Scale3D rr_scale{1.0, 1.0, 1.0};
   const rerun::components::AxisLength rr_length{axis_length};
 
-  return rerun::Transform3D{rr_position, rr_rotation}
-      .with_scale(rr_scale)
-      .with_axis_length(rr_length);
+  rerun::Transform3D transform{rr_position, rr_rotation};
+  transform = std::move(transform).with_scale(rr_scale);
+  return std::move(transform).with_axis_length(rr_length);
 }
 
 rerun::Points3D Logger::convert_points(const std::vector<Vec3> &points,
@@ -101,9 +101,9 @@ rerun::Points3D Logger::convert_points(const std::vector<Vec3> &points,
     rerun_radii.push_back(radii[i]);
   }
 
-  return rerun::Points3D(rerun_positions)
-      .with_colors(rerun_colors)
-      .with_radii(rerun_radii);
+  rerun::Points3D rr_points(rerun_positions);
+  rr_points = std::move(rr_points).with_colors(rerun_colors);
+  return std::move(rr_points).with_radii(rerun_radii);
 }
 
 rerun::LineStrips3D Logger::convert_line(const std::vector<Vec3> &points,
@@ -118,9 +118,10 @@ rerun::LineStrips3D Logger::convert_line(const std::vector<Vec3> &points,
     rerun_points[0].push_back({x, y, z});
   }
 
-  return rerun::LineStrips3D(rerun_points)
-      .with_colors({rerun::Color(color.x(), color.y(), color.z())})
-      .with_radii({radii});
+  const rerun::Color rr_color(color.x(), color.y(), color.z());
+  rerun::LineStrips3D rr_line(rerun_points);
+  rr_line = std::move(rr_line).with_colors({rr_color});
+  return std::move(rr_line).with_radii({radii});
 }
 
 /******************************************************************************
@@ -148,11 +149,10 @@ void Logger::init_series_line(const std::string &topic,
     return;
   }
   rerun::Rgba32 rr_color(color.x(), color.y(), color.z());
-  rec_->log_static(topic,
-                   rerun::SeriesLines()
-                       .with_colors(rr_color)
-                       .with_names({topic})
-                       .with_widths({line_width}));
+  auto series = rerun::SeriesLines().with_colors(rr_color);
+  series = std::move(series).with_names({topic});
+  series = std::move(series).with_widths({line_width});
+  rec_->log_static(topic, series);
 }
 
 void Logger::log_scalar(const std::string &topic,

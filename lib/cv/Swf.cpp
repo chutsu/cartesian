@@ -1,7 +1,8 @@
+#include "Swf.hpp"
+
 #include <algorithm>
 #include <set>
 
-#include "Swf.hpp"
 #include "../imu/ImuPreintegrate.hpp"
 
 namespace cartesian {
@@ -20,10 +21,9 @@ void Swf::process_frame(const PendingFrame &frame) {
     return;
   }
 
-  trackers_[frame.camera_id].track_features(frame.ts,
-                                            frame.image,
-                                            *camera_geoms.at(frame.camera_id),
-                                            max_features);
+  const int cam_id = frame.camera_id;
+  const auto &camera = *camera_geoms.at(cam_id);
+  trackers_[cam_id].track_features(frame.ts, frame.image, camera, max_features);
   add_visual_factors(frame.camera_id, frame.ts);
 
   // Keep only the most recent frames in the problem
@@ -33,9 +33,11 @@ void Swf::process_frame(const PendingFrame &frame) {
 
   // The imu prediction drifts, optimize to correct it before the next frame
   const bool new_pose = timestamps.back() == frame.ts;
-  if (optimize_every > 0 && new_pose && frame.ts == timestamps.back() &&
-      static_cast<int>(timestamps.size()) % optimize_every == 0 &&
-      static_cast<int>(points.size()) >= optimize_min_points) {
+  const int num_frames = static_cast<int>(timestamps.size());
+  const int num_points = static_cast<int>(points.size());
+  const bool enabled = optimize_every > 0 && new_pose;
+  const bool due = enabled && num_frames % optimize_every == 0;
+  if (due && num_points >= optimize_min_points) {
     optimize(optimize_max_iters, false);
   }
 }
@@ -121,8 +123,8 @@ bool Swf::add_node(const timestamp_t ts) {
                                     velocities.at(ts).data(),
                                     imu_biases.at(ts).data());
   const auto block = add_factor(*problem, resblock);
-  factors_[ts_km1].push_back(
-      {resblock, block.cost, block.id, -1}); // Of the frame it starts at
+  // Of the frame it starts at
+  factors_[ts_km1].push_back({resblock, block.cost, block.id, -1});
 
   timestamps.push_back(ts);
   window.push_back(ts);
@@ -142,12 +144,12 @@ void Swf::add_visual_factors(const int camera_id, const timestamp_t ts) {
     if (ts1 == ts2 || poses.count(ts1) == 0 || poses.count(ts2) == 0) {
       return false;
     }
-    return track.triangulate(*camera_geoms.at(track.camera_id),
-                             get_camera_pose(ts1, track.camera_id),
-                             get_camera_pose(ts2, track.camera_id),
-                             min_parallax_deg,
-                             max_reproj_error,
-                             p_W);
+    const auto &cam = *camera_geoms.at(track.camera_id);
+    const Mat4 T_WC1 = get_camera_pose(ts1, track.camera_id);
+    const Mat4 T_WC2 = get_camera_pose(ts2, track.camera_id);
+    const double parallax = min_parallax_deg;
+    const double max_err = max_reproj_error;
+    return track.triangulate(cam, T_WC1, T_WC2, parallax, max_err, p_W);
   };
 
   auto &tracker = trackers_.at(camera_id);
@@ -212,11 +214,11 @@ bool Swf::initial_guess(const FeatureTrack &track, Vec3 &p_W) const {
 
 void Swf::add_reproj_factor(const FeatureTrack &track, const timestamp_t ts) {
   const auto &kp = track.keypoints.at(ts);
-  auto resblock = CameraFactor::create(camera_geoms.at(track.camera_id),
-                                       poses.at(ts).data(),
-                                       points.at(track.point_id).data(),
-                                       Vec2{kp.pt.x, kp.pt.y},
-                                       Mat2::Identity());
+  const auto &cam = camera_geoms.at(track.camera_id);
+  double *pose = poses.at(ts).data();
+  double *point = points.at(track.point_id).data();
+  const Vec2 z{kp.pt.x, kp.pt.y};
+  auto resblock = CameraFactor::create(cam, pose, point, z, Mat2::Identity());
   const auto block = add_factor(*problem, resblock, loss.get());
   factors_[ts].push_back({resblock, block.cost, block.id, track.point_id});
   point_refs_[track.point_id]++;
@@ -242,7 +244,7 @@ void Swf::slide_window() {
   // marginalized too. The visual factors of the points that are still at the
   // initial guess (`init_depth`) are dropped instead, their depth is only a
   // guess.
-  std::shared_ptr<MarginalizationFactor> prior;
+  MarginalizationFactorPtr prior;
   if (marginalize) {
     set_constant_params();
 
@@ -252,9 +254,10 @@ void Swf::slide_window() {
       marg_factors.push_back(prior_);
       losses.push_back(nullptr);
     }
-    std::vector<double *> marg_params{poses.at(ts).data(),
-                                      velocities.at(ts).data(),
-                                      imu_biases.at(ts).data()};
+    double *pose = poses.at(ts).data();
+    double *vel = velocities.at(ts).data();
+    double *bias = imu_biases.at(ts).data();
+    std::vector<double *> marg_params{pose, vel, bias};
     for (const auto &factor : factors_[ts]) {
       if (factor.point_id < 0) {
         marg_factors.push_back(factor.block);
@@ -279,8 +282,9 @@ void Swf::slide_window() {
         }
       }
     }
-    prior =
-        MarginalizationFactor::create(marg_factors, marg_params, fixed, losses);
+    const auto &mf = marg_factors;
+    const auto &mp = marg_params;
+    prior = MarginalizationFactor::create(mf, mp, fixed, losses);
   }
 
   // Remove the factors of the frame, the visual factors and the imu factor
@@ -397,11 +401,11 @@ void Swf::add_camera(const int camera_id,
                      const VecX &intrinsic,
                      const Vec7 &extrinsic) {
   // Add camera geometry
-  auto camera = CameraGeometry::create(camera_id,
-                                       camera_model,
-                                       resolution,
-                                       intrinsic,
-                                       extrinsic);
+  const auto &model = camera_model;
+  const auto &res = resolution;
+  const int id = camera_id;
+  auto camera = CameraGeometry::create(id, model, res, intrinsic, extrinsic);
+
   camera_geoms[camera_id] = camera;
 
   // Add camera intrinsic

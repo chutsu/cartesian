@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
-#include "calib/LissajousTrajectory.hpp"
 #include "calib/aprilgrid/AprilGridConfig.hpp"
+#include "calib/LissajousTrajectory.hpp"
 #include "core/Logger.hpp"
 
 namespace cartesian {
@@ -66,12 +66,11 @@ TEST(LissajousTrajectory, construct) {
   const Mat4 &T_WT = setup_target_pose(config);
   const Mat4 &T_TO = setup_target_center_pose(config);
   const timestamp_t ts_start = 0;
-  const double calib_width = config.get_width_height().x();
-  const double calib_height = config.get_width_height().y();
+  const double w = config.get_width_height().x();
+  const double h = config.get_width_height().y();
   const double R = 0.5;
   const double T = 1.0;
-  LissajousTrajectory
-      traj{traj_type, ts_start, T_WT, T_TO, calib_width, calib_height, R, T};
+  LissajousTrajectory traj{traj_type, ts_start, T_WT, T_TO, w, h, R, T};
 
   // Test propagate body acceleration and angular velocity
   {

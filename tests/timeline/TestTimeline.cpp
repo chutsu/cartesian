@@ -28,7 +28,7 @@ TEST(Timeline, CalibTargetEvent) {
   const timestamp_t ts = 0;
   const int camera_id = 0;
   const int target_id = 0;
-  const std::shared_ptr<CalibTarget> calib_target;
+  const CalibTargetPtr calib_target;
   CalibTargetEvent event(ts, camera_id, target_id, calib_target);
 }
 

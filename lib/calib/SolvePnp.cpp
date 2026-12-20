@@ -2,11 +2,10 @@
 
 namespace cartesian {
 
-SolvePnp::SolvePnp(const std::shared_ptr<CameraGeometry> &camera_geometry_)
-    : camera_geometry{camera_geometry_.get()} {}
+SolvePnp::SolvePnp(const CameraGeometryPtr &cam_geom_)
+    : cam_geom{cam_geom_.get()} {}
 
-SolvePnp::SolvePnp(const CameraGeometry &camera_geometry_)
-    : camera_geometry{&camera_geometry_} {}
+SolvePnp::SolvePnp(const CameraGeometry &cam_geom_) : cam_geom{&cam_geom_} {}
 
 /** Largest angle off the optical axis of the keypoints used [deg] */
 static constexpr double MAX_ANGLE = 85.0;
@@ -17,9 +16,9 @@ int SolvePnp::estimate(const Vec2s &keypoints,
   assert(keypoints.size() == object_points.size());
 
   // Form object and image points
-  const Vec2i resolution = camera_geometry->resolution;
-  const auto camera_model = camera_geometry->camera_model;
-  const VecX &intrinsic = camera_geometry->intrinsic;
+  const Vec2i resolution = cam_geom->resolution;
+  const auto camera_model = cam_geom->camera_model;
+  const VecX &intrinsic = cam_geom->intrinsic;
   const size_t N = keypoints.size();
   std::vector<cv::Point2f> img_pts;
   std::vector<cv::Point3f> obj_pts;
@@ -83,8 +82,8 @@ int SolvePnp::estimate(const Vec2s &keypoints,
   return 0;
 }
 
-int SolvePnp::estimate(const std::shared_ptr<CameraGeometry> &camera_geometry,
-                       const std::shared_ptr<CalibTarget> &calib_target,
+int SolvePnp::estimate(const CameraGeometryPtr &cam_geom,
+                       const CalibTargetPtr &calib_target,
                        Mat4 &T_camera_target) {
   // Get calibration target measurements
   std::vector<int> point_ids;
@@ -96,7 +95,7 @@ int SolvePnp::estimate(const std::shared_ptr<CameraGeometry> &camera_geometry,
   }
 
   // Estimate relative pose
-  SolvePnp pnp{camera_geometry};
+  SolvePnp pnp{cam_geom};
   return pnp.estimate(keypoints, object_points, T_camera_target);
 }
 

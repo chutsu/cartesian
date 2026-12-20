@@ -5,6 +5,45 @@
 
 namespace cartesian {
 
+// BOARD GEOMETRY //////////////////////////////////////////////////////////////
+
+int CheckerboardConfig::get_inner_cols() const { return cols - 1; }
+
+int CheckerboardConfig::get_inner_rows() const { return rows - 1; }
+
+int CheckerboardConfig::get_num_corners() const {
+  return get_inner_cols() * get_inner_rows();
+}
+
+double CheckerboardConfig::get_width() const { return cols * square_size; }
+
+double CheckerboardConfig::get_height() const { return rows * square_size; }
+
+std::map<int, Vec3> CheckerboardConfig::get_board_points() const {
+  std::map<int, Vec3> points;
+  for (int r = 0; r < get_inner_rows(); ++r) {
+    for (int c = 0; c < get_inner_cols(); ++c) {
+      const double x = get_width() - (c + 1) * square_size;
+      const double y = (r + 1) * square_size;
+      points[r * get_inner_cols() + c] = Vec3{x, y, 0.0};
+    }
+  }
+  return points;
+}
+
+// CALIB TARGET ////////////////////////////////////////////////////////////////
+
+std::map<int, Vec3> CheckerboardConfig::get_object_points() const {
+  std::map<int, Vec3> points;
+  for (int r = 0; r < get_inner_rows(); ++r) {
+    for (int c = 0; c < get_inner_cols(); ++c) {
+      const int id = r * get_inner_cols() + c;
+      points[id] = Vec3{c * square_size, r * square_size, 0.0};
+    }
+  }
+  return points;
+}
+
 std::string CheckerboardConfig::type() const { return "checkerboard"; }
 
 CalibTargetConfigPtr CheckerboardConfig::clone() const {
@@ -31,54 +70,16 @@ CalibTargetPtr CheckerboardConfig::load(const fs::path &csv_path) const {
   return Checkerboard::load(csv_path);
 }
 
-std::vector<std::unique_ptr<CalibTargetDetector>>
-CheckerboardConfig::create_detectors(
+std::vector<CalibTargetDetectorPtr> CheckerboardConfig::create_detectors(
     const std::vector<const CalibTargetConfig *> &configs) const {
   // One detector per checkerboard
-  std::vector<std::unique_ptr<CalibTargetDetector>> detectors;
+  std::vector<CalibTargetDetectorPtr> detectors;
   for (const auto config : configs) {
-    detectors.push_back(
-        std::make_unique<
-            CheckerboardDetector>(static_cast<const CheckerboardConfig &>(
-                                      *config),
-                                  config->refine_corners));
+    const auto &cfg = static_cast<const CheckerboardConfig &>(*config);
+    const bool refine = config->refine_corners;
+    detectors.push_back(std::make_shared<CheckerboardDetector>(cfg, refine));
   }
   return detectors;
-}
-
-int CheckerboardConfig::get_inner_cols() const { return cols - 1; }
-
-int CheckerboardConfig::get_inner_rows() const { return rows - 1; }
-
-int CheckerboardConfig::get_num_corners() const {
-  return get_inner_cols() * get_inner_rows();
-}
-
-double CheckerboardConfig::get_width() const { return cols * square_size; }
-
-double CheckerboardConfig::get_height() const { return rows * square_size; }
-
-std::map<int, Vec3> CheckerboardConfig::get_board_points() const {
-  std::map<int, Vec3> points;
-  for (int r = 0; r < get_inner_rows(); ++r) {
-    for (int c = 0; c < get_inner_cols(); ++c) {
-      const double x = get_width() - (c + 1) * square_size;
-      const double y = (r + 1) * square_size;
-      points[r * get_inner_cols() + c] = Vec3{x, y, 0.0};
-    }
-  }
-  return points;
-}
-
-std::map<int, Vec3> CheckerboardConfig::get_object_points() const {
-  std::map<int, Vec3> points;
-  for (int r = 0; r < get_inner_rows(); ++r) {
-    for (int c = 0; c < get_inner_cols(); ++c) {
-      points[r * get_inner_cols() + c] =
-          Vec3{c * square_size, r * square_size, 0.0};
-    }
-  }
-  return points;
 }
 
 } // namespace cartesian

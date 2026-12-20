@@ -1,9 +1,10 @@
 #pragma once
 
-#include "CalibProblem.hpp"
 #include "../ceres/PoseManifold.hpp"
-#include "../factors/ImuFactor.hpp"
 #include "../factors/CalibCameraImuFactor.hpp"
+#include "../factors/ImuFactor.hpp"
+
+#include "CalibProblem.hpp"
 
 namespace cartesian {
 
@@ -72,19 +73,18 @@ struct CalibCameraImu : CalibProblem {
    * Make the camera error of the target point `point_id`, measured at `z_km1`
    * in the view at `ts_km1` and at `z_k` in the view at `ts_k`
    */
-  virtual FactorPtr
-  create_camera_error(const timestamp_t ts_km1,
-                      const timestamp_t ts_k,
-                      const std::shared_ptr<CameraGeometry> &camera,
-                      const std::shared_ptr<ImuGeometry> &imu,
-                      const std::shared_ptr<CalibTargetGeometry> &target,
-                      double *pose_km1,
-                      double *pose_k,
-                      double *target_pose,
-                      double *time_delay,
-                      const int point_id,
-                      const Vec2 &z_km1,
-                      const Vec2 &z_k);
+  virtual FactorPtr create_camera_error(const timestamp_t ts_km1,
+                                        const timestamp_t ts_k,
+                                        const CameraGeometryPtr &camera,
+                                        const ImuGeometryPtr &imu,
+                                        const CalibTargetGeometryPtr &target,
+                                        double *pose_km1,
+                                        double *pose_k,
+                                        double *target_pose,
+                                        double *time_delay,
+                                        const int point_id,
+                                        const Vec2 &z_km1,
+                                        const Vec2 &z_k);
 
   /** Add the imu error between the views at `ts_km1` and `ts_k` */
   virtual void add_imu_error(const timestamp_t ts_km1, const timestamp_t ts_k);

@@ -1,4 +1,5 @@
 #include "CameraChain.hpp"
+
 #include "SolvePnp.hpp"
 
 namespace cartesian {

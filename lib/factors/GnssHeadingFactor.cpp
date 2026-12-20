@@ -15,13 +15,9 @@ GnssHeadingFactorPtr GnssHeadingFactor::create(double *T_WB,
                                                const double z,
                                                const Vec3 &b_B,
                                                const double covar) {
-  const std::vector<double *> param_ptrs{T_WB};
-  const std::vector<ParamBlock::Type> param_types{ParamBlock::POSE};
-  return std::make_shared<GnssHeadingFactor>(param_ptrs,
-                                             param_types,
-                                             z,
-                                             b_B,
-                                             covar);
+  const std::vector<double *> ptrs{T_WB};
+  const std::vector<ParamBlock::Type> types{ParamBlock::POSE};
+  return std::make_shared<GnssHeadingFactor>(ptrs, types, z, b_B, covar);
 }
 
 double GnssHeadingFactor::get_covariance() const { return covar_; }

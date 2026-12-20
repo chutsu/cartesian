@@ -32,9 +32,8 @@ TEST(FeatureGrid, cell_borders) {
   // The cells are [k * cell_w, (k + 1) * cell_w), the same as the cells that
   // GridDetector detects in, also if the image size is not a multiple of the
   // grid size
-  const std::vector<std::pair<int, int>> sizes = {{752, 480},
-                                                  {640, 480},
-                                                  {10, 7}};
+  const std::vector<std::pair<int, int>> sizes{{752, 480}, {640, 480}, {10, 7}};
+
   for (const auto &[w, h] : sizes) {
     const int rows = 3;
     const int cols = 4;

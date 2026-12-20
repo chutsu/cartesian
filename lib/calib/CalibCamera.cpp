@@ -1,6 +1,6 @@
-#include <algorithm>
-
 #include "CalibCamera.hpp"
+
+#include <algorithm>
 
 #include "../timeline/Timeline.hpp"
 
@@ -11,33 +11,32 @@ CalibCamera::CalibCamera(const std::string &config_file)
 
 void CalibCamera::add_view(const std::map<int, CalibTargetMap> &measurements) {
   // Lambda function - Find the target with the most observations
-  auto find_optimal_target =
-      [&](const std::map<int, CalibTargetMap> &measurements) {
-        int best_count = 0;
-        int optimal_camera_id = 0;
-        int optimal_target_id = 0;
+  auto find_optimal_target = [](const std::map<int, CalibTargetMap> &m) {
+    int best_count = 0;
+    int optimal_camera_id = 0;
+    int optimal_target_id = 0;
 
-        for (const auto &[camera_id, targets] : measurements) {
-          // Find the most observed calibration target by camera
-          int camera_target_count = 0;
-          int camera_target_id = -1;
-          for (const auto &[target_id, target] : targets) {
-            if (target->get_num_detected() > camera_target_count) {
-              camera_target_count = target->get_num_detected();
-              camera_target_id = target_id;
-            }
-          }
-
-          // Track the most observed calibration target by all cameras
-          if (camera_target_count > best_count) {
-            best_count = camera_target_count;
-            optimal_camera_id = camera_id;
-            optimal_target_id = camera_target_id;
-          }
+    for (const auto &[camera_id, targets] : m) {
+      // Find the most observed calibration target by camera
+      int camera_target_count = 0;
+      int camera_target_id = -1;
+      for (const auto &[target_id, target] : targets) {
+        if (target->get_num_detected() > camera_target_count) {
+          camera_target_count = target->get_num_detected();
+          camera_target_id = target_id;
         }
+      }
 
-        return std::pair<int, int>{optimal_camera_id, optimal_target_id};
-      };
+      // Track the most observed calibration target by all cameras
+      if (camera_target_count > best_count) {
+        best_count = camera_target_count;
+        optimal_camera_id = camera_id;
+        optimal_target_id = camera_target_id;
+      }
+    }
+
+    return std::pair<int, int>{optimal_camera_id, optimal_target_id};
+  };
 
   // Get calibration target measurements
   std::vector<int> point_ids;
@@ -103,11 +102,12 @@ void CalibCamera::add_view(const std::map<int, CalibTargetMap> &measurements) {
 
       // Form and add residual blocks
       for (size_t i = 0; i < point_ids.size(); i++) {
-        auto resblock = CalibCameraFactor::create(camera_geometry,
-                                                  target_geometry,
-                                                  point_ids[i],
-                                                  poses[ts].data(),
-                                                  keypoints[i]);
+        const auto &cam = camera_geometry;
+        const auto &geom = target_geometry;
+        const int pid = point_ids[i];
+        double *pose = poses[ts].data();
+        const Vec2 &z = keypoints[i];
+        auto resblock = CalibCameraFactor::create(cam, geom, pid, pose, z);
         resblocks[ts][camera_id].push_back(resblock);
         resblock_ids[ts].push_back(add_residual_block(resblock));
       }
@@ -127,10 +127,8 @@ void CalibCamera::remove_view(const timestamp_t ts) {
   problem->RemoveParameterBlock(poses.at(ts).data());
   poses.erase(ts);
   timestamps.erase(ts);
-  view_timestamps.erase(std::remove(view_timestamps.begin(),
-                                    view_timestamps.end(),
-                                    ts),
-                        view_timestamps.end());
+  auto &views = view_timestamps;
+  views.erase(std::remove(views.begin(), views.end(), ts), views.end());
 }
 
 ceres::Solver::Summary CalibCamera::optimize(const int max_iters) {

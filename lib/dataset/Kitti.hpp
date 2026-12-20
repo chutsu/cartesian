@@ -1,14 +1,13 @@
 #pragma once
 
+#include <assert.h>
+#include <filesystem>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <inttypes.h>
 #include <string.h>
 #include <time.h>
-#include <assert.h>
-
 #include <vector>
-#include <filesystem>
 
 namespace cartesian {
 
@@ -49,6 +48,10 @@ namespace fs = std::filesystem;
 // KITTI Camera //
 //////////////////
 
+// Forward declaration
+struct KittiCamera;
+using KittiCameraPtr = std::shared_ptr<KittiCamera>;
+
 struct KittiCamera {
   std::vector<int64_t> timestamps;
   std::vector<fs::path> image_paths;
@@ -61,6 +64,10 @@ struct KittiCamera {
 ////////////////
 // KITTI OXTS //
 ////////////////
+
+// Forward declaration
+struct KittiOxts;
+using KittiOxtsPtr = std::shared_ptr<KittiOxts>;
 
 struct KittiOxts {
   // Timestamps
@@ -117,6 +124,10 @@ struct KittiOxts {
 // KITTI Velodyne //
 ////////////////////
 
+// Forward declaration
+struct KittiVelodyne;
+using KittiVelodynePtr = std::shared_ptr<KittiVelodyne>;
+
 struct KittiVelodyne {
   std::vector<int64_t> timestamps;
   std::vector<int64_t> timestamps_start;
@@ -134,6 +145,10 @@ struct KittiVelodyne {
 ///////////////////////
 // Kitti Calibration //
 ///////////////////////
+
+// Forward declaration
+struct KittiCalib;
+using KittiCalibPtr = std::shared_ptr<KittiCalib>;
 
 struct KittiCalib {
   std::string calib_time_cam_to_cam;
@@ -198,13 +213,13 @@ struct KittiCalib {
 
 struct KittiRaw {
   std::string seq_name;
-  std::shared_ptr<KittiCamera> image_00;
-  std::shared_ptr<KittiCamera> image_01;
-  std::shared_ptr<KittiCamera> image_02;
-  std::shared_ptr<KittiCamera> image_03;
-  std::shared_ptr<KittiOxts> oxts;
-  std::shared_ptr<KittiVelodyne> velodyne;
-  std::shared_ptr<KittiCalib> calib;
+  KittiCameraPtr image_00;
+  KittiCameraPtr image_01;
+  KittiCameraPtr image_02;
+  KittiCameraPtr image_03;
+  KittiOxtsPtr oxts;
+  KittiVelodynePtr velodyne;
+  KittiCalibPtr calib;
 
   KittiRaw() = delete;
   KittiRaw(const fs::path &data_dir, const std::string &seq_name);

@@ -3,7 +3,7 @@
 namespace cartesian {
 
 CalibCameraFactor::CalibCameraFactor(
-    const std::shared_ptr<CameraGeometry> &camera_geometry,
+    const CameraGeometryPtr &camera_geometry,
     const std::vector<double *> &param_ptrs,
     const std::vector<ParamBlock::Type> &param_types,
     const Vec2 &z,
@@ -12,42 +12,38 @@ CalibCameraFactor::CalibCameraFactor(
       camera_geometry_{camera_geometry}, z_{z}, covar_{covar},
       info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {}
 
-std::shared_ptr<CalibCameraFactor>
-CalibCameraFactor::create(const std::shared_ptr<CameraGeometry> &camera,
-                          const std::shared_ptr<CalibTargetGeometry> &target,
+CalibCameraFactorPtr
+CalibCameraFactor::create(const CameraGeometryPtr &camera,
+                          const CalibTargetGeometryPtr &target,
                           const int point_id,
                           double *T_C0T0,
                           const Vec2 &z,
                           const Mat2 &covar) {
-  std::vector<double *> param_ptrs;
-  param_ptrs.push_back(T_C0T0);                          // Relative pose T_C0T0
-  param_ptrs.push_back(target->points[point_id].data()); // Target point p_Tj
-  param_ptrs.push_back(target->extrinsic.data()); // Target extrinsic T_T0Tj
-  param_ptrs.push_back(camera->extrinsic.data()); // Camera extrinsic T_C0Ci
-  param_ptrs.push_back(camera->intrinsic.data()); // Camera intrinsic
+  std::vector<double *> ptrs;
+  ptrs.push_back(T_C0T0);                          // Relative pose T_C0T0
+  ptrs.push_back(target->points[point_id].data()); // Target point p_Tj
+  ptrs.push_back(target->extrinsic.data());        // Target extrinsic T_T0Tj
+  ptrs.push_back(camera->extrinsic.data());        // Camera extrinsic T_C0Ci
+  ptrs.push_back(camera->intrinsic.data());        // Camera intrinsic
 
-  std::vector<ParamBlock::Type> param_types;
-  param_types.push_back(ParamBlock::POSE);      // Relative pose T_C0T0
-  param_types.push_back(ParamBlock::POINT);     // Target point p_Tj
-  param_types.push_back(ParamBlock::EXTRINSIC); // Target extrinsic T_T0Tj
-  param_types.push_back(ParamBlock::EXTRINSIC); // Camera extrinsic T_C0Ci
+  std::vector<ParamBlock::Type> types;
+  types.push_back(ParamBlock::POSE);      // Relative pose T_C0T0
+  types.push_back(ParamBlock::POINT);     // Target point p_Tj
+  types.push_back(ParamBlock::EXTRINSIC); // Target extrinsic T_T0Tj
+  types.push_back(ParamBlock::EXTRINSIC); // Camera extrinsic T_C0Ci
   switch (camera->intrinsic.size()) {
     case 8:
-      param_types.push_back(ParamBlock::INTRINSIC8); // Camera intrinsic
+      types.push_back(ParamBlock::INTRINSIC8); // Camera intrinsic
       break;
     case 9:
-      param_types.push_back(ParamBlock::INTRINSIC9); // Camera intrinsic
+      types.push_back(ParamBlock::INTRINSIC9); // Camera intrinsic
       break;
     default:
       FATAL("Unsupported number of camera intrinsic parameters [%ld]!",
             camera->intrinsic.size());
   }
 
-  return std::make_shared<CalibCameraFactor>(camera,
-                                             param_ptrs,
-                                             param_types,
-                                             z,
-                                             covar);
+  return std::make_shared<CalibCameraFactor>(camera, ptrs, types, z, covar);
 }
 
 bool CalibCameraFactor::valid() const { return valid_; }

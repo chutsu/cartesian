@@ -1,6 +1,7 @@
 #include "CalibProblem.hpp"
-#include "CameraChain.hpp"
+
 #include "CalibTargetChain.hpp"
+#include "CameraChain.hpp"
 
 namespace cartesian {
 
@@ -29,9 +30,8 @@ CalibProblem::CalibProblem(const std::string &config_path_)
     }
 
     // Load calibration target config
-    const auto target_config =
-        CalibTargetConfig::parse(config, prefix, target_id);
-    add_target(*target_config, tf_vec());
+    const auto target_cfg = CalibTargetConfig::parse(config, prefix, target_id);
+    add_target(*target_cfg, tf_vec());
   }
 
   // -- Parse camera settings
@@ -112,7 +112,7 @@ void CalibProblem::load_camera_data(const int camera_id) {
   for (const auto &[target_id, config] : target_configs) {
     configs[config->type()].push_back(config.get());
   }
-  std::vector<std::unique_ptr<CalibTargetDetector>> detectors;
+  std::vector<CalibTargetDetectorPtr> detectors;
   for (const auto &[type, same_type] : configs) {
     for (auto &detector : same_type.front()->create_detectors(same_type)) {
       detectors.push_back(std::move(detector));
@@ -164,8 +164,8 @@ void CalibProblem::load_camera_data(const int camera_id) {
       // Detect and save every calibration target, also the ones not found
       const auto &image = cv::imread(image_path, cv::IMREAD_GRAYSCALE);
       auto save = [&](const auto &target) {
-        const fs::path target_prefix =
-            "target" + std::to_string(target->target_id);
+        const std::string id_str = std::to_string(target->target_id);
+        const fs::path target_prefix = "target" + id_str;
         const fs::path target_dir = data_path / target_prefix / camera_string;
         target->save(target_dir / (ts_str + ".csv"));
       };
@@ -239,17 +239,13 @@ void CalibProblem::load_imu_data(const int imu_id) {
     timestamp_t ts;
     Vec3 imu_acc;
     Vec3 imu_gyr;
-    const int retval = fscanf(imu_csv,
-                              scan_format,
-                              &ts,
-                              &imu_gyr.data()[0],
-                              &imu_gyr.data()[1],
-                              &imu_gyr.data()[2],
-                              &imu_acc.data()[0],
-                              &imu_acc.data()[1],
-                              &imu_acc.data()[2]);
+    double *w = imu_gyr.data();
+    double *a = imu_acc.data();
+    const char *fmt = scan_format;
+    FILE *fp = imu_csv;
+    const int n = fscanf(fp, fmt, &ts, w, w + 1, w + 2, a, a + 1, a + 2);
+    if (n != 7) {
 
-    if (retval != 7) {
       FATAL("Failed to parse data line %d in [%s]\n", i, imu_path.c_str());
     }
 
@@ -274,11 +270,10 @@ void CalibProblem::add_camera(const int camera_id,
                               const VecX &intrinsic,
                               const Vec7 &extrinsic) {
   // Add camera geometry
-  auto camera = CameraGeometry::create(camera_id,
-                                       camera_model,
-                                       resolution,
-                                       intrinsic,
-                                       extrinsic);
+  const auto &model = camera_model;
+  const auto &res = resolution;
+  const int id = camera_id;
+  auto camera = CameraGeometry::create(id, model, res, intrinsic, extrinsic);
   camera_geometries[camera_id] = camera;
 
   // Add camera intrinsic
@@ -348,9 +343,9 @@ void CalibProblem::initialize_camera_intrinsics() {
   for (const auto &[target_id, target_geometry] : target_geometries) {
     target_points[target_id] = target_geometry->points;
   }
-  CalibInit::initialize_camera_intrinsics(get_all_camera_data(),
-                                          target_points,
-                                          get_all_camera_geometries());
+  auto &data = get_all_camera_data();
+  auto &cameras = get_all_camera_geometries();
+  CalibInit::initialize_camera_intrinsics(data, target_points, cameras);
 }
 
 void CalibProblem::initialize_camera_extrinsics() {
@@ -369,9 +364,10 @@ void CalibProblem::initialize_camera_extrinsics() {
   }
 
   // Initialize camera extrinsics
-  CalibInit::initialize_camera_extrinsics(get_all_camera_data(),
-                                          get_all_camera_geometries(),
-                                          get_all_target_geometries());
+  auto &data = get_all_camera_data();
+  auto &cameras = get_all_camera_geometries();
+  auto &targets = get_all_target_geometries();
+  CalibInit::initialize_camera_extrinsics(data, cameras, targets);
 }
 
 /*******************************************************************************
@@ -423,8 +419,8 @@ void CalibProblem::add_target(const int target_id,
   if (target_geometries.count(target_id)) {
     FATAL("Calibration target [%d] already exists!", target_id);
   }
-  auto target =
-      std::make_shared<CalibTargetGeometry>(target_id, extrinsic, points);
+  using Geometry = CalibTargetGeometry;
+  auto target = std::make_shared<Geometry>(target_id, extrinsic, points);
   target_geometries[target_id] = target;
 
   // Target extrinsic
@@ -602,12 +598,10 @@ void CalibProblem::print_imu_geometries(FILE *fp, const bool max_digits) const {
     const auto imu_params = imu->imu_params;
 
     fprintf(fp, "imu%d:\n", imu_id);
-    fprintf(fp,
-            "  acc_noise_density:         %.4e\n",
-            imu_params.acc_noise_density);
-    fprintf(fp,
-            "  gyr_noise_density:         %.4e\n",
-            imu_params.gyr_noise_density);
+    const double acc_nd = imu_params.acc_noise_density;
+    const double gyr_nd = imu_params.gyr_noise_density;
+    fprintf(fp, "  acc_noise_density:         %.4e\n", acc_nd);
+    fprintf(fp, "  gyr_noise_density:         %.4e\n", gyr_nd);
     fprintf(fp, "  random_walk_acc:   %.4e\n", imu_params.bias_walk_acc);
     fprintf(fp, "  random_walk_gyr:   %.4e\n", imu_params.bias_walk_gyr);
     fprintf(fp, "  extrinsic:  [%s]\n", extrinsic.c_str());
@@ -625,12 +619,8 @@ void CalibProblem::print_target_points(FILE *fp) const {
     fprintf(fp, "# point_id, x, y, z\n");
     fprintf(fp, "target%d_points: [\n", target_id);
     for (const auto &[point_id, point] : target_geometry->points) {
-      fprintf(fp,
-              "  %d, %f, %f, %f\n",
-              point_id,
-              point.x(),
-              point.y(),
-              point.z());
+      const auto &p = point;
+      fprintf(fp, "  %d, %f, %f, %f\n", point_id, p.x(), p.y(), p.z());
     }
     fprintf(fp, "]\n");
     fprintf(fp, "\n");

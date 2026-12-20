@@ -1,5 +1,6 @@
-#include <gtest/gtest.h>
 #include <fstream>
+
+#include <gtest/gtest.h>
 
 #include "calib/CalibCameraImu.hpp"
 #include "calib/LissajousTrajectory.hpp"
@@ -21,16 +22,11 @@ static void simulate_rolling_shutter_views(const SimCalib &sim,
   const auto target_config = sim.target_configs.at(0);
   const Mat4 T_WT0 = sim.target_poses.at(0);
   const Mat4 T_TO = target_config.get_center_relative_pose();
-  const double calib_width = target_config.get_width_height().x();
-  const double calib_height = target_config.get_width_height().y();
-  const LissajousTrajectory traj{"fig8-horiz",
-                                 0,
-                                 T_WT0,
-                                 T_TO,
-                                 calib_width,
-                                 calib_height,
-                                 0.5,
-                                 duration};
+  const double w = target_config.get_width_height().x();
+  const double h = target_config.get_width_height().y();
+  const double R = 0.5;
+  const double T = duration;
+  const LissajousTrajectory traj{"fig8-horiz", 0, T_WT0, T_TO, w, h, R, T};
 
   const auto &camera = sim.cameras.at(0);
   const double height = camera.resolution.y();
@@ -58,10 +54,10 @@ static void simulate_rolling_shutter_views(const SimCalib &sim,
           const Mat4 T_WS = traj.get_pose(ts_row);
           const Mat4 T_CiTj = T_C0C0.inverse() * T_WS.inverse() * T_WT0;
           const Vec3 p_Ci = tf_point(T_CiTj, p_Tj);
-          if (camera.camera_model->project(camera.resolution,
-                                           camera.intrinsic,
-                                           p_Ci,
-                                           z) != 0) {
+          const auto &model = camera.camera_model;
+          const auto &res = camera.resolution;
+          if (model->project(res, camera.intrinsic, p_Ci, z) != 0) {
+
             visible = false;
             break;
           }
@@ -106,11 +102,10 @@ static ReadoutResult run_calibration(const double gt_readout,
 
   calib.add_target(sim.target_configs[0], sim.targets.at(0).extrinsic);
   const auto &camera = sim.cameras.at(0);
-  calib.add_camera(camera.camera_id,
-                   camera.camera_model->type(),
-                   camera.resolution,
-                   camera.intrinsic,
-                   camera.extrinsic);
+  const auto &c = camera;
+  const auto model = c.camera_model->type();
+  const auto &res = c.resolution;
+  calib.add_camera(c.camera_id, model, res, c.intrinsic, c.extrinsic);
   for (auto &[imu_id, imu] : sim.imus) {
     calib.add_imu(imu_id, imu.imu_params, imu.extrinsic);
   }
@@ -118,9 +113,8 @@ static ReadoutResult run_calibration(const double gt_readout,
   for (const auto &ts : timeline.timestamps) {
     for (const auto &event : timeline.getEvents(ts)) {
       if (auto target_event = dynamic_cast<CalibTargetEvent *>(event)) {
-        calib.add_measurement(ts,
-                              target_event->camera_id,
-                              target_event->calib_target);
+        const int cam_id = target_event->camera_id;
+        calib.add_measurement(ts, cam_id, target_event->calib_target);
       }
       if (auto imu_event = dynamic_cast<ImuEvent *>(event)) {
         calib.add_measurement(ts, imu_event->acc, imu_event->gyr);
@@ -142,9 +136,8 @@ static ReadoutResult run_calibration(const double gt_readout,
   }
   calib.solve();
 
-  return ReadoutResult{calib.readout_time_,
-                       calib.time_delay_,
-                       calib.final_cost};
+  const double cost = calib.final_cost;
+  return ReadoutResult{calib.readout_time_, calib.time_delay_, cost};
 }
 
 TEST(CalibCameraImu, readout_time_is_not_estimated_by_default) {
@@ -162,11 +155,10 @@ TEST(CalibCameraImu, readout_time_needs_the_time_delay) {
   sim.sim_camimu_calib(10.0, "fig8-horiz", 0.5, 2.0, 0.0);
   calib.add_target(sim.target_configs[0], sim.targets.at(0).extrinsic);
   const auto &camera = sim.cameras.at(0);
-  calib.add_camera(camera.camera_id,
-                   camera.camera_model->type(),
-                   camera.resolution,
-                   camera.intrinsic,
-                   camera.extrinsic);
+  const auto &c = camera;
+  const auto model = c.camera_model->type();
+  const auto &res = c.resolution;
+  calib.add_camera(c.camera_id, model, res, c.intrinsic, c.extrinsic);
   for (auto &[imu_id, imu] : sim.imus) {
     calib.add_imu(imu_id, imu.imu_params, imu.extrinsic);
   }
@@ -182,9 +174,8 @@ TEST(CalibCameraImu, readout_time_needs_the_time_delay) {
     for (const auto &ts : timeline.timestamps) {
       for (const auto &event : timeline.getEvents(ts)) {
         if (auto target_event = dynamic_cast<CalibTargetEvent *>(event)) {
-          calib.add_measurement(ts,
-                                target_event->camera_id,
-                                target_event->calib_target);
+          const int cam_id = target_event->camera_id;
+          calib.add_measurement(ts, cam_id, target_event->calib_target);
         }
         if (auto imu_event = dynamic_cast<ImuEvent *>(event)) {
           calib.add_measurement(ts, imu_event->acc, imu_event->gyr);
@@ -199,23 +190,20 @@ TEST(CalibCameraImu, readout_time_sim) {
   printf("\n");
   printf("  Estimated readout time\n");
   printf("  %s\n", std::string(60, '=').c_str());
-  printf("  %-8s  %-10s  %-10s  %-10s  %-12s\n",
-         "gt[ms]",
-         "est[ms]",
-         "err[ms]",
-         "td[ms]",
-         "cost");
+  const char *fmt = "  %-8s  %-10s  %-10s  %-10s  %-12s\n";
+  printf(fmt, "gt[ms]", "est[ms]", "err[ms]", "td[ms]", "cost");
   printf("  %s\n", std::string(60, '-').c_str());
 
   const std::vector<double> readouts = {0.0, 0.03};
   for (const double gt : readouts) {
     const auto r = run_calibration(gt, true);
-    printf("  %8.2f  %10.3f  %10.3f  %10.3f  %12.4e\n",
-           gt * 1000.0,
-           r.readout_time * 1000.0,
-           std::abs(r.readout_time - gt) * 1000.0,
-           r.time_delay * 1000.0,
-           r.final_cost);
+    const double gt_ms = gt * 1000.0;
+    const double est_ms = r.readout_time * 1000.0;
+    const double err_ms = std::abs(r.readout_time - gt) * 1000.0;
+    const double td_ms = r.time_delay * 1000.0;
+    const double cost = r.final_cost;
+    const char *fmt = "  %8.2f  %10.3f  %10.3f  %10.3f  %12.4e\n";
+    printf(fmt, gt_ms, est_ms, err_ms, td_ms, cost);
     EXPECT_NEAR(r.readout_time, gt, 0.005);
   }
   printf("  %s\n\n", std::string(60, '=').c_str());
@@ -226,9 +214,10 @@ TEST(CalibCameraImu, known_readout_time_is_held_constant) {
   const double gt = 0.03;
   const auto known = run_calibration(gt, false, 4.0, gt);
   const auto without = run_calibration(gt, false);
-  printf("\n  cost with known readout %.4e, without %.4e\n\n",
-         known.final_cost,
-         without.final_cost);
+  const double known_cost = known.final_cost;
+  const double without_cost = without.final_cost;
+  const char *fmt = "\n  cost with known readout %.4e, without %.4e\n\n";
+  printf(fmt, known_cost, without_cost);
   ASSERT_EQ(known.readout_time, gt);
   ASSERT_LT(known.final_cost, without.final_cost);
 }
@@ -237,9 +226,10 @@ TEST(CalibCameraImu, readout_time_lowers_the_cost_of_a_rolling_shutter) {
   const double gt = 0.03;
   const auto with = run_calibration(gt, true);
   const auto without = run_calibration(gt, false);
-  printf("\n  cost with readout %.4e, without %.4e\n\n",
-         with.final_cost,
-         without.final_cost);
+  const double with_cost = with.final_cost;
+  const double without_cost = without.final_cost;
+  const char *fmt = "\n  cost with readout %.4e, without %.4e\n\n";
+  printf(fmt, with_cost, without_cost);
   ASSERT_LT(with.final_cost, without.final_cost);
 }
 
@@ -269,24 +259,22 @@ TEST(CalibCameraImu, readout_time_from_config) {
 }
 
 TEST(CalibCameraImu, known_readout_time_from_config) {
-  CalibCameraImu calib{
-      write_config("known",
-                   "readout_time: 0.02\nestimate_readout_time: false")};
+  const char *lines = "readout_time: 0.02\nestimate_readout_time: false";
+  CalibCameraImu calib{write_config("known", lines)};
   ASSERT_FALSE(calib.estimate_readout_time);
   ASSERT_NEAR(calib.readout_time_, 0.02, 1e-12);
   ASSERT_TRUE(calib.use_readout_time());
 }
 
 TEST(CalibCameraImu, estimate_readout_time_from_config) {
-  CalibCameraImu estimated{write_config("estimate",
-                                        "readout_time: 0.02\n"
-                                        "estimate_readout_time: true")};
+  const char *lines = "readout_time: 0.02\nestimate_readout_time: true";
+  CalibCameraImu estimated{write_config("estimate", lines)};
   ASSERT_TRUE(estimated.estimate_readout_time);
   ASSERT_NEAR(estimated.readout_time_, 0.02, 1e-12);
 
   // Without an initial value it starts at 0
-  CalibCameraImu from_zero{
-      write_config("from_zero", "estimate_readout_time: true")};
+  const char *line = "estimate_readout_time: true";
+  CalibCameraImu from_zero{write_config("from_zero", line)};
   ASSERT_TRUE(from_zero.estimate_readout_time);
   ASSERT_EQ(from_zero.readout_time_, 0.0);
 }
@@ -299,8 +287,9 @@ TEST(CalibCameraImu, no_readout_time_in_config_is_a_global_shutter) {
 }
 
 TEST(CalibCameraImu, invalid_readout_time_in_config) {
-  ASSERT_ANY_THROW(
-      CalibCameraImu{write_config("negative", "readout_time: -0.01")});
+  const char *negative = "readout_time: -0.01";
+  ASSERT_ANY_THROW(CalibCameraImu{write_config("negative", negative)});
+
   ASSERT_ANY_THROW(CalibCameraImu{write_config("large", "readout_time: 0.5")});
 }
 

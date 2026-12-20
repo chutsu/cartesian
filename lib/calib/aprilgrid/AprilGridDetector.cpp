@@ -30,9 +30,8 @@ void AprilGridDetector::form_target_lut() {
 
     for (int tag_id = tag_id_offset; tag_id < tag_id_end; ++tag_id) {
       if (target_lut_.count(tag_id)) {
-        FATAL("tag_id: %d already exists in target_id: %d!",
-              tag_id,
-              target_lut_[tag_id]);
+        const int lut_id = target_lut_[tag_id];
+        FATAL("tag_id: %d already exists in target_id: %d!", tag_id, lut_id);
       }
 
       target_lut_[tag_id] = target_id;
@@ -67,10 +66,8 @@ void AprilGridDetector::olsen_detect(const cv::Mat &image,
   const int image_height = image.rows;
 
   // Make an image_u8_t header for the Mat data
-  image_u8_t im = {.width = image.cols,
-                   .height = image.rows,
-                   .stride = (int32_t) image.step[0],
-                   .buf = image.data};
+  const int32_t stride = image.step[0];
+  image_u8_t im = {image_width, image_height, stride, image.data};
 
   // Detector tags
   zarray_t *detections = apriltag_detector_detect(olsen_detector_, &im);
@@ -117,8 +114,8 @@ void AprilGridDetector::olsen_detect(const cv::Mat &image,
 }
 
 void AprilGridDetector::kaess_setup() {
-  kaess_detector_ = std::make_unique<ethz_apriltag::TagDetector>(
-      ethz_apriltag::tagCodes36h11);
+  using ethz_apriltag::TagDetector;
+  kaess_detector_ = std::make_unique<TagDetector>(ethz_apriltag::tagCodes36h11);
 }
 
 void AprilGridDetector::kaess_detect(const cv::Mat &image,
@@ -196,17 +193,18 @@ std::vector<CalibTargetPtr> AprilGridDetector::detect(const timestamp_t ts,
     const double modules = (detector_type_ == "kaess") ? 10.0 : 8.0;
     for (size_t i = 0; i + 3 < keypoints.size(); i += 4) {
       const double side = (keypoints[i + 1] - keypoints[i]).norm();
-      const int half_window =
-          std::clamp(static_cast<int>(std::round(0.6 * side / modules)), 2, 8);
-      std::vector<Vec2> corners(keypoints.begin() + i,
-                                keypoints.begin() + i + 4);
+      const int window = static_cast<int>(std::round(0.6 * side / modules));
+      const int half_window = std::clamp(window, 2, 8);
+      const auto begin = keypoints.begin() + i;
+      std::vector<Vec2> corners(begin, begin + 4);
+
       refine_corners_subpix(image, corners, half_window, half_window);
       std::copy(corners.begin(), corners.end(), keypoints.begin() + i);
     }
   }
 
   // Form AprilGrids
-  std::map<int, std::shared_ptr<AprilGrid>> aprilgrids;
+  std::map<int, AprilGridPtr> aprilgrids;
   for (const auto &[target_id, target_config] : target_configs_) {
     const auto config = target_configs_[target_id];
     aprilgrids[target_id] = std::make_shared<AprilGrid>(ts, camera_id, config);

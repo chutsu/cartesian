@@ -1,12 +1,12 @@
 #pragma once
 #include <cassert>
 
-#include "Core.hpp"
-#include "calib/aprilgrid/AprilGridConfig.hpp"
-
-#include <rerun.hpp>
 #include <eigen3/Eigen/Core>
 #include <opencv2/core.hpp>
+#include <rerun.hpp>
+
+#include "calib/aprilgrid/AprilGridConfig.hpp"
+#include "Core.hpp"
 
 namespace cartesian {
 

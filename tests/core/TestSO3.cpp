@@ -38,16 +38,20 @@ TEST(SO3, exp_log_roundtrip) {
       // Relative error for the small angles, absolute error otherwise
       const double tol = std::max(1e-9 * angle, 1e-12);
       const double near_pi_tol = (M_PI - angle < 1e-3) ? 1e-6 : 0.0;
-      ASSERT_NEAR((w - w_back).norm(), 0.0, std::max(tol, near_pi_tol))
-          << "angle: " << angle << ", axis: " << axis.transpose();
+      const double err = (w - w_back).norm();
+      const double max_err = std::max(tol, near_pi_tol);
+      const Eigen::RowVector3d axis_t = axis.transpose();
+      ASSERT_LE(err, max_err) << "angle: " << angle << ", axis: " << axis_t;
     }
   }
 }
 
 TEST(SO3, log_quat_matches_log_of_rotation_matrix) {
-  const std::vector<Vec3> ws = {Vec3{0.1, -0.2, 0.3},
-                                Vec3{1.0, 0.5, -0.7},
-                                Vec3{-2.0, 1.0, 0.5}};
+  std::vector<Vec3> ws;
+  ws.emplace_back(0.1, -0.2, 0.3);
+  ws.emplace_back(1.0, 0.5, -0.7);
+  ws.emplace_back(-2.0, 1.0, 0.5);
+
   for (const auto &w : ws) {
     const Mat3 R = SO3::exp(w);
     const Quat q{R};
@@ -108,8 +112,8 @@ TEST(SO3, right_jacobian_small_angle) {
       const Vec3 fm = SO3::log(R.transpose() * SO3::exp(w - dw));
       J_num.col(i) = (fp - fm) / (2.0 * h);
     }
-    ASSERT_NEAR((SO3::right_jacobian(w) - J_num).norm(), 0.0, 1e-8)
-        << "angle: " << angle;
+    const double err = (SO3::right_jacobian(w) - J_num).norm();
+    ASSERT_NEAR(err, 0.0, 1e-8) << "angle: " << angle;
   }
 
   // Continuous across the switch between the series and the closed form. The

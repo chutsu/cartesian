@@ -26,8 +26,8 @@ TEST(GnssHeadingFactor, sizes) {
 TEST(GnssHeadingFactor, zero_residual) {
   Vec7 pose = setup_pose();
   const Vec3 b_B{0.8, 0.3, -0.1};
-  const auto factor =
-      GnssHeadingFactor::create(pose.data(), heading(pose, b_B), b_B);
+  const double z = heading(pose, b_B);
+  const auto factor = GnssHeadingFactor::create(pose.data(), z, b_B);
   const auto ptrs = factor->get_param_ptrs();
   double r;
   ASSERT_TRUE(factor->eval(ptrs.data(), &r, nullptr));
@@ -47,10 +47,9 @@ TEST(GnssHeadingFactor, heading_of_yaw_only_pose) {
 TEST(GnssHeadingFactor, residual_is_weighted) {
   Vec7 pose = tf_vec(tf(euler321(Vec3{0.0, 0.0, 0.7}), Vec3::Zero()));
   const double sigma = 0.1;
-  const auto factor = GnssHeadingFactor::create(pose.data(),
-                                                0.6,
-                                                Vec3{1.0, 0.0, 0.0},
-                                                sigma * sigma);
+  const Vec3 b_B{1.0, 0.0, 0.0};
+  const double var = sigma * sigma;
+  const auto factor = GnssHeadingFactor::create(pose.data(), 0.6, b_B, var);
   const auto ptrs = factor->get_param_ptrs();
   double r;
   ASSERT_TRUE(factor->eval(ptrs.data(), &r, nullptr));
@@ -82,8 +81,9 @@ TEST(GnssHeadingFactor, translation_jacobian_is_zero) {
 
 TEST(GnssHeadingFactor, vertical_baseline_fails) {
   Vec7 pose = tf_vec(tf(Mat3::Identity(), Vec3::Zero()));
-  const auto factor =
-      GnssHeadingFactor::create(pose.data(), 0.0, Vec3{0.0, 0.0, 1.0});
+  const Vec3 b_B{0.0, 0.0, 1.0};
+  const auto factor = GnssHeadingFactor::create(pose.data(), 0.0, b_B);
+
   const auto ptrs = factor->get_param_ptrs();
   double r;
   ASSERT_FALSE(factor->eval(ptrs.data(), &r, nullptr));

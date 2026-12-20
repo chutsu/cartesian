@@ -29,15 +29,15 @@ SimPoseSampling::sample_poses(const double width, const double height) const {
     const double dist = uniform(min_dist, max_dist);
     const double tilt = deg2rad(uniform(0.0, max_tilt));
     const double azimuth = uniform(0.0, 2.0 * M_PI);
-    const Vec3 dir{sin(tilt) * cos(azimuth),
-                   sin(tilt) * sin(azimuth),
-                   cos(tilt)};
+    const double s = sin(tilt);
+    const Vec3 dir{s * cos(azimuth), s * sin(azimuth), cos(tilt)};
     const Vec3 r_TC = center + dist * dir;
 
     // Look at a point near the board center
-    const Vec3 aim =
-        center +
-        Vec3{uniform(-0.1, 0.1) * width, uniform(-0.1, 0.1) * height, 0.0};
+    // Random offset from the center, x is drawn before y
+    const double dx = uniform(-0.1, 0.1) * width;
+    const double dy = uniform(-0.1, 0.1) * height;
+    const Vec3 aim = center + Vec3{dx, dy, 0.0};
     Mat3 C_TC = look_at((aim - r_TC).normalized());
 
     // Roll about the optical axis
@@ -69,24 +69,24 @@ SimPoseSampling::sample_poses_spread(const double width,
     const double dist = uniform(min_dist, max_dist);
     const double tilt = deg2rad(uniform(0.0, max_tilt));
     const double azimuth = uniform(0.0, 2.0 * M_PI);
-    const Vec3 dir{sin(tilt) * cos(azimuth),
-                   sin(tilt) * sin(azimuth),
-                   cos(tilt)};
+    const double s = sin(tilt);
+    const Vec3 dir{s * cos(azimuth), s * sin(azimuth), cos(tilt)};
     const Vec3 r_TC = center + dist * dir;
 
     // Pick the image location of the board center
     Vec3 ray;
     do {
-      const Vec2 z{uniform(0.0, camera.resolution.x() - 1.0),
-                   uniform(0.0, camera.resolution.y() - 1.0)};
+      const double u = uniform(0.0, camera.resolution.x() - 1.0);
+      const double v = uniform(0.0, camera.resolution.y() - 1.0);
+      const Vec2 z{u, v};
       ray = camera.unit_ray(z);
     } while (rad2deg(acos(ray.z())) > max_theta);
 
     // Orient the camera such that the board center lies along `ray`:
     // C_TC * ray = direction to the board center (in the target frame)
     const Mat3 C_look = look_at((center - r_TC).normalized());
-    const Mat3 Q =
-        Eigen::Quaterniond::FromTwoVectors(ray, e_z).toRotationMatrix();
+    const auto q = Eigen::Quaterniond::FromTwoVectors(ray, e_z);
+    const Mat3 Q = q.toRotationMatrix();
     const double roll = deg2rad(uniform(-180.0, 180.0));
     const Mat3 C_TC = C_look * rotz(roll) * Q;
 
@@ -109,9 +109,11 @@ bool SimPoseSampling::board_is_visible(const std::map<int, Vec3> &points,
     }
     Vec2 z;
     camera.project(p_C, z);
-    if (z.x() < border || z.y() < border ||
-        z.x() > camera.resolution.x() - border ||
-        z.y() > camera.resolution.y() - border) {
+    const double x_max = camera.resolution.x() - border;
+    const double y_max = camera.resolution.y() - border;
+    const bool x_out = z.x() < border || z.x() > x_max;
+    const bool y_out = z.y() < border || z.y() > y_max;
+    if (x_out || y_out) {
       return false;
     }
   }
@@ -126,8 +128,9 @@ SimPoseSampling::sample_poses_full_board(const double width,
                                          const double max_theta) const {
   SimPoseSampling pool_sampling = *this;
   pool_sampling.num_poses = 100 * num_poses;
-  const auto pool =
-      pool_sampling.sample_poses_spread(width, height, camera, max_theta);
+  const double w = width;
+  const double h = height;
+  const auto pool = pool_sampling.sample_poses_spread(w, h, camera, max_theta);
 
   std::vector<CameraPose> poses;
   for (const auto &pose : pool) {

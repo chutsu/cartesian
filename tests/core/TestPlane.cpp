@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+
 #include "core/Logger.hpp"
 #include "core/Plane.hpp"
 
@@ -15,9 +16,10 @@ void log_plane_grid(Logger &log,
   const Vec3 center = -plane.d * plane.normal;
 
   // Build two orthogonal basis vectors `u` and `v` spanning the plane
-  Vec3 u = (std::abs(plane.normal.x()) < 0.9)
-               ? plane.normal.cross(Vec3{1.0, 0.0, 0.0}).normalized()
-               : plane.normal.cross(Vec3{0.0, 1.0, 0.0}).normalized();
+  const bool along_x = std::abs(plane.normal.x()) < 0.9;
+  const Vec3 ref = along_x ? Vec3{1.0, 0.0, 0.0} : Vec3{0.0, 1.0, 0.0};
+  Vec3 u = plane.normal.cross(ref).normalized();
+
   const Vec3 v = plane.normal.cross(u).normalized();
 
   const double step = size / divisions;

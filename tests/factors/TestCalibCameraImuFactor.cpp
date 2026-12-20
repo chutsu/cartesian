@@ -82,8 +82,8 @@ static Vec7 setup_imu_extrinsic() {
   return imu_extrinsic;
 }
 
-static std::shared_ptr<ImuGeometry> setup_imu_geometry(const int imu_id,
-                                                       const Vec7 &extrinsic) {
+static ImuGeometryPtr setup_imu_geometry(const int imu_id,
+                                         const Vec7 &extrinsic) {
   ImuParams imu_params;
   imu_params.acc_noise_density = 0.08;
   imu_params.gyr_noise_density = 0.004;
@@ -93,8 +93,8 @@ static std::shared_ptr<ImuGeometry> setup_imu_geometry(const int imu_id,
   return std::make_shared<ImuGeometry>(imu_id, imu_params, extrinsic);
 }
 
-static std::shared_ptr<CameraGeometry>
-setup_camera_geometry(const int camera_index, const Vec7 &extrinsic) {
+static CameraGeometryPtr setup_camera_geometry(const int camera_index,
+                                               const Vec7 &extrinsic) {
   const Vec2i resolution{752, 480};
   const std::string camera_model = "BrownConrady4";
 
@@ -112,11 +112,9 @@ setup_camera_geometry(const int camera_index, const Vec7 &extrinsic) {
   intrinsic.resize(8);
   intrinsic << fx, fy, cx, cy, k1, k2, p1, p2;
 
-  return CameraGeometry::create(camera_index,
-                                camera_model,
-                                resolution,
-                                intrinsic,
-                                extrinsic);
+  const int id = camera_index;
+  const auto &model = camera_model;
+  return CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
 }
 
 static AprilGridConfig setup_aprilgrid_config() {
@@ -130,23 +128,23 @@ static AprilGridConfig setup_aprilgrid_config() {
   return config;
 }
 
-static std::shared_ptr<CalibTargetGeometry>
+static CalibTargetGeometryPtr
 setup_target_geometry(const AprilGridConfig &config, const Vec7 &extrinsic) {
   return std::make_shared<CalibTargetGeometry>(config.target_id,
                                                extrinsic,
                                                config.get_object_points());
 }
 
-static void simulate_camera_measurements(
-    const AprilGridConfig &config,
-    const std::shared_ptr<CalibTargetGeometry> &target_geometry,
-    const std::shared_ptr<CameraGeometry> &camera_geometry,
-    const Vec7 sensor_pose,
-    const Vec7 target_pose,
-    const Vec7 imu_extrinsic,
-    std::vector<int> &point_ids,
-    Vec2s &keypoints,
-    Vec3s &object_points) {
+static void
+simulate_camera_measurements(const AprilGridConfig &config,
+                             const CalibTargetGeometryPtr &target_geometry,
+                             const CameraGeometryPtr &camera_geometry,
+                             const Vec7 sensor_pose,
+                             const Vec7 target_pose,
+                             const Vec7 imu_extrinsic,
+                             std::vector<int> &point_ids,
+                             Vec2s &keypoints,
+                             Vec3s &object_points) {
   // Get camera parameters
   const auto res = camera_geometry->resolution;
   const auto camera = camera_geometry->camera_model;
@@ -293,8 +291,8 @@ TEST(CalibCameraImuFactor, evaluate_pose_interp) {
   // Sensor pose at k - 1: moved and rotated with respect to the pose at k
   const Mat4 T_WS_k = tf(sensor_pose);
   const Mat3 dC = euler321(Vec3{0.03, -0.02, 0.04});
-  const Mat4 T_WS_km1 =
-      tf(tf_rot(T_WS_k) * dC, tf_trans(T_WS_k) + Vec3{0.05, -0.03, 0.02});
+  const Vec3 dr{0.05, -0.03, 0.02};
+  const Mat4 T_WS_km1 = tf(tf_rot(T_WS_k) * dC, tf_trans(T_WS_k) + dr);
   VecX sensor_pose_km1 = tf_vec(T_WS_km1);
 
   // Residual block, with a time delay and a measurement that is off
@@ -364,8 +362,8 @@ TEST(CalibCameraImuFactor, invalid_projection_has_zero_residual_and_jacobians) {
   auto imu_extrinsic = setup_imu_extrinsic();
   auto imu_geometry = setup_imu_geometry(0, imu_extrinsic);
   auto camera_geometry = setup_camera_geometry(0, setup_camera_extrinsic());
-  auto target_geometry =
-      setup_target_geometry(target_config, setup_target_extrinsic());
+  const Vec7 target_extrinsic = setup_target_extrinsic();
+  auto target_geometry = setup_target_geometry(target_config, target_extrinsic);
 
   std::vector<int> point_ids;
   Vec2s keypoints;
@@ -380,8 +378,9 @@ TEST(CalibCameraImuFactor, invalid_projection_has_zero_residual_and_jacobians) {
                                keypoints,
                                object_points);
 
-  const std::vector<CalibCameraImuFactor::Mode> modes =
-      {CalibCameraImuFactor::STANDARD, CalibCameraImuFactor::POSE_INTERP};
+  const auto standard = CalibCameraImuFactor::STANDARD;
+  const auto pose_interp = CalibCameraImuFactor::POSE_INTERP;
+  const std::vector<CalibCameraImuFactor::Mode> modes{standard, pose_interp};
   for (const auto mode : modes) {
     Vec7 pose_km1 = sensor_pose;
     Vec7 pose_k = sensor_pose;
@@ -428,9 +427,9 @@ struct RollingShutterSetup {
   Vec7 sensor_pose = setup_sensor_pose();
   Vec7 target_pose = setup_target_pose();
   Vec7 sensor_pose_km1;
-  std::shared_ptr<ImuGeometry> imu_geometry;
-  std::shared_ptr<CameraGeometry> camera_geometry;
-  std::shared_ptr<CalibTargetGeometry> target_geometry;
+  ImuGeometryPtr imu_geometry;
+  CameraGeometryPtr camera_geometry;
+  CalibTargetGeometryPtr target_geometry;
   std::vector<int> point_ids;
   Vec2s keypoints;
   double time_delay = 0.012;
@@ -441,8 +440,8 @@ struct RollingShutterSetup {
     const auto imu_extrinsic = setup_imu_extrinsic();
     imu_geometry = setup_imu_geometry(0, imu_extrinsic);
     camera_geometry = setup_camera_geometry(0, setup_camera_extrinsic());
-    target_geometry =
-        setup_target_geometry(target_config, setup_target_extrinsic());
+    const Vec7 target_extrinsic = setup_target_extrinsic();
+    target_geometry = setup_target_geometry(target_config, target_extrinsic);
 
     Vec3s object_points;
     simulate_camera_measurements(target_config,
@@ -457,8 +456,8 @@ struct RollingShutterSetup {
 
     const Mat4 T_WS_k = tf(sensor_pose);
     const Mat3 dC = euler321(Vec3{0.03, -0.02, 0.04});
-    sensor_pose_km1 = tf_vec(
-        tf(tf_rot(T_WS_k) * dC, tf_trans(T_WS_k) + Vec3{0.05, -0.03, 0.02}));
+    const Vec3 dr{0.05, -0.03, 0.02};
+    sensor_pose_km1 = tf_vec(tf(tf_rot(T_WS_k) * dC, tf_trans(T_WS_k) + dr));
   }
 
   CalibCameraImuFactorPtr create(const int index,

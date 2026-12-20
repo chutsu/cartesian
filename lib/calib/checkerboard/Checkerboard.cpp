@@ -1,7 +1,8 @@
 #include "Checkerboard.hpp"
-#include "CheckerboardDetector.hpp"
 
 #include <opencv2/imgproc.hpp>
+
+#include "CheckerboardDetector.hpp"
 
 namespace cartesian {
 
@@ -27,7 +28,7 @@ int Checkerboard::save(const fs::path &save_path) const {
                                         std::to_string(config.square_size)});
 }
 
-std::shared_ptr<Checkerboard> Checkerboard::load(const fs::path &data_path) {
+CheckerboardPtr Checkerboard::load(const fs::path &data_path) {
   timestamp_t ts = 0;
   int camera_id = 0;
   std::string target_type;

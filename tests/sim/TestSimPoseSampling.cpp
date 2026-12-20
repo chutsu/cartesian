@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
-#include "sim/SimPoseSampling.hpp"
 #include "sim/SimCamera.hpp"
+#include "sim/SimPoseSampling.hpp"
 
 namespace cartesian {
 

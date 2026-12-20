@@ -15,6 +15,8 @@ struct CheckerboardConfig : CalibTargetConfig {
   int cols = 0;             // Number of squares in the horizontal direction
   double square_size = 0.0; // Side length of the squares [m]
 
+  // BOARD GEOMETRY ////////////////////////////////////////////////////////////
+
   /** Get number of inner corners in the horizontal direction, cols - 1 */
   int get_inner_cols() const;
 
@@ -29,6 +31,11 @@ struct CheckerboardConfig : CalibTargetConfig {
 
   /** Get board height [m] */
   double get_height() const;
+
+  /** Get the inner corners (corner id -> p_B) in the board frame, y up */
+  std::map<int, Vec3> get_board_points() const;
+
+  // CALIB TARGET //////////////////////////////////////////////////////////////
 
   /** Get object points (corner id -> p_T), origin at the first corner, z = 0 */
   std::map<int, Vec3> get_object_points() const override;
@@ -49,11 +56,8 @@ struct CheckerboardConfig : CalibTargetConfig {
   CalibTargetPtr load(const fs::path &csv_path) const override;
 
   /** Create one `CheckerboardDetector` per board in `configs` */
-  std::vector<std::unique_ptr<CalibTargetDetector>> create_detectors(
+  std::vector<CalibTargetDetectorPtr> create_detectors(
       const std::vector<const CalibTargetConfig *> &configs) const override;
-
-  /** Get the inner corners (corner id -> p_B) in the board frame, y up */
-  std::map<int, Vec3> get_board_points() const;
 };
 
 } // namespace cartesian

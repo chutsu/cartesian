@@ -17,8 +17,9 @@ BetweenFactorPtr BetweenFactor::create(double *T_i,
                                        const Mat4 &T_ij,
                                        const Mat6 &covar) {
   const std::vector<double *> param_ptrs{T_i, T_j};
-  const std::vector<ParamBlock::Type> param_types{ParamBlock::POSE,
-                                                  ParamBlock::POSE};
+  const auto pose = ParamBlock::POSE;
+  const std::vector<ParamBlock::Type> param_types{pose, pose};
+
   return std::make_shared<BetweenFactor>(param_ptrs, param_types, T_ij, covar);
 }
 

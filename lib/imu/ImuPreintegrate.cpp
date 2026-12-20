@@ -133,8 +133,8 @@ ImuPreintegrate::ImuPreintegrate(const ImuParams &imu_params,
     const Vec3 w = 0.5 * (w_k + w_kp1) - bg_i;
     const Quat dq_perturb = quat_delta(w * dt);
     const Quat dq_j = dq_i * dq_perturb;
-    assert(std::abs(dq_j.norm() - 1.0) <
-           1e-9); // Rotating with a unit quaternion
+    // Rotating with a unit quaternion
+    assert(std::abs(dq_j.norm() - 1.0) < 1e-9);
 
     // Accelerometer measurement
     const Vec3 a_k = imu_buffer.getAcc(k);

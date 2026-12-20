@@ -14,8 +14,8 @@ static Vec7 setup_pose(const Vec3 &euler, const Vec3 &r) {
 static bool same_pose(const Vec7 &a, const Vec7 &b, const double tol = 1e-9) {
   const Quat qa{a(6), a(3), a(4), a(5)};
   const Quat qb{b(6), b(3), b(4), b(5)};
-  return (a.head<3>() - b.head<3>()).norm() < tol &&
-         qa.angularDistance(qb) < tol;
+  const bool same_r = (a.head<3>() - b.head<3>()).norm() < tol;
+  return same_r && qa.angularDistance(qb) < tol;
 }
 
 TEST(ParamBlock, pose_plus_minus) {

@@ -1,5 +1,4 @@
 #include <gtest/gtest.h>
-
 #include <opencv2/imgproc.hpp>
 
 #include "calib/CalibTargetDetector.hpp"
@@ -15,10 +14,8 @@ static cv::Mat make_checkerboard() {
   for (int r = 0; r < 8; ++r) {
     for (int c = 0; c < 8; ++c) {
       if ((r + c) % 2 == 0) {
-        cv::rectangle(image,
-                      cv::Rect{c * sq, r * sq, sq, sq},
-                      cv::Scalar{0},
-                      cv::FILLED);
+        const cv::Rect rect{c * sq, r * sq, sq, sq};
+        cv::rectangle(image, rect, cv::Scalar{0}, cv::FILLED);
       }
     }
   }
@@ -43,10 +40,8 @@ TEST(CornerRefinement, refine_many_with_windows_per_corner) {
   for (const auto &p : truth) {
     corners.push_back(p + Vec2{-0.7, 0.8});
   }
-  CalibTargetDetector::refine_corners_subpix(image,
-                                             corners,
-                                             std::vector<int>{8, 10, 0},
-                                             3.0);
+  const std::vector<int> half_windows{8, 10, 0};
+  CalibTargetDetector::refine_corners_subpix(image, corners, half_windows, 3.0);
 
   ASSERT_LT((corners[0] - truth[0]).norm(), 0.1);
   ASSERT_LT((corners[1] - truth[1]).norm(), 0.1);

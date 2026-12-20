@@ -1,8 +1,12 @@
 #pragma once
-#include "Factor.hpp"
 #include "camera/CameraGeometry.hpp"
+#include "Factor.hpp"
 
 namespace cartesian {
+
+// Forward declaration
+class CameraFactor;
+using CameraFactorPtr = std::shared_ptr<CameraFactor>;
 
 /**
  * Camera factor, the reprojection of a world point `p_W` into a camera at the
@@ -25,7 +29,7 @@ namespace cartesian {
 class CameraFactor : public Factor {
 private:
   // Config
-  std::shared_ptr<CameraGeometry> camera_geometry_;
+  CameraGeometryPtr camera_geometry_;
 
   // Measurement
   Vec2 z_;
@@ -41,19 +45,18 @@ private:
 
 public:
   /** Constructor */
-  CameraFactor(const std::shared_ptr<CameraGeometry> &camera_geometry,
+  CameraFactor(const CameraGeometryPtr &camera_geometry,
                const std::vector<double *> &param_ptrs,
                const std::vector<ParamBlock::Type> &param_types,
                const Vec2 &z,
                const Mat2 &covar);
 
   /** Create the factor of point `p_W` seen at pixel `z` from pose `T_WB` */
-  static std::shared_ptr<CameraFactor>
-  create(const std::shared_ptr<CameraGeometry> &camera,
-         double *T_WB,
-         double *p_W,
-         const Vec2 &z,
-         const Mat2 &covar);
+  static CameraFactorPtr create(const CameraGeometryPtr &camera,
+                                double *T_WB,
+                                double *p_W,
+                                const Vec2 &z,
+                                const Mat2 &covar);
 
   /** Is point reprojection valid? */
   bool valid() const;

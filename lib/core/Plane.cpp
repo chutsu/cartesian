@@ -1,4 +1,5 @@
 #include "Plane.hpp"
+
 #include "Logger.hpp"
 
 namespace cartesian {

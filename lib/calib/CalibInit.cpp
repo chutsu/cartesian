@@ -5,7 +5,7 @@ namespace cartesian {
 void CalibInit::initialize_camera_intrinsics(
     const std::map<int, CalibTargetData> camera_data,
     const std::map<int, AprilGridConfig> target_configs,
-    std::map<int, std::shared_ptr<CameraGeometry>> &cam_geoms,
+    std::map<int, CameraGeometryPtr> &cam_geoms,
     const bool verbose) {
   std::map<int, std::map<int, Vec3>> target_points;
   for (const auto &[target_id, target_config] : target_configs) {
@@ -17,7 +17,7 @@ void CalibInit::initialize_camera_intrinsics(
 void CalibInit::initialize_camera_intrinsics(
     const std::map<int, CalibTargetData> camera_data,
     const std::map<int, std::map<int, Vec3>> target_points,
-    std::map<int, std::shared_ptr<CameraGeometry>> &cam_geoms,
+    std::map<int, CameraGeometryPtr> &cam_geoms,
     const bool verbose) {
   // Find the target with the most observations for a particular camera
   auto find_optimal_target = [&](const CalibTargetData &camera_data) {
@@ -54,7 +54,7 @@ void CalibInit::initialize_camera_intrinsics(
     // Setup Problem
     PoseManifold pose_plus;
     std::map<timestamp_t, Vec7> relposes;
-    std::vector<std::shared_ptr<CalibCameraFactor>> resblocks;
+    std::vector<CalibCameraFactorPtr> resblocks;
     std::vector<CeresFactorPtr> costs; // Kept alive for ceres
     ceres::Problem::Options init_prob_options;
     init_prob_options.manifold_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
@@ -169,7 +169,7 @@ void CalibInit::initialize_camera_intrinsics(
 
 void CalibInit::initialize_camera_extrinsics(
     const std::map<int, CalibTargetData> cam_data,
-    std::map<int, std::shared_ptr<CameraGeometry>> &cam_geoms,
+    std::map<int, CameraGeometryPtr> &cam_geoms,
     std::map<int, CalibTargetGeometryPtr> &target_geoms,
     const bool verbose) {
   // Initialize camera extrinsics
@@ -197,7 +197,7 @@ void CalibInit::initialize_camera_extrinsics(
   Mat2 covar = eye(2);
   std::map<timestamp_t, Vec7> relposes;
   std::map<int, Vec3> target_points;
-  std::vector<std::shared_ptr<CalibCameraFactor>> resblocks;
+  std::vector<CalibCameraFactorPtr> resblocks;
   std::vector<CeresFactorPtr> costs; // Kept alive for ceres
   ceres::Problem::Options init_problem_options;
   init_problem_options.manifold_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
@@ -328,7 +328,7 @@ void CalibInit::initialize_camera_extrinsics(
 
 Mat4 CalibInit::initialize_camera_imu_extrinsic(
     const Timeline &timeline,
-    const std::map<int, std::shared_ptr<CameraGeometry>> &cam_geoms,
+    const std::map<int, CameraGeometryPtr> &cam_geoms,
     const ImuParams &imu_params) {
   // Get cam0 calibration targets and imu data
   ImuBuffer imu_buffer;

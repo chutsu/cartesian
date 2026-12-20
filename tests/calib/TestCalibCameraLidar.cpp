@@ -1,21 +1,16 @@
 #include <fstream>
+
 #include <gtest/gtest.h>
-
-// PCL core
-#include <pcl/io/pcd_io.h>
-#include <pcl/point_types.h>
-
-// Filters
 #include <pcl/filters/extract_indices.h>
 #include <pcl/filters/voxel_grid.h>
-
-// Segmentation
+#include <pcl/io/pcd_io.h>
+#include <pcl/point_types.h>
 #include <pcl/segmentation/sac_segmentation.h>
+
+#include "core/core.hpp"
 
 // Types
 using PointT = pcl::PointXYZI;
-
-#include "core/core.hpp"
 
 namespace cartesian {
 
@@ -36,8 +31,8 @@ static std::vector<std::array<float, 4>> load_pcd_points(const fs::path &path) {
 
   // Read binary data: each point is 4 consecutive float32 (x, y, z, intensity)
   std::vector<std::array<float, 4>> points(num_points);
-  file.read(reinterpret_cast<char *>(points.data()),
-            num_points * 4 * sizeof(float));
+  char *buf = reinterpret_cast<char *>(points.data());
+  file.read(buf, num_points * 4 * sizeof(float));
 
   return points;
 }
@@ -103,8 +98,8 @@ void lidar_detect_target(const pcl::PointCloud<PointT>::Ptr &pcl_in,
     seg.setInputCloud(remaining);
     seg.segment(*inliers, *coeffs);
 
-    if (inliers->indices.empty() ||
-        inliers->indices.size() < min_plane_inliers) {
+    const auto &indices = inliers->indices;
+    if (indices.empty() || indices.size() < min_plane_inliers) {
       if (plane_id == 0)
         std::cerr << "No plane found!" << std::endl;
       break;
@@ -119,14 +114,13 @@ void lidar_detect_target(const pcl::PointCloud<PointT>::Ptr &pcl_in,
     extract.filter(*plane_cloud);
 
     // Log plane coefficients
-    Vec3 plane_normal =
-        Vec3(coeffs->values[0], coeffs->values[1], coeffs->values[2])
-            .normalized();
+    const auto &coef = coeffs->values;
+    Vec3 plane_normal = Vec3(coef[0], coef[1], coef[2]).normalized();
 
     // Render plane as rectangular surface
     {
-      Vec3 ref =
-          (std::abs(plane_normal.x()) < 0.9) ? Vec3(1, 0, 0) : Vec3(0, 1, 0);
+      const bool along_x = std::abs(plane_normal.x()) < 0.9;
+      Vec3 ref = along_x ? Vec3(1, 0, 0) : Vec3(0, 1, 0);
       Vec3 u = plane_normal.cross(ref).normalized();
       Vec3 v = plane_normal.cross(u).normalized();
 
@@ -163,11 +157,9 @@ void lidar_detect_target(const pcl::PointCloud<PointT>::Ptr &pcl_in,
         }
       Vec3i color = palette[plane_id % palette.size()];
       std::string prefix = "/lidar/plane_" + std::to_string(plane_id);
-      log.log_points(prefix + "/surface",
-                     0,
-                     plane_grid,
-                     std::vector<Vec3i>(plane_grid.size(), color),
-                     std::vector<double>(plane_grid.size(), 0.01));
+      const std::vector<Vec3i> colors(plane_grid.size(), color);
+      const std::vector<double> radii(plane_grid.size(), 0.01);
+      log.log_points(prefix + "/surface", 0, plane_grid, colors, radii);
 
       std::vector<Vec3> boundary = {
           centroid + u_min * u + v_min * v,
@@ -226,11 +218,9 @@ void lidar_detect_target(const pcl::PointCloud<PointT>::Ptr &pcl_in,
           circle_radii.emplace_back(0.02);
         }
         std::string prefix = "/lidar/plane_" + std::to_string(plane_id);
-        log.log_points(prefix + "/circle/inliers",
-                       0,
-                       circle_pts,
-                       circle_colors,
-                       circle_radii);
+        const std::string inliers_topic = prefix + "/circle/inliers";
+        const auto &pts = circle_pts;
+        log.log_points(inliers_topic, 0, pts, circle_colors, circle_radii);
 
         // Render circle circumference (project onto the detected plane
         // so rendering is consistent with the plane surface)
@@ -240,29 +230,24 @@ void lidar_detect_target(const pcl::PointCloud<PointT>::Ptr &pcl_in,
         double radius = c[6];
 
         // Project circle center onto the detected plane
-        double plane_norm = std::sqrt(coeffs->values[0] * coeffs->values[0] +
-                                      coeffs->values[1] * coeffs->values[1] +
-                                      coeffs->values[2] * coeffs->values[2]);
-        double dist =
-            plane_normal.dot(circle_center) + coeffs->values[3] / plane_norm;
+        double plane_norm = Vec3(coef[0], coef[1], coef[2]).norm();
+        double dist = plane_normal.dot(circle_center) + coef[3] / plane_norm;
         Vec3 center = circle_center - dist * plane_normal;
 
         Vec3 circle_normal_n = circle_normal.normalized();
-        Vec3 ref = (std::abs(circle_normal_n.x()) < 0.9) ? Vec3(1, 0, 0)
-                                                         : Vec3(0, 1, 0);
+        const bool along_x = std::abs(circle_normal_n.x()) < 0.9;
+        Vec3 ref = along_x ? Vec3(1, 0, 0) : Vec3(0, 1, 0);
         Vec3 u = circle_normal_n.cross(ref).normalized();
         Vec3 v = circle_normal_n.cross(u).normalized();
         const int num_segments = 64;
         std::vector<Vec3> circle_line;
         for (int i = 0; i <= num_segments; ++i) {
           double theta = 2.0 * M_PI * i / num_segments;
-          circle_line.push_back(
-              center + radius * (std::cos(theta) * u + std::sin(theta) * v));
+          const Vec3 dir = std::cos(theta) * u + std::sin(theta) * v;
+          circle_line.push_back(center + radius * dir);
         }
-        log.log_line(prefix + "/circle/rendered",
-                     circle_line,
-                     Vec3i{0, 255, 0},
-                     0.015);
+        const std::string topic = prefix + "/circle/rendered";
+        log.log_line(topic, circle_line, Vec3i{0, 255, 0}, 0.015);
       }
     }
 

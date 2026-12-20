@@ -2,39 +2,33 @@
 
 namespace cartesian {
 
-CameraFactor::CameraFactor(
-    const std::shared_ptr<CameraGeometry> &camera_geometry,
-    const std::vector<double *> &param_ptrs,
-    const std::vector<ParamBlock::Type> &param_types,
-    const Vec2 &z,
-    const Mat2 &covar)
+CameraFactor::CameraFactor(const CameraGeometryPtr &camera_geometry,
+                           const std::vector<double *> &param_ptrs,
+                           const std::vector<ParamBlock::Type> &param_types,
+                           const Vec2 &z,
+                           const Mat2 &covar)
     : Factor{"CameraFactor", param_ptrs, param_types, 2},
       camera_geometry_{camera_geometry}, z_{z}, covar_{covar},
       info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {}
 
-std::shared_ptr<CameraFactor>
-CameraFactor::create(const std::shared_ptr<CameraGeometry> &camera,
-                     double *T_WB,
-                     double *p_W,
-                     const Vec2 &z,
-                     const Mat2 &covar) {
-  std::vector<double *> param_ptrs;
-  param_ptrs.push_back(T_WB);
-  param_ptrs.push_back(p_W);
-  param_ptrs.push_back(camera->extrinsic.data());
-  param_ptrs.push_back(camera->intrinsic.data());
+CameraFactorPtr CameraFactor::create(const CameraGeometryPtr &camera,
+                                     double *T_WB,
+                                     double *p_W,
+                                     const Vec2 &z,
+                                     const Mat2 &covar) {
+  std::vector<double *> ptrs;
+  ptrs.push_back(T_WB);
+  ptrs.push_back(p_W);
+  ptrs.push_back(camera->extrinsic.data());
+  ptrs.push_back(camera->intrinsic.data());
 
-  std::vector<ParamBlock::Type> param_types;
-  param_types.push_back(ParamBlock::POSE);
-  param_types.push_back(ParamBlock::POINT);
-  param_types.push_back(ParamBlock::EXTRINSIC);
-  param_types.push_back(ParamBlock::INTRINSIC8);
+  std::vector<ParamBlock::Type> types;
+  types.push_back(ParamBlock::POSE);
+  types.push_back(ParamBlock::POINT);
+  types.push_back(ParamBlock::EXTRINSIC);
+  types.push_back(ParamBlock::INTRINSIC8);
 
-  return std::make_shared<CameraFactor>(camera,
-                                        param_ptrs,
-                                        param_types,
-                                        z,
-                                        covar);
+  return std::make_shared<CameraFactor>(camera, ptrs, types, z, covar);
 }
 
 bool CameraFactor::valid() const { return valid_; }

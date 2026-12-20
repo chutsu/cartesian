@@ -16,10 +16,9 @@ std::vector<CalibTargetPtr> CheckerboardDetector::detect(const timestamp_t ts,
   return {detect_board(ts, camera_id, image)};
 }
 
-std::shared_ptr<Checkerboard>
-CheckerboardDetector::detect_board(const timestamp_t ts,
-                                   const int camera_id,
-                                   const cv::Mat &image) const {
+CheckerboardPtr CheckerboardDetector::detect_board(const timestamp_t ts,
+                                                   const int camera_id,
+                                                   const cv::Mat &image) const {
   assert(image.channels() == 1);
   auto target = std::make_shared<Checkerboard>(ts, camera_id, config_);
 
