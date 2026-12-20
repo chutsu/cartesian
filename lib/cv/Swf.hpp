@@ -48,8 +48,7 @@ private:
   /** A factor in the problem, and the point it measures if any */
   struct FactorEntry {
     FactorPtr block;
-    std::shared_ptr<CeresFactor>
-        cost; // Kept alive while the block is in problem
+    CeresFactorPtr cost; // Kept alive while the block is in problem
     ceres::ResidualBlockId id;
     int point_id = -1;
   };
@@ -63,7 +62,7 @@ private:
       guessed_points_; // Points at the initial guess, not triangulated
   std::shared_ptr<MarginalizationFactor>
       prior_; // Marginalization of the old frames
-  std::shared_ptr<CeresFactor> prior_cost_;
+  CeresFactorPtr prior_cost_;
   ceres::ResidualBlockId prior_id_ = nullptr;
 
   /*****************************************************************************

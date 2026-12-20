@@ -9,7 +9,7 @@ namespace cartesian {
 
 /** Residual block of a factor in a Ceres problem */
 struct CeresBlock {
-  std::shared_ptr<CeresFactor> cost;
+  CeresFactorPtr cost;
   ceres::ResidualBlockId id = nullptr;
 };
 

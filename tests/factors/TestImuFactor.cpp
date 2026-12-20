@@ -188,7 +188,7 @@ TEST(ImuFactor, solve) {
   prob_options.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   prob_options.loss_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   ceres::Problem problem{prob_options};
-  std::vector<std::shared_ptr<CeresFactor>> costs; // Kept alive for ceres
+  std::vector<CeresFactorPtr> costs; // Kept alive for ceres
   PoseManifold pose_plus;
 
   const int N = sim.get_num_measurements();

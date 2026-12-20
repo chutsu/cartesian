@@ -54,9 +54,7 @@ struct CalibProblem {
   // Ceres
   ceres::Problem::Options prob_options;
   std::shared_ptr<ceres::Problem> problem;
-  // Cost functions of the factors in the problem, by residual block id
-  std::map<ceres::ResidualBlockId, std::shared_ptr<CeresFactor>>
-      cost_functions_;
+  std::map<ceres::ResidualBlockId, CeresFactorPtr> cost_functions_;
   PoseManifold pose_plus;
   TiltManifold tilt_plus;
 

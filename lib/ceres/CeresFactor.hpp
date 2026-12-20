@@ -9,6 +9,10 @@
 
 namespace cartesian {
 
+// Forward declaration
+class CeresFactor;
+using CeresFactorPtr = std::shared_ptr<CeresFactor>;
+
 /**
  * Ceres cost function of a `Factor`
  *
@@ -30,7 +34,7 @@ public:
   explicit CeresFactor(const FactorPtr &factor);
 
   /** Create the cost function of `factor` */
-  static std::shared_ptr<CeresFactor> create(const FactorPtr &factor);
+  static CeresFactorPtr create(const FactorPtr &factor);
 
   /** Get the factor */
   const FactorPtr &factor() const;

@@ -12,7 +12,7 @@ CeresFactor::CeresFactor(const FactorPtr &factor) : factor_{factor} {
   }
 }
 
-std::shared_ptr<CeresFactor> CeresFactor::create(const FactorPtr &factor) {
+CeresFactorPtr CeresFactor::create(const FactorPtr &factor) {
   return std::make_shared<CeresFactor>(factor);
 }
 
