@@ -19,9 +19,8 @@ static Vec7 pose_j() {
 
 TEST(CeresFactor, sizes) {
   Vec3 v{1.0, 2.0, 3.0};
-  const auto factor = std::make_shared<AffineFactor>(v.data(),
-                                                     setup_A(),
-                                                     Vec2{0.0, 0.0});
+  const auto factor =
+      std::make_shared<AffineFactor>(v.data(), setup_A(), Vec2{0.0, 0.0});
   const auto cost = CeresFactor::create(factor);
   ASSERT_EQ(cost->num_residuals(), 2);
   ASSERT_EQ(cost->parameter_block_sizes().size(), 1u);
@@ -33,7 +32,10 @@ TEST(CeresFactor, sizes) {
 TEST(CeresFactor, sizes_of_pose_factor) {
   Vec7 i = pose_i();
   Vec7 j = pose_j();
-  const auto factor = BetweenFactor::create(i.data(), j.data(), Mat4::Identity());
+  const auto factor = BetweenFactor::create(i.data(),
+                                            j.data(),
+                                            Mat4::Identity(),
+                                            Mat6::Identity());
   const auto cost = CeresFactor::create(factor);
   ASSERT_EQ(cost->num_residuals(), 6);
   ASSERT_EQ(cost->parameter_block_sizes().size(), 2u);
@@ -55,9 +57,8 @@ TEST(CeresFactor, evaluate_without_jacobians) {
 
 TEST(CeresFactor, jacobian_of_vector_param_is_not_padded) {
   Vec3 v{1.0, 2.0, 3.0};
-  const auto factor = std::make_shared<AffineFactor>(v.data(),
-                                                     setup_A(),
-                                                     Vec2{1.0, -1.0});
+  const auto factor =
+      std::make_shared<AffineFactor>(v.data(), setup_A(), Vec2{1.0, -1.0});
   const auto cost = CeresFactor::create(factor);
 
   const double *params[1] = {v.data()};
@@ -73,7 +74,8 @@ TEST(CeresFactor, jacobian_of_pose_is_padded_with_a_zero_column) {
   Vec7 j = pose_j();
   const Mat4 T_err = tf(euler321(Vec3{0.0, 0.0, 0.05}), Vec3{0.1, 0.0, 0.0});
   const Mat4 T_ij = tf(i.data()).inverse() * tf(j.data()) * T_err;
-  const auto factor = BetweenFactor::create(i.data(), j.data(), T_ij);
+  const auto factor =
+      BetweenFactor::create(i.data(), j.data(), T_ij, Mat6::Identity());
   const auto cost = CeresFactor::create(factor);
 
   // Minimal jacobians of the factor
@@ -102,7 +104,10 @@ TEST(CeresFactor, jacobian_of_pose_is_padded_with_a_zero_column) {
 TEST(CeresFactor, skips_jacobians_ceres_does_not_ask_for) {
   Vec7 i = pose_i();
   Vec7 j = pose_j();
-  const auto factor = BetweenFactor::create(i.data(), j.data(), Mat4::Identity());
+  const auto factor = BetweenFactor::create(i.data(),
+                                            j.data(),
+                                            Mat4::Identity(),
+                                            Mat6::Identity());
   const auto cost = CeresFactor::create(factor);
 
   const double *params[2] = {i.data(), j.data()};
@@ -122,10 +127,16 @@ TEST(CeresFactor, solve_linear_problem) {
 
   // Three factors that together fully constrain v
   const auto f0 = std::make_shared<AffineFactor>(v.data(), A, A * v_gt);
-  const auto f1 = std::make_shared<AffineFactor>(
-      v.data(),
-      (Eigen::Matrix<double, 2, 3>() << 0.0, 0.0, 1.0, 0.0, 1.0, 0.0).finished(),
-      Vec2{v_gt(2), v_gt(1)});
+  const auto f1 =
+      std::make_shared<AffineFactor>(v.data(),
+                                     (Eigen::Matrix<double, 2, 3>() << 0.0,
+                                      0.0,
+                                      1.0,
+                                      0.0,
+                                      1.0,
+                                      0.0)
+                                         .finished(),
+                                     Vec2{v_gt(2), v_gt(1)});
 
   ceres::Problem::Options options;
   options.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
@@ -155,7 +166,8 @@ TEST(CeresFactor, solve_pose_problem_with_pose_manifold) {
   delta << 0.2, -0.1, 0.15, 0.05, -0.04, 0.03;
   ParamBlock::plus(ParamBlock::POSE, j.data(), delta.data(), j_est.data());
 
-  const auto factor = BetweenFactor::create(i.data(), j_est.data(), T_ij);
+  const auto factor =
+      BetweenFactor::create(i.data(), j_est.data(), T_ij, Mat6::Identity());
   ceres::Problem::Options options;
   options.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   ceres::Problem problem{options};
@@ -208,7 +220,8 @@ public:
 
 TEST(CeresFactor, evaluate_propagates_factor_failure) {
   Vec3 v{1.0, 2.0, 3.0};
-  const auto cost = CeresFactor::create(std::make_shared<FailingFactor>(v.data()));
+  const auto cost =
+      CeresFactor::create(std::make_shared<FailingFactor>(v.data()));
 
   const double *params[1] = {v.data()};
   Vec2 res;
@@ -222,7 +235,10 @@ TEST(CeresFactor, evaluate_propagates_factor_failure) {
 TEST(CeresFactor, all_jacobians_null_is_ok) {
   Vec7 i = pose_i();
   Vec7 j = pose_j();
-  const auto factor = BetweenFactor::create(i.data(), j.data(), Mat4::Identity());
+  const auto factor = BetweenFactor::create(i.data(),
+                                            j.data(),
+                                            Mat4::Identity(),
+                                            Mat6::Identity());
   const auto cost = CeresFactor::create(factor);
 
   const double *params[2] = {i.data(), j.data()};
@@ -238,7 +254,8 @@ TEST(CeresFactor, pose_jacobian_matches_numerical_through_manifold) {
   Vec7 j = pose_j();
   const Mat4 T_ij = tf(i.data()).inverse() * tf(j.data()) *
                     tf(euler321(Vec3{0.02, -0.01, 0.03}), Vec3{0.1, 0.0, -0.1});
-  const auto factor = BetweenFactor::create(i.data(), j.data(), T_ij);
+  const auto factor =
+      BetweenFactor::create(i.data(), j.data(), T_ij, Mat6::Identity());
   const auto cost = CeresFactor::create(factor);
   PoseManifold manifold;
 

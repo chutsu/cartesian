@@ -20,8 +20,10 @@ static Mat4 relative_pose(const Vec7 &i, const Vec7 &j) {
 TEST(BetweenFactor, sizes) {
   Vec7 i = pose_i();
   Vec7 j = pose_j();
-  const auto factor =
-      BetweenFactor::create(i.data(), j.data(), relative_pose(i, j));
+  const auto factor = BetweenFactor::create(i.data(),
+                                            j.data(),
+                                            relative_pose(i, j),
+                                            Mat6::Identity());
   ASSERT_EQ(factor->num_residuals(), 6);
   ASSERT_EQ(factor->get_num_params(), 2);
 }
@@ -29,8 +31,10 @@ TEST(BetweenFactor, sizes) {
 TEST(BetweenFactor, zero_residual) {
   Vec7 i = pose_i();
   Vec7 j = pose_j();
-  const auto factor =
-      BetweenFactor::create(i.data(), j.data(), relative_pose(i, j));
+  const auto factor = BetweenFactor::create(i.data(),
+                                            j.data(),
+                                            relative_pose(i, j),
+                                            Mat6::Identity());
   const auto ptrs = factor->get_param_ptrs();
   Vec6 r;
   ASSERT_TRUE(factor->eval(ptrs.data(), r.data(), nullptr));
@@ -45,7 +49,8 @@ TEST(BetweenFactor, residual_is_the_relative_error) {
   const Mat4 T_err = tf(euler321(Vec3{0.0, 0.0, 0.05}), Vec3{0.1, 0.0, 0.0});
   const Mat4 T_ij = relative_pose(i, j) * T_err.inverse();
 
-  const auto factor = BetweenFactor::create(i.data(), j.data(), T_ij);
+  const auto factor =
+      BetweenFactor::create(i.data(), j.data(), T_ij, Mat6::Identity());
   const auto ptrs = factor->get_param_ptrs();
   Vec6 r;
   ASSERT_TRUE(factor->eval(ptrs.data(), r.data(), nullptr));

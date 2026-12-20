@@ -40,10 +40,8 @@ public:
                 const Mat6 &covar);
 
   /** Create the factor between the poses `T_i` and `T_j` */
-  static BetweenFactorPtr create(double *T_i,
-                                 double *T_j,
-                                 const Mat4 &T_ij,
-                                 const Mat6 &covar = Mat6::Identity());
+  static BetweenFactorPtr
+  create(double *T_i, double *T_j, const Mat4 &T_ij, const Mat6 &covar);
 
   /** Get covariance matrix */
   Mat6 get_covariance_matrix() const;
