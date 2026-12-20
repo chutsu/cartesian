@@ -66,8 +66,8 @@ add_library(
   lib/calib/CalibInit.cpp
   lib/calib/CalibProblem.cpp
   lib/calib/CalibTarget.cpp
-  lib/calib/CalibTargetConfig.cpp
   lib/calib/CalibTargetChain.cpp
+  lib/calib/CalibTargetConfig.cpp
   lib/calib/CalibTargetGeometry.cpp
   lib/calib/CameraChain.cpp
   lib/calib/charuco/Charuco.cpp
@@ -78,6 +78,7 @@ add_library(
   lib/calib/CalibTargetDetector.cpp
   lib/calib/LissajousTrajectory.cpp
   lib/calib/SolvePnp.cpp
+  lib/calib/TransformChain.cpp
   # camera
   lib/camera/BrownConrady4.cpp
   lib/camera/CameraGeometry.cpp
@@ -159,6 +160,7 @@ add_executable(unittests
   tests/calib/TestCheckerboard.cpp
   tests/calib/TestCornerRefinement.cpp
   tests/calib/TestLissajousTrajectory.cpp
+  tests/calib/TestTransformChain.cpp
   # camera
   tests/camera/TestBrownConrady4.cpp
   tests/camera/TestKannalaBrandt4.cpp
