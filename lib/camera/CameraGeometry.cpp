@@ -91,7 +91,7 @@ void CameraGeometry::back_project(const Vec2 &x, Vec3 &ray) const {
 Vec3 CameraGeometry::unit_ray(const Vec2 &x) const {
   Vec3 ray;
   back_project(x, ray);
-  return ray.normalized();
+  return ray;
 }
 
 Vec2 CameraGeometry::undistort(const Vec2 &z) const {

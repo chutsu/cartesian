@@ -42,10 +42,10 @@ struct CameraGeometry {
   /** Parameters Jacobian */
   MatX params_jacobian(const Vec3 &p_C) const;
 
-  /** Back project */
+  /** Back project pixel `x` to a ray of unit length */
   void back_project(const Vec2 &x, Vec3 &ray) const;
 
-  /** Unit ray through pixel `x`, also for rays 90 deg or more off axis */
+  /** Unit ray through pixel `x`, same as `back_project` */
   Vec3 unit_ray(const Vec2 &x) const;
 
   /** Undistort */

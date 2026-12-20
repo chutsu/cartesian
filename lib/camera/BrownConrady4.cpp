@@ -194,9 +194,7 @@ void BrownConrady4::back_project(const VecX &params,
 
   const VecX dist_params = params.tail(params.size() - 4);
   const Vec2 kp = radtan4_undistort(dist_params, p);
-  ray.x() = kp.x();
-  ray.y() = kp.y();
-  ray.z() = 1.0;
+  ray = Vec3{kp.x(), kp.y(), 1.0}.normalized();
 }
 
 Vec2 BrownConrady4::undistort(const VecX &params, const Vec2 &z) const {

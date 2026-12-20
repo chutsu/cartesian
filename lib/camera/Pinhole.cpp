@@ -147,9 +147,7 @@ void Pinhole::back_project(const VecX &params, const Vec2 &x, Vec3 &ray) const {
   const double px = (x.x() - cx) / fx;
   const double py = (x.y() - cy) / fy;
 
-  ray.x() = px;
-  ray.y() = py;
-  ray.z() = 1.0;
+  ray = Vec3{px, py, 1.0}.normalized();
 }
 
 Vec2 Pinhole::undistort(const VecX &params, const Vec2 &z) const {

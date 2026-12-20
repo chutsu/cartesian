@@ -206,6 +206,29 @@ static Vec2 opencv_undistort_point(const VecX &cam_params, const Vec2 &kp) {
   return kp_opencv;
 }
 
+TEST(BrownConrady4, back_project_is_a_unit_ray) {
+  BrownConrady4 camera;
+  Vec2i cam_res;
+  VecX params;
+  setup_test(cam_res, params);
+
+  int num_valid = 0;
+  for (int i = 0; i < 100; i++) {
+    const Vec3 p_C{randf(-0.5, 0.5), randf(-0.5, 0.5), randf(0.5, 5.0)};
+    Vec2 z;
+    if (camera.project(cam_res, params, p_C, z) != 0) {
+      continue;
+    }
+
+    Vec3 ray;
+    camera.back_project(params, z, ray);
+    ASSERT_NEAR(ray.norm(), 1.0, 1e-12);
+    ASSERT_LT((ray - p_C.normalized()).norm(), 1e-4);
+    num_valid++;
+  }
+  ASSERT_GT(num_valid, 50);
+}
+
 TEST(BrownConrady4, undistort) {
   // Setup
   BrownConrady4 camera;

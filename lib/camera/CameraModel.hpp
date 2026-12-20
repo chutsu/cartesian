@@ -24,7 +24,11 @@ struct CameraModel {
   /** Jacobian of the projection w.r.t. the camera parameters (2xN) */
   virtual MatX params_jacobian(const VecX &params, const Vec3 &p_C) const = 0;
 
-  /** Back project pixel `x` to a ray in the camera frame */
+  /**
+   * Back project pixel `x` to a ray in the camera frame, of unit length. It
+   * can point 90 degrees or more off the optical axis, for the models that see
+   * that far (z < 0).
+   */
   virtual void back_project(const VecX &params,
                             const Vec2 &x,
                             Vec3 &ray) const = 0;

@@ -39,4 +39,25 @@ TEST(Pinhole, pinhole_project) {
   ASSERT_FLOAT_EQ(z_hat(1), 240.0);
 }
 
+TEST(Pinhole, back_project_is_a_unit_ray) {
+  const Vec2i cam_res = {640, 480};
+  const double fx = pinhole_focal(cam_res[0], 90.0);
+  VecX params(4);
+  params << fx, fx, 320.0, 240.0;
+
+  Pinhole camera;
+  for (int i = 0; i < 100; i++) {
+    const Vec3 p_C{randf(-0.5, 0.5), randf(-0.5, 0.5), randf(0.5, 5.0)};
+    Vec2 z;
+    if (camera.project(cam_res, params, p_C, z) != 0) {
+      continue;
+    }
+
+    Vec3 ray;
+    camera.back_project(params, z, ray);
+    ASSERT_NEAR(ray.norm(), 1.0, 1e-12);
+    ASSERT_LT((ray - p_C.normalized()).norm(), 1e-9);
+  }
+}
+
 } // namespace cartesian
