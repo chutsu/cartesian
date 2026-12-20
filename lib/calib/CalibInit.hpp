@@ -2,6 +2,7 @@
 #include "../core/Core.hpp"
 #include "../core/SO3.hpp"
 #include "../calib/aprilgrid/AprilGridConfig.hpp"
+#include "../ceres/CeresBlock.hpp"
 #include "../ceres/CeresFactor.hpp"
 #include "../factors/CalibCameraFactor.hpp"
 #include "../ceres/PoseManifold.hpp"

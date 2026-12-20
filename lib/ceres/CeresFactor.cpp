@@ -73,17 +73,6 @@ bool CeresFactor::Evaluate(double const *const *params,
   return true;
 }
 
-CeresBlock add_factor(ceres::Problem &problem,
-                      const FactorPtr &factor,
-                      ceres::LossFunction *loss) {
-  CeresBlock block;
-  block.cost = CeresFactor::create(factor);
-  block.id = problem.AddResidualBlock(block.cost.get(),
-                                      loss,
-                                      factor->get_param_ptrs());
-  return block;
-}
-
 RobustLoss ceres_robust_loss(const ceres::LossFunction *loss) {
   if (loss == nullptr) {
     return nullptr;

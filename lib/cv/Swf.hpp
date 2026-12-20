@@ -3,6 +3,7 @@
 #include <map>
 #include <set>
 
+#include "../ceres/CeresBlock.hpp"
 #include "../ceres/CeresFactor.hpp"
 #include "../ceres/PoseManifold.hpp"
 #include "../ceres/TiltManifold.hpp"

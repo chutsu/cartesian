@@ -3,6 +3,7 @@
 #include "core/Logger.hpp"
 #include "sim/SimCircle.hpp"
 #include "sim/SimImu.hpp"
+#include "ceres/CeresBlock.hpp"
 #include "ceres/CeresFactor.hpp"
 #include "factors/ImuFactor.hpp"
 #include "imu/ImuBiases.hpp"

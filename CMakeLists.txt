@@ -96,6 +96,7 @@ add_library(
   lib/factors/MarginalizationFactor.cpp
   lib/factors/ParamBlock.cpp
   # ceres
+  lib/ceres/CeresBlock.cpp
   lib/ceres/CeresFactor.cpp
   lib/ceres/PoseManifold.cpp
   lib/ceres/TiltManifold.cpp
@@ -186,6 +187,9 @@ add_executable(unittests
   tests/factors/TestMarginalizationFactor.cpp
   tests/factors/TestParamBlock.cpp
   # ceres
+  tests/ceres/TestCeresBlock.cpp
+  tests/ceres/TestCeresFactor.cpp
+  tests/ceres/TestPoseManifold.cpp
   tests/ceres/TestTiltManifold.cpp
   # core
   tests/core/TestLogger.cpp

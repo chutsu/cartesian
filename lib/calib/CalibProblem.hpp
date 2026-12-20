@@ -6,6 +6,7 @@
 #include "../camera/CameraGeometry.hpp"
 #include "../imu/ImuBuffer.hpp"
 #include "../imu/ImuGeometry.hpp"
+#include "../ceres/CeresBlock.hpp"
 #include "../ceres/CeresFactor.hpp"
 #include "../imu/ImuBiases.hpp"
 #include "../ceres/PoseManifold.hpp"
