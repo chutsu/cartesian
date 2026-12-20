@@ -12,11 +12,11 @@ BetweenFactor::BetweenFactor(const std::vector<double *> &param_ptrs,
       covar_{covar}, info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {
 }
 
-BetweenFactorPtr BetweenFactor::create(double *T_WBi,
-                                       double *T_WBj,
+BetweenFactorPtr BetweenFactor::create(double *T_i,
+                                       double *T_j,
                                        const Mat4 &T_ij,
                                        const Mat6 &covar) {
-  const std::vector<double *> param_ptrs{T_WBi, T_WBj};
+  const std::vector<double *> param_ptrs{T_i, T_j};
   const std::vector<ParamBlock::Type> param_types{ParamBlock::POSE,
                                                   ParamBlock::POSE};
   return std::make_shared<BetweenFactor>(param_ptrs, param_types, T_ij, covar);

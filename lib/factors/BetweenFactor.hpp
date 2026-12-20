@@ -11,8 +11,8 @@ using BetweenFactorPtr = std::shared_ptr<BetweenFactor>;
  * Between factor
  *
  * A measurement `T_ij` of the pose of frame `j` relative to frame `i`, such as
- * the odometry between two keyframes or a loop closure. With the poses `T_WBi`
- * and `T_WBj` the residual is the error of the relative pose, expressed in
+ * the odometry between two keyframes or a loop closure. With the poses `T_i`
+ * and `T_j` the residual is the error of the relative pose, expressed in
  * frame `i`:
  *
  *   e_r = C_i' * (r_j - r_i) - r_ij
@@ -39,9 +39,9 @@ public:
                 const Mat4 &T_ij,
                 const Mat6 &covar);
 
-  /** Create the factor between the poses `T_WBi` and `T_WBj` */
-  static BetweenFactorPtr create(double *T_WBi,
-                                 double *T_WBj,
+  /** Create the factor between the poses `T_i` and `T_j` */
+  static BetweenFactorPtr create(double *T_i,
+                                 double *T_j,
                                  const Mat4 &T_ij,
                                  const Mat6 &covar = Mat6::Identity());
 
