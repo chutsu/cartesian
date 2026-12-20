@@ -92,6 +92,7 @@ add_library(
   lib/factors/CameraFactor.cpp
   lib/factors/Factor.cpp
   lib/factors/GnssFactor.cpp
+  lib/factors/GnssHeadingFactor.cpp
   lib/factors/ImuFactor.cpp
   lib/factors/MarginalizationFactor.cpp
   lib/factors/ParamBlock.cpp
@@ -183,6 +184,7 @@ add_executable(unittests
   tests/factors/TestCalibCameraImuFactor.cpp
   tests/factors/TestCameraFactor.cpp
   tests/factors/TestGnssFactor.cpp
+  tests/factors/TestGnssHeadingFactor.cpp
   tests/factors/TestImuFactor.cpp
   tests/factors/TestMarginalizationFactor.cpp
   tests/factors/TestParamBlock.cpp
