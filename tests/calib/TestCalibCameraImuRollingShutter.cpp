@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <fstream>
 
 #include "calib/CalibCameraImu.hpp"
 #include "calib/LissajousTrajectory.hpp"
@@ -226,6 +227,43 @@ TEST(CalibCameraImu, readout_time_lowers_the_cost_of_a_rolling_shutter) {
          with.final_cost,
          without.final_cost);
   ASSERT_LT(with.final_cost, without.final_cost);
+}
+
+/** Write a config with a target only, so that no data is loaded */
+static std::string write_config(const std::string &name,
+                                const std::string &readout_time_line) {
+  const fs::path dir = fs::temp_directory_path() / "cartesian_readout_config";
+  fs::create_directories(dir);
+  const fs::path path = dir / (name + ".yaml");
+
+  std::ofstream config{path};
+  config << "data_path: \"" << dir.string() << "\"\n";
+  config << readout_time_line << "\n";
+  config << "target0:\n";
+  config << "  target_type: \"aprilgrid\"\n";
+  config << "  tag_rows: 6\n";
+  config << "  tag_cols: 6\n";
+  config << "  tag_size: 0.088\n";
+  config << "  tag_spacing: 0.3\n";
+  return path.string();
+}
+
+TEST(CalibCameraImu, readout_time_from_config) {
+  CalibCameraImu calib{write_config("with", "readout_time: 0.02")};
+  ASSERT_TRUE(calib.estimate_readout_time);
+  ASSERT_NEAR(calib.readout_time_, 0.02, 1e-12);
+}
+
+TEST(CalibCameraImu, no_readout_time_in_config_is_a_global_shutter) {
+  CalibCameraImu calib{write_config("without", "")};
+  ASSERT_FALSE(calib.estimate_readout_time);
+  ASSERT_EQ(calib.readout_time_, 0.0);
+}
+
+TEST(CalibCameraImu, invalid_readout_time_in_config) {
+  ASSERT_ANY_THROW(
+      CalibCameraImu{write_config("negative", "readout_time: -0.01")});
+  ASSERT_ANY_THROW(CalibCameraImu{write_config("large", "readout_time: 0.5")});
 }
 
 } // namespace cartesian

@@ -6,7 +6,20 @@
 namespace cartesian {
 
 CalibCameraImu::CalibCameraImu(const std::string &config_file)
-    : CalibProblem{config_file} {}
+    : CalibProblem{config_file} {
+  // Parse the rolling shutter readout time [s], the initial value of the
+  // estimate. Without it the camera is a global shutter
+  config_t config{config_file};
+  if (yaml_has_key(config, "readout_time")) {
+    parse(config, "readout_time", readout_time_);
+    if (readout_time_ < 0.0 || readout_time_ > 0.1) {
+      FATAL("Invalid readout_time [%f] in [%s], expected [0, 0.1] seconds!",
+            readout_time_,
+            config_file.c_str());
+    }
+    estimate_readout_time = true;
+  }
+}
 
 std::pair<int, int> CalibCameraImu::find_optimal_target() {
   int best_count = 0;
