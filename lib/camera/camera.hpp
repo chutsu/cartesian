@@ -4,3 +4,4 @@
 #include "CameraModel.hpp"
 #include "KannalaBrandt4.hpp"
 #include "Pinhole.hpp"
+#include "UnifiedCameraModel.hpp"

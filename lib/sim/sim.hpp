@@ -6,4 +6,5 @@
 #include "SimCircle.hpp"
 #include "SimImu.hpp"
 #include "SimTarget.hpp"
+#include "SimTrajectory.hpp"
 #include "SimVio.hpp"
