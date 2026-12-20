@@ -155,6 +155,7 @@ add_executable(unittests
   tests/calib/TestAprilGridDetector.cpp
   tests/calib/TestCalibCamera.cpp
   tests/calib/TestCalibCameraImu.cpp
+  tests/calib/TestCalibCameraImuRollingShutter.cpp
   tests/calib/TestCalibCameraLidar.cpp
   tests/calib/TestCalibInit.cpp
   tests/calib/TestCalibProblem.cpp

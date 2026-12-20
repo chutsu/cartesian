@@ -1,0 +1,231 @@
+#include <gtest/gtest.h>
+
+#include "calib/CalibCameraImu.hpp"
+#include "calib/LissajousTrajectory.hpp"
+#include "sim/SimCalib.hpp"
+#include "timeline/timeline.hpp"
+
+namespace cartesian {
+
+/**
+ * Camera views of camera 0 with a rolling shutter, a point on the row `v` is
+ * captured `readout * v / height` after the first row, which is at the image
+ * timestamp. The row of a point depends on the pose it is captured at, so the
+ * row is found by iterating.
+ */
+static void simulate_rolling_shutter_views(const SimCalib &sim,
+                                           const double duration,
+                                           const double readout,
+                                           Timeline &timeline) {
+  const auto target_config = sim.target_configs.at(0);
+  const Mat4 T_WT0 = sim.target_poses.at(0);
+  const Mat4 T_TO = target_config.get_center_relative_pose();
+  const double calib_width = target_config.get_width_height().x();
+  const double calib_height = target_config.get_width_height().y();
+  const LissajousTrajectory traj{"fig8-horiz",
+                                 0,
+                                 T_WT0,
+                                 T_TO,
+                                 calib_width,
+                                 calib_height,
+                                 0.5,
+                                 duration};
+
+  const auto &camera = sim.cameras.at(0);
+  const double height = camera.resolution.y();
+  const Mat4 T_C0C0 = tf(camera.extrinsic);
+
+  for (const auto &[ts, _] : sim.camera_poses) {
+    // The trajectory is only defined for [0, duration], the last rows of the
+    // last frames would be captured after it
+    if (ts + sec2ts(readout) > sec2ts(duration)) {
+      continue;
+    }
+
+    auto target = std::make_shared<AprilGrid>(ts, 0, target_config);
+
+    for (int tag_id = 0; tag_id < target_config.get_num_tags(); ++tag_id) {
+      for (int corner = 0; corner < 4; ++corner) {
+        const Vec3 p_Tj = target_config.get_object_point(tag_id, corner);
+
+        // Row of the point and the pose at its capture time
+        double row = 0.0;
+        Vec2 z{0.0, 0.0};
+        bool visible = true;
+        for (int iter = 0; iter < 5; ++iter) {
+          const timestamp_t ts_row = ts + sec2ts(readout * row / height);
+          const Mat4 T_WS = traj.get_pose(ts_row);
+          const Mat4 T_CiTj = T_C0C0.inverse() * T_WS.inverse() * T_WT0;
+          const Vec3 p_Ci = tf_point(T_CiTj, p_Tj);
+          if (camera.camera_model->project(camera.resolution,
+                                           camera.intrinsic,
+                                           p_Ci,
+                                           z) != 0) {
+            visible = false;
+            break;
+          }
+          row = z.y();
+        }
+
+        if (visible) {
+          target->add(tag_id, corner, z);
+        }
+      }
+    }
+
+    timeline.add(ts, 0, target);
+  }
+}
+
+struct ReadoutResult {
+  double readout_time;
+  double time_delay;
+  double final_cost;
+};
+
+static ReadoutResult run_calibration(const double gt_readout,
+                                     const bool estimate_readout_time,
+                                     const double duration = 4.0) {
+  SimCalib sim;
+  sim.sim_camimu_calib(10.0, "fig8-horiz", 0.5, duration, 0.0);
+
+  // Rolling shutter views of camera 0, and the imu of the simulation
+  Timeline timeline;
+  simulate_rolling_shutter_views(sim, duration, gt_readout, timeline);
+  for (const auto &[ts, _] : sim.imu_acc) {
+    timeline.add(ts, sim.imu_acc.at(ts), sim.imu_gyr.at(ts));
+  }
+
+  CalibCameraImu calib;
+  calib.verbose = false;
+  calib.estimate_time_delay = true;
+  calib.estimate_readout_time = estimate_readout_time;
+
+  calib.add_target(sim.target_configs[0], sim.targets.at(0).extrinsic);
+  const auto &camera = sim.cameras.at(0);
+  calib.add_camera(camera.camera_id,
+                   camera.camera_model->type(),
+                   camera.resolution,
+                   camera.intrinsic,
+                   camera.extrinsic);
+  for (auto &[imu_id, imu] : sim.imus) {
+    calib.add_imu(imu_id, imu.imu_params, imu.extrinsic);
+  }
+
+  for (const auto &ts : timeline.timestamps) {
+    for (const auto &event : timeline.getEvents(ts)) {
+      if (auto target_event = dynamic_cast<CalibTargetEvent *>(event)) {
+        calib.add_measurement(ts,
+                              target_event->camera_id,
+                              target_event->calib_target);
+      }
+      if (auto imu_event = dynamic_cast<ImuEvent *>(event)) {
+        calib.add_measurement(ts, imu_event->acc, imu_event->gyr);
+      }
+    }
+  }
+
+  // clang-format off
+  Mat4 T_C0S;
+  T_C0S << 0.0, 1.0, 0.0, 0.1,
+           1.0, 0.0, 0.0, 0.2,
+           0.0, 0.0, 1.0, 0.3,
+           0.0, 0.0, 0.0, 1.0;
+  // clang-format on
+  const Vec7 imu_extrinsic = tf_vec(T_C0S);
+  double *imu0_ext = calib.imu_geometries.at(0)->extrinsic.data();
+  for (int i = 0; i < 7; i++) {
+    imu0_ext[i] = imu_extrinsic[i];
+  }
+  calib.solve();
+
+  return ReadoutResult{calib.readout_time_,
+                       calib.time_delay_,
+                       calib.final_cost};
+}
+
+TEST(CalibCameraImu, readout_time_is_not_estimated_by_default) {
+  const auto r = run_calibration(0.03, false, 2.0);
+  ASSERT_EQ(r.readout_time, 0.0);
+}
+
+TEST(CalibCameraImu, readout_time_needs_the_time_delay) {
+  CalibCameraImu calib;
+  calib.verbose = false;
+  calib.estimate_time_delay = false;
+  calib.estimate_readout_time = true;
+
+  SimCalib sim;
+  sim.sim_camimu_calib(10.0, "fig8-horiz", 0.5, 2.0, 0.0);
+  calib.add_target(sim.target_configs[0], sim.targets.at(0).extrinsic);
+  const auto &camera = sim.cameras.at(0);
+  calib.add_camera(camera.camera_id,
+                   camera.camera_model->type(),
+                   camera.resolution,
+                   camera.intrinsic,
+                   camera.extrinsic);
+  for (auto &[imu_id, imu] : sim.imus) {
+    calib.add_imu(imu_id, imu.imu_params, imu.extrinsic);
+  }
+
+  Timeline timeline;
+  simulate_rolling_shutter_views(sim, 2.0, 0.0, timeline);
+  for (const auto &[ts, _] : sim.imu_acc) {
+    timeline.add(ts, sim.imu_acc.at(ts), sim.imu_gyr.at(ts));
+  }
+
+  bool threw = false;
+  try {
+    for (const auto &ts : timeline.timestamps) {
+      for (const auto &event : timeline.getEvents(ts)) {
+        if (auto target_event = dynamic_cast<CalibTargetEvent *>(event)) {
+          calib.add_measurement(ts,
+                                target_event->camera_id,
+                                target_event->calib_target);
+        }
+        if (auto imu_event = dynamic_cast<ImuEvent *>(event)) {
+          calib.add_measurement(ts, imu_event->acc, imu_event->gyr);
+        }
+      }
+    }
+  } catch (const std::invalid_argument &) { threw = true; }
+  ASSERT_TRUE(threw);
+}
+
+TEST(CalibCameraImu, readout_time_sim) {
+  printf("\n");
+  printf("  Estimated readout time\n");
+  printf("  %s\n", std::string(60, '=').c_str());
+  printf("  %-8s  %-10s  %-10s  %-10s  %-12s\n",
+         "gt[ms]",
+         "est[ms]",
+         "err[ms]",
+         "td[ms]",
+         "cost");
+  printf("  %s\n", std::string(60, '-').c_str());
+
+  const std::vector<double> readouts = {0.0, 0.03};
+  for (const double gt : readouts) {
+    const auto r = run_calibration(gt, true);
+    printf("  %8.2f  %10.3f  %10.3f  %10.3f  %12.4e\n",
+           gt * 1000.0,
+           r.readout_time * 1000.0,
+           std::abs(r.readout_time - gt) * 1000.0,
+           r.time_delay * 1000.0,
+           r.final_cost);
+    EXPECT_NEAR(r.readout_time, gt, 0.005);
+  }
+  printf("  %s\n\n", std::string(60, '=').c_str());
+}
+
+TEST(CalibCameraImu, readout_time_lowers_the_cost_of_a_rolling_shutter) {
+  const double gt = 0.03;
+  const auto with = run_calibration(gt, true);
+  const auto without = run_calibration(gt, false);
+  printf("\n  cost with readout %.4e, without %.4e\n\n",
+         with.final_cost,
+         without.final_cost);
+  ASSERT_LT(with.final_cost, without.final_cost);
+}
+
+} // namespace cartesian

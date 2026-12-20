@@ -250,9 +250,12 @@ void CalibCameraImu::add_view(const timestamp_t ts, const Mat4 &T_WS) {
   // Setup
   const auto [ts_km1, ts_k] = last_two_keys(poses);
 
-  // Add time delay parameter
+  // Add time delay and readout time parameters
   if (time_delay_added_ == false) {
     add_time_delay();
+  }
+  if (estimate_readout_time && readout_time_added_ == false) {
+    add_readout_time();
   }
 
   // Add vision factors
@@ -270,6 +273,25 @@ void CalibCameraImu::add_view(const timestamp_t ts, const Mat4 &T_WS) {
   camera_buffers.clear();
 }
 
+void CalibCameraImu::add_readout_time() {
+  if (readout_time_added_) {
+    return;
+  }
+
+  // The readout time of a camera is positive and below 100 ms
+  problem->AddParameterBlock(&readout_time_, 1);
+  problem->SetParameterLowerBound(&readout_time_, 0, 0.0);
+  problem->SetParameterUpperBound(&readout_time_, 0, 0.1);
+
+  readout_time_added_ = true;
+}
+
+void CalibCameraImu::print_readout_time(FILE *fp) const {
+  fprintf(fp, "readout_time:\n");
+  fprintf(fp, "  data: %f  # [s]\n", readout_time_);
+  fprintf(fp, "\n");
+}
+
 FactorPtr CalibCameraImu::create_camera_error(
     const timestamp_t ts_km1,
     const timestamp_t ts_k,
@@ -284,8 +306,13 @@ FactorPtr CalibCameraImu::create_camera_error(
     const Vec2 &z_km1,
     const Vec2 &z_k) {
   (void) z_km1;
+  if (estimate_readout_time && estimate_time_delay == false) {
+    throw std::invalid_argument(
+        "CalibCameraImu: estimate_readout_time needs estimate_time_delay!");
+  }
   const auto mode = estimate_time_delay ? CalibCameraImuFactor::POSE_INTERP
                                         : CalibCameraImuFactor::STANDARD;
+  double *readout_time = estimate_readout_time ? &readout_time_ : nullptr;
   return CalibCameraImuFactor::create(mode,
                                       ts_km1,
                                       ts_k,
@@ -297,7 +324,9 @@ FactorPtr CalibCameraImu::create_camera_error(
                                       target_pose,
                                       time_delay,
                                       point_id,
-                                      z_k);
+                                      z_k,
+                                      eye(2),
+                                      readout_time);
 }
 
 void CalibCameraImu::add_imu_error(const timestamp_t ts_km1,
@@ -437,6 +466,9 @@ void CalibCameraImu::solve() {
     print_camera_geometries(stdout);
     print_imu_geometries(stdout);
     print_time_delay(stdout);
+    if (estimate_readout_time) {
+      print_readout_time(stdout);
+    }
 
     printf("-----------------\n");
     printf("\n");
@@ -461,6 +493,9 @@ void CalibCameraImu::solve() {
     std::cout << summary.BriefReport() << std::endl << std::endl;
     // std::cout << summary.FullReport() << std::endl << std::endl;
     print_summary(stdout);
+    if (estimate_readout_time) {
+      print_readout_time(stdout);
+    }
   }
 }
 

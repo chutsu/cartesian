@@ -12,9 +12,15 @@ struct CalibCameraImu : CalibProblem {
   // Settings
   bool verbose = true;
   bool estimate_time_delay = true;
+  bool estimate_readout_time = false; // Needs `estimate_time_delay`
   int max_iters = 100;
   int num_iters = 0;
   double final_cost = 0.0;
+
+  // Rolling shutter readout time [s], the pixel on row `v` of an image with
+  // `height` rows is captured `readout_time_ * v / height` after the first row
+  double readout_time_ = 0.0;
+  bool readout_time_added_ = false;
 
   // Residuals
   using CameraResiduals = std::map<int, FactorPtrs>;
@@ -38,6 +44,12 @@ struct CalibCameraImu : CalibProblem {
   CalibCameraImu() = default;
   CalibCameraImu(const std::string &config_file);
   virtual ~CalibCameraImu() = default;
+
+  /** Add the rolling shutter readout time parameter to the problem */
+  void add_readout_time();
+
+  /** Print the rolling shutter readout time */
+  void print_readout_time(FILE *fp) const;
 
   /** Find target with the most observations */
   std::pair<int, int> find_optimal_target();
