@@ -95,6 +95,19 @@ CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,
   throw std::runtime_error("Invalid CalibCameraImuFactor mode!");
 }
 
+void CalibCameraImuFactor::zero_jacobians(double **jacs) const {
+  if (jacs == nullptr) {
+    return;
+  }
+
+  for (size_t i = 0; i < param_types_.size(); i++) {
+    if (jacs[i] != nullptr) {
+      const int local_size = ParamBlock::get_local_size(param_types_[i]);
+      Eigen::Map<MatXRowMajor>(jacs[i], num_residuals_, local_size).setZero();
+    }
+  }
+}
+
 bool CalibCameraImuFactor::valid() const { return valid_; }
 
 Mat2 CalibCameraImuFactor::get_covariance_matrix() const { return covar_; }
@@ -132,6 +145,7 @@ bool CalibCameraImuFactor::eval_std(double const *const *params,
     Eigen::Map<Vec2> r(res);
     r.setZero();
     residuals_.setZero();
+    zero_jacobians(jacs);
     return true;
   }
 
@@ -294,6 +308,7 @@ bool CalibCameraImuFactor::eval_pi(double const *const *params,
     Eigen::Map<Vec2> r(res);
     r.setZero();
     residuals_.setZero();
+    zero_jacobians(jacs);
     return true;
   }
 

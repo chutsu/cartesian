@@ -25,8 +25,8 @@ using CalibCameraImuFactorPtr = std::shared_ptr<CalibCameraImuFactor>;
  * extrinsic of the target point's tag w.r.t. the target, `T_C0S` the imu
  * extrinsic and `T_C0Ci` the camera extrinsic, both w.r.t. camera 0. The
  * residual is 2D, in pixels, weighted by the square root information of the
- * pixel covariance. It is zero if `p_Ci` does not project into the image (see
- * `valid()`).
+ * pixel covariance. The residual and the Jacobians are zero if `p_Ci` does not
+ * project into the image (see `valid()`).
  *
  * The mode selects the sensor pose `T_WS`:
  *
@@ -67,6 +67,9 @@ private:
   // Evaluation
   mutable bool valid_ = true; // Last eval validity
   mutable Vec2 residuals_;    // Last residuals
+
+  /** Zero the Jacobians that are asked for, the point is not valid */
+  void zero_jacobians(double **jacs) const;
 
 public:
   /** Constructor, `z_k` is the measured pixel and `covar` its covariance */

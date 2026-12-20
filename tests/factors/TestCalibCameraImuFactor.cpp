@@ -335,4 +335,92 @@ TEST(CalibCameraImuFactor, evaluate_pose_interp) {
   EXPECT_TRUE(res->check_jacobian(8, "J_sensor_pose_km1", h, tol, verbose));
 }
 
+/** Evaluate with Jacobian buffers full of ones, true if all are zeroed */
+static void eval_invalid(const CalibCameraImuFactorPtr &factor,
+                         Vec2 &r,
+                         double &jac_norm) {
+  const auto ptrs = factor->get_param_ptrs();
+  const auto &types = factor->get_param_types();
+  std::vector<MatXRowMajor> J(ptrs.size());
+  std::vector<double *> jacs(ptrs.size());
+  for (size_t i = 0; i < ptrs.size(); i++) {
+    J[i] = MatXRowMajor::Ones(2, ParamBlock::get_local_size(types[i]));
+    jacs[i] = J[i].data();
+  }
+
+  r = Vec2::Ones();
+  ASSERT_TRUE(factor->eval(ptrs.data(), r.data(), jacs.data()));
+  jac_norm = 0.0;
+  for (const auto &Ji : J) {
+    jac_norm += Ji.norm();
+  }
+}
+
+TEST(CalibCameraImuFactor, invalid_projection_has_zero_residual_and_jacobians) {
+  // Setup
+  auto target_config = setup_aprilgrid_config();
+  auto sensor_pose = setup_sensor_pose();
+  auto target_pose = setup_target_pose();
+  auto imu_extrinsic = setup_imu_extrinsic();
+  auto imu_geometry = setup_imu_geometry(0, imu_extrinsic);
+  auto camera_geometry = setup_camera_geometry(0, setup_camera_extrinsic());
+  auto target_geometry =
+      setup_target_geometry(target_config, setup_target_extrinsic());
+
+  std::vector<int> point_ids;
+  Vec2s keypoints;
+  Vec3s object_points;
+  simulate_camera_measurements(target_config,
+                               target_geometry,
+                               camera_geometry,
+                               sensor_pose,
+                               target_pose,
+                               imu_extrinsic,
+                               point_ids,
+                               keypoints,
+                               object_points);
+
+  const std::vector<CalibCameraImuFactor::Mode> modes =
+      {CalibCameraImuFactor::STANDARD, CalibCameraImuFactor::POSE_INTERP};
+  for (const auto mode : modes) {
+    Vec7 pose_km1 = sensor_pose;
+    Vec7 pose_k = sensor_pose;
+    double time_delay = 0.01;
+    auto factor = CalibCameraImuFactor::create(mode,
+                                               0,
+                                               1e8,
+                                               camera_geometry,
+                                               imu_geometry,
+                                               target_geometry,
+                                               pose_km1.data(),
+                                               pose_k.data(),
+                                               target_pose.data(),
+                                               &time_delay,
+                                               point_ids[0],
+                                               keypoints[0] + Vec2{2.0, 1.0},
+                                               eye(2));
+
+    // In front of the camera: valid, non-zero residual and Jacobians
+    Vec2 r;
+    double jac_norm = 0.0;
+    eval_invalid(factor, r, jac_norm);
+    ASSERT_TRUE(factor->valid());
+    ASSERT_GT(r.norm(), 1e-3);
+    ASSERT_GT(jac_norm, 1e-3);
+
+    // Turn the sensor around, the point is behind the camera
+    pose_k = tf_vec(tf(euler321(Vec3{0.0, M_PI, 0.0}), Vec3{0.0, 0.0, 0.0}));
+    pose_km1 = pose_k;
+    eval_invalid(factor, r, jac_norm);
+    ASSERT_FALSE(factor->valid());
+    ASSERT_NEAR(r.norm(), 0.0, 1e-12);
+    ASSERT_NEAR(jac_norm, 0.0, 1e-12);
+
+    // No Jacobians asked for is fine
+    const auto ptrs = factor->get_param_ptrs();
+    ASSERT_TRUE(factor->eval(ptrs.data(), r.data(), nullptr));
+    ASSERT_FALSE(factor->valid());
+  }
+}
+
 } // namespace cartesian
