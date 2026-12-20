@@ -1,0 +1,134 @@
+#include <gtest/gtest.h>
+
+#include "ceres/PoseManifold.hpp"
+#include "core/Core.hpp"
+#include "factors/ParamBlock.hpp"
+
+namespace cartesian {
+
+static Vec7 setup_pose(const Vec3 &euler, const Vec3 &r) {
+  return tf_vec(tf(euler321(euler), r));
+}
+
+// Same rotation, the other sign of the quaternion
+static bool same_pose(const Vec7 &a, const Vec7 &b, const double tol = 1e-9) {
+  const Quat qa{a(6), a(3), a(4), a(5)};
+  const Quat qb{b(6), b(3), b(4), b(5)};
+  return (a.head<3>() - b.head<3>()).norm() < tol &&
+         qa.angularDistance(qb) < tol;
+}
+
+TEST(ParamBlock, pose_plus_minus) {
+  const Vec7 x = setup_pose(Vec3{0.3, -0.2, 0.7}, Vec3{1.0, 2.0, 3.0});
+  const Vec6 delta = (Vec6() << 0.1, -0.2, 0.3, 0.05, -0.1, 0.2).finished();
+
+  // minus(plus(x, d), x) = d
+  Vec7 y;
+  ParamBlock::plus(ParamBlock::POSE, x.data(), delta.data(), y.data());
+  Vec6 d;
+  ParamBlock::minus(ParamBlock::POSE, y.data(), x.data(), d.data());
+  ASSERT_TRUE(d.isApprox(delta, 1e-9));
+
+  // plus(x, minus(y, x)) = y
+  Vec7 y2;
+  ParamBlock::plus(ParamBlock::POSE, x.data(), d.data(), y2.data());
+  ASSERT_TRUE(same_pose(y, y2));
+}
+
+TEST(ParamBlock, pose_plus_in_place) {
+  const Vec7 x = setup_pose(Vec3{0.3, -0.2, 0.7}, Vec3{1.0, 2.0, 3.0});
+  const Vec6 delta = (Vec6() << 0.1, -0.2, 0.3, 0.05, -0.1, 0.2).finished();
+
+  Vec7 y;
+  ParamBlock::plus(ParamBlock::POSE, x.data(), delta.data(), y.data());
+  Vec7 z = x;
+  ParamBlock::plus(ParamBlock::POSE, z.data(), delta.data(), z.data());
+  ASSERT_TRUE(z.isApprox(y, 1e-12));
+}
+
+TEST(ParamBlock, pose_minus_large_rotation) {
+  // A rotation of more than 90 deg, w of the relative quaternion is negative
+  // for one of the two signs of the quaternion of y
+  const Vec7 x = setup_pose(Vec3{0.1, 0.2, 0.3}, Vec3{0.0, 0.0, 0.0});
+  const Vec6 delta = (Vec6() << 0.0, 0.0, 0.0, 2.0, 1.0, -1.5).finished();
+  Vec7 y;
+  ParamBlock::plus(ParamBlock::POSE, x.data(), delta.data(), y.data());
+
+  Vec7 y_flip = y;
+  y_flip.tail<4>() *= -1.0;
+  Vec6 d, d_flip;
+  ParamBlock::minus(ParamBlock::POSE, y.data(), x.data(), d.data());
+  ParamBlock::minus(ParamBlock::POSE, y_flip.data(), x.data(), d_flip.data());
+  ASSERT_TRUE(d.isApprox(delta, 1e-9));
+  ASSERT_TRUE(d_flip.isApprox(delta, 1e-9));
+}
+
+TEST(ParamBlock, pose_minus_zero) {
+  const Vec7 x = setup_pose(Vec3{0.3, -0.2, 0.7}, Vec3{1.0, 2.0, 3.0});
+  Vec6 d;
+  ParamBlock::minus(ParamBlock::POSE, x.data(), x.data(), d.data());
+  ASSERT_LT(d.norm(), 1e-12);
+}
+
+TEST(ParamBlock, vector_types_plus_minus) {
+  const ParamBlock::Type types[] = {ParamBlock::POINT,
+                                    ParamBlock::VELOCITY,
+                                    ParamBlock::BIAS,
+                                    ParamBlock::TIME_DELAY,
+                                    ParamBlock::INTRINSIC8,
+                                    ParamBlock::INTRINSIC9,
+                                    ParamBlock::SPEED_BIASES};
+  for (const auto type : types) {
+    const int size = ParamBlock::get_param_size(type);
+    ASSERT_EQ(size, ParamBlock::get_local_size(type));
+
+    const VecX x = VecX::LinSpaced(size, 1.0, 2.0);
+    const VecX delta = VecX::LinSpaced(size, -0.5, 0.5);
+    VecX y = VecX::Zero(size);
+    ParamBlock::plus(type, x.data(), delta.data(), y.data());
+    ASSERT_TRUE(y.isApprox(x + delta, 1e-12));
+
+    VecX d = VecX::Zero(size);
+    ParamBlock::minus(type, y.data(), x.data(), d.data());
+    ASSERT_TRUE(d.isApprox(delta, 1e-12));
+  }
+}
+
+TEST(ParamBlock, perturb_is_plus) {
+  const Vec7 x = setup_pose(Vec3{0.3, -0.2, 0.7}, Vec3{1.0, 2.0, 3.0});
+  for (int i = 0; i < 6; i++) {
+    Vec7 y = x;
+    ParamBlock::perturb(ParamBlock::POSE, i, 1e-3, y.data());
+
+    Vec6 d;
+    ParamBlock::minus(ParamBlock::POSE, y.data(), x.data(), d.data());
+    Vec6 expected = Vec6::Zero();
+    expected(i) = 1e-3;
+    ASSERT_TRUE(d.isApprox(expected, 1e-9));
+  }
+}
+
+TEST(PoseManifold, plus_minus) {
+  PoseManifold m;
+  const Vec7 x = setup_pose(Vec3{0.3, -0.2, 0.7}, Vec3{1.0, 2.0, 3.0});
+  const Vec6 delta = (Vec6() << 0.1, -0.2, 0.3, 0.05, -0.1, 0.2).finished();
+
+  Vec7 y;
+  ASSERT_TRUE(m.Plus(x.data(), delta.data(), y.data()));
+  Vec6 d;
+  ASSERT_TRUE(m.Minus(y.data(), x.data(), d.data()));
+  ASSERT_TRUE(d.isApprox(delta, 1e-9));
+}
+
+TEST(PoseManifold, minus_jacobian_is_left_inverse_of_plus_jacobian) {
+  PoseManifold m;
+  const Vec7 x = setup_pose(Vec3{0.3, -0.2, 0.7}, Vec3{1.0, 2.0, 3.0});
+
+  Eigen::Matrix<double, 7, 6, Eigen::RowMajor> J_plus;
+  Eigen::Matrix<double, 6, 7, Eigen::RowMajor> J_minus;
+  ASSERT_TRUE(m.PlusJacobian(x.data(), J_plus.data()));
+  ASSERT_TRUE(m.MinusJacobian(x.data(), J_minus.data()));
+  ASSERT_TRUE((J_minus * J_plus).isApprox(Mat6::Identity(), 1e-12));
+}
+
+} // namespace cartesian

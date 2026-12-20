@@ -175,6 +175,7 @@ add_executable(unittests
   tests/factors/TestCalibCameraImuFactor.cpp
   tests/factors/TestImuFactor.cpp
   tests/factors/TestMarginalizationFactor.cpp
+  tests/factors/TestParamBlock.cpp
   tests/factors/TestVisionFactor.cpp
   # ceres
   tests/ceres/TestTiltManifold.cpp

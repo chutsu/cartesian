@@ -185,6 +185,7 @@ using Vec = Eigen::Matrix<double, LENGTH, 1, STRIDE_TYPE>;
 using Mat2 = Eigen::Matrix<double, 2, 2>;
 using Mat3 = Eigen::Matrix<double, 3, 3>;
 using Mat4 = Eigen::Matrix<double, 4, 4>;
+using Mat6 = Eigen::Matrix<double, 6, 6>;
 using MatX = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>;
 using MatXRowMajor =
     Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;

@@ -11,20 +11,22 @@ public:
   PoseManifold() = default;
   virtual ~PoseManifold() = default;
 
-  /** Plus */
+  /** Plus, `ParamBlock::plus` of a pose */
   virtual bool Plus(const double *x,
                     const double *delta,
                     double *x_plus_delta) const;
 
-  /** Minus Jacobian */
+  /**
+   * Plus Jacobian, 7x6: [I6; 0]. This is not the derivative of the quaternion,
+   * it goes with `CeresFactor`, which pads the minimal jacobian of a factor
+   * with a zero column, so that jacobian * PlusJacobian is the minimal one.
+   */
   virtual bool PlusJacobian(const double *x, double *jacobian) const;
 
-  /** Minus */
-  virtual bool Minus(const double *x,
-                     const double *delta,
-                     double *x_minus_delta) const;
+  /** Minus, y - x in the tangent space, `ParamBlock::minus` of a pose */
+  virtual bool Minus(const double *y, const double *x, double *y_minus_x) const;
 
-  /** Minus Jacobian */
+  /** Minus Jacobian, 6x7: [I6 0], the left inverse of `PlusJacobian` */
   virtual bool MinusJacobian(const double *x, double *jacobian) const;
 
   /** Return Ambient size */

@@ -5,11 +5,6 @@
 
 namespace cartesian {
 
-static bool is_pose(const ParamBlock::Type type) {
-  return type == ParamBlock::POSE || type == ParamBlock::EXTRINSIC ||
-         type == ParamBlock::FIDUCIAL;
-}
-
 MarginalizationFactor::MarginalizationFactor(
     const std::vector<double *> &param_ptrs,
     const std::vector<ParamBlock::Type> &param_types,
@@ -174,22 +169,10 @@ MarginalizationFactor::create(const FactorPtrs &factors,
 VecX MarginalizationFactor::delta_chi(double const *const *params) const {
   VecX dx = VecX::Zero(r0_.size());
   for (size_t i = 0; i < param_ptrs_.size(); i++) {
-    const auto type = param_types_[i];
-    const int size = ParamBlock::get_param_size(type);
-    const Eigen::Map<const VecX> x(params[i], size);
-    const VecX &x_0 = x0_[i];
-
-    if (is_pose(type)) {
-      // Same convention as the PoseManifold, q = q0 * dq
-      const Quat q{x(6), x(3), x(4), x(5)};
-      const Quat q0{x_0(6), x_0(3), x_0(4), x_0(5)};
-      const Quat dq = q0.inverse() * q;
-      dx.segment<3>(offsets_[i]) = x.head<3>() - x_0.head<3>();
-      dx.segment<3>(offsets_[i] + 3) =
-          2.0 * (dq.w() < 0 ? -1.0 : 1.0) * dq.vec();
-    } else {
-      dx.segment(offsets_[i], size) = x - x_0;
-    }
+    ParamBlock::minus(param_types_[i],
+                      params[i],
+                      x0_[i].data(),
+                      dx.data() + offsets_[i]);
   }
   return dx;
 }

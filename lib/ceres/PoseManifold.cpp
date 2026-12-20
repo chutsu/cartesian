@@ -1,40 +1,18 @@
 #include "PoseManifold.hpp"
 
+#include "../factors/ParamBlock.hpp"
+
 namespace cartesian {
 
 bool PoseManifold::Plus(const double *x,
                         const double *delta,
                         double *x_plus_delta) const {
-  // Form transform
-  Mat4 T = tf(x);
-
-  // Update rotation
-  Vec3 dalpha{delta[3], delta[4], delta[5]};
-  Quat q = tf_quat(T);
-  Quat dq = quat_delta(dalpha);
-  q = q * dq;
-  q.normalize();
-
-  // Update translation
-  Vec3 dr{delta[0], delta[1], delta[2]};
-  Vec3 r = tf_trans(T);
-  r = r + dr;
-
-  // Copy results to `x_plus_delta`
-  x_plus_delta[0] = r.x();
-  x_plus_delta[1] = r.y();
-  x_plus_delta[2] = r.z();
-
-  x_plus_delta[3] = q.x();
-  x_plus_delta[4] = q.y();
-  x_plus_delta[5] = q.z();
-  x_plus_delta[6] = q.w();
-
+  ParamBlock::plus(ParamBlock::POSE, x, delta, x_plus_delta);
   return true;
 }
 
 bool PoseManifold::PlusJacobian(const double *x, double *jacobian) const {
-  // Jacobian of Plus(x, delta) w.r.t delta at delta = 0.
+  // See the header, the jacobians of the factors are padded with a zero column
   Eigen::Map<Eigen::Matrix<double, 7, 6, Eigen::RowMajor>> J(jacobian);
   UNUSED(x);
   J.topRows<6>().setIdentity();
@@ -42,19 +20,19 @@ bool PoseManifold::PlusJacobian(const double *x, double *jacobian) const {
   return true;
 }
 
-bool PoseManifold::Minus(const double *x,
-                         const double *delta,
-                         double *x_minus_delta) const {
-  UNUSED(x);
-  UNUSED(delta);
-  UNUSED(x_minus_delta);
-  return false;
+bool PoseManifold::Minus(const double *y,
+                         const double *x,
+                         double *y_minus_x) const {
+  ParamBlock::minus(ParamBlock::POSE, y, x, y_minus_x);
+  return true;
 }
 
 bool PoseManifold::MinusJacobian(const double *x, double *jacobian) const {
+  Eigen::Map<Eigen::Matrix<double, 6, 7, Eigen::RowMajor>> J(jacobian);
   UNUSED(x);
-  UNUSED(jacobian);
-  return false;
+  J.leftCols<6>().setIdentity();
+  J.rightCols<1>().setZero();
+  return true;
 }
 
 int PoseManifold::AmbientSize() const { return 7; }

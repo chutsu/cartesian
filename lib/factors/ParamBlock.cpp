@@ -34,47 +34,81 @@ int ParamBlock::get_local_size(const ParamBlock::Type type) {
   }
 }
 
+static bool is_pose(const ParamBlock::Type type) {
+  return type == ParamBlock::POSE || type == ParamBlock::EXTRINSIC ||
+         type == ParamBlock::FIDUCIAL;
+}
+
+void ParamBlock::plus(const ParamBlock::Type type,
+                      const double *x,
+                      const double *delta,
+                      double *x_plus) {
+  if (is_pose(type) == false) {
+    const int size = get_param_size(type);
+    for (int i = 0; i < size; i++) {
+      x_plus[i] = x[i] + delta[i];
+    }
+    return;
+  }
+
+  // Pose [r, q] with the quaternion stored as [x, y, z, w]. The inputs are
+  // read first, `x_plus` may be `x`
+  const Vec3 r{x[0] + delta[0], x[1] + delta[1], x[2] + delta[2]};
+  Quat q{x[6], x[3], x[4], x[5]};
+  q = q * quat_delta(Vec3{delta[3], delta[4], delta[5]});
+  q.normalize();
+
+  x_plus[0] = r.x();
+  x_plus[1] = r.y();
+  x_plus[2] = r.z();
+  x_plus[3] = q.x();
+  x_plus[4] = q.y();
+  x_plus[5] = q.z();
+  x_plus[6] = q.w();
+}
+
+void ParamBlock::minus(const ParamBlock::Type type,
+                       const double *y,
+                       const double *x,
+                       double *y_minus_x) {
+  if (is_pose(type) == false) {
+    const int size = get_param_size(type);
+    for (int i = 0; i < size; i++) {
+      y_minus_x[i] = y[i] - x[i];
+    }
+    return;
+  }
+
+  // Translation
+  const Vec3 dr{y[0] - x[0], y[1] - x[1], y[2] - x[2]};
+
+  // Rotation, dalpha = Log(q_x^-1 * q_y), the shortest one (w >= 0)
+  const Quat qx{x[6], x[3], x[4], x[5]};
+  const Quat qy{y[6], y[3], y[4], y[5]};
+  Quat dq = qx.conjugate() * qy;
+  if (dq.w() < 0.0) {
+    dq.coeffs() *= -1.0;
+  }
+  const Vec3 v = dq.vec();
+  const double n = v.norm();
+  const Vec3 dalpha = (n < 1e-12) ? Vec3{2.0 * v / dq.w()}
+                                  : Vec3{2.0 * std::atan2(n, dq.w()) / n * v};
+
+  y_minus_x[0] = dr.x();
+  y_minus_x[1] = dr.y();
+  y_minus_x[2] = dr.z();
+  y_minus_x[3] = dalpha.x();
+  y_minus_x[4] = dalpha.y();
+  y_minus_x[5] = dalpha.z();
+}
+
 void ParamBlock::perturb(const ParamBlock::Type type,
                          const int i,
                          const double step,
                          double *ptr) {
-  switch (type) {
-    case POSE:
-    case EXTRINSIC:
-    case FIDUCIAL:
-      switch (i) {
-        case 0:
-        case 1:
-        case 2:
-          // Update translation
-          ptr[i] += step;
-          break;
-        case 3:
-        case 4:
-        case 5:
-          // Update rotation
-          Vec3 dalpha{0.0, 0.0, 0.0};
-          dalpha(i - 3) = step;
-
-          Quat dq = quat_delta(dalpha);
-          Quat q{ptr[6], ptr[3], ptr[4], ptr[5]};
-          Quat q_new = q * dq;
-
-          ptr[6] = q_new.w();
-          ptr[3] = q_new.x();
-          ptr[4] = q_new.y();
-          ptr[5] = q_new.z();
-      }
-      break;
-    case POINT:
-    case VELOCITY:
-    case BIAS:
-    case TIME_DELAY:
-    case INTRINSIC8:
-    case INTRINSIC9:
-    case SPEED_BIASES: ptr[i] += step; break;
-    default: FATAL("Invalid Parameter BlockType!");
-  }
+  VecX delta = VecX::Zero(get_local_size(type));
+  delta(i) = step;
+  plus(type, ptr, delta.data(), ptr);
 }
 
 } // namespace cartesian
