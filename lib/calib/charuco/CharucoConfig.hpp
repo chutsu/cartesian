@@ -9,56 +9,48 @@
 
 namespace cartesian {
 
-/**
- * ChArUco board config
- *
- * `rows` and `cols` are the number of squares, so the board has
- * (rows - 1) x (cols - 1) inner corners, and `marker_size` is the side length
- * of the ArUco markers, which sit in the white squares. `dictionary` is the
- * name of an OpenCV predefined ArUco dictionary, e.g. "DICT_5X5_250".
- */
+/** ChArUco board config, `rows` x `cols` squares with ArUco markers */
 struct CharucoConfig : CalibTargetConfig {
-  int rows = 0;
-  int cols = 0;
-  double square_size = 0.0; // [m]
-  double marker_size = 0.0; // [m]
-  std::string dictionary = "DICT_5X5_250";
+  int rows = 0;             // Number of squares in the vertical direction
+  int cols = 0;             // Number of squares in the horizontal direction
+  double square_size = 0.0; // Side length of the squares [m]
+  double marker_size = 0.0; // Side length of the ArUco markers [m]
+  std::string dictionary = "DICT_5X5_250"; // OpenCV ArUco dictionary name
 
-  /** Get number of inner corners */
+  /** Get number of inner corners, (rows - 1) x (cols - 1) */
   int get_num_corners() const;
 
   /** Get board width and height [m] */
   double get_width() const;
   double get_height() const;
 
-  /**
-   * Get object points (corner id -> p_T) of the inner corners
-   *
-   * Corner ids and the target frame are those of OpenCV's CharucoBoard: ids
-   * are row major starting at the top left inner corner, x is right and y is
-   * down along the board, and z = 0.
-   */
+  /** Get object points (corner id -> p_T), as OpenCV's CharucoBoard */
   std::map<int, Vec3> get_object_points() const override;
 
+  /** Type of the target, "charuco" */
   std::string type() const override;
+
+  /** Copy of the config */
   CalibTargetConfigPtr clone() const override;
+
+  /** Print the config in the format of the config file */
   void print(FILE *fp) const override;
+
+  /** Parse the fields at `prefix`, the dictionary is optional */
   void parse(const config_t &config, const std::string &prefix) override;
+
+  /** Load a ChArUco detection saved by `Charuco::save` */
   CalibTargetPtr load(const fs::path &csv_path) const override;
+
+  /** Create one `CharucoDetector` per board in `configs` */
   std::vector<std::unique_ptr<CalibTargetDetector>> create_detectors(
       const std::vector<const CalibTargetConfig *> &configs) const override;
 
-  /**
-   * Get the inner corners (corner id -> p_B) in the board frame of
-   * the board frame (origin at the bottom left corner of the board, x right, y
-   * up), with the ids of `get_object_points()`: row major
-   * starting at the top left inner corner.
-   */
+  /** Get the inner corners (corner id -> p_B) in the board frame, y up */
   std::map<int, Vec3> get_board_points() const;
-
 };
 
-/** Get the OpenCV ChArUco board of a config */
+/** Get the OpenCV ChArUco board of a config, fatal if dictionary is unknown */
 cv::aruco::CharucoBoard charuco_board(const CharucoConfig &config);
 
 } // namespace cartesian

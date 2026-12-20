@@ -28,7 +28,10 @@ static cv::Mat render_checkerboard(const CheckerboardConfig &config,
     for (int c = 0; c < config.cols; ++c) {
       if ((r + c) % 2 == 0) {
         cv::rectangle(board,
-                      cv::Rect{c * square_px, r * square_px, square_px, square_px},
+                      cv::Rect{c * square_px,
+                               r * square_px,
+                               square_px,
+                               square_px},
                       cv::Scalar{0},
                       cv::FILLED);
       }
@@ -47,7 +50,9 @@ static cv::Mat render_checkerboard(const CheckerboardConfig &config,
   return image;
 }
 
-/** Max distance between the keypoints and the homography of the object points */
+/**
+ * Max distance between the keypoints and the homography of the object points
+ */
 static double homography_error(const CalibTarget &target) {
   std::vector<int> ids;
   Vec2s keypoints;
@@ -81,7 +86,9 @@ TEST(Checkerboard, object_points) {
   ASSERT_NEAR((points.at(0) - Vec3{0.0, 0.0, 0.0}).norm(), 0.0, 1e-12);
   ASSERT_NEAR((points.at(1) - Vec3{0.05, 0.0, 0.0}).norm(), 0.0, 1e-12);
   ASSERT_NEAR((points.at(8) - Vec3{0.0, 0.05, 0.0}).norm(), 0.0, 1e-12);
-  ASSERT_NEAR((points.at(55) - Vec3{7 * 0.05, 6 * 0.05, 0.0}).norm(), 0.0, 1e-12);
+  ASSERT_NEAR((points.at(55) - Vec3{7 * 0.05, 6 * 0.05, 0.0}).norm(),
+              0.0,
+              1e-12);
 }
 
 TEST(Checkerboard, measurements) {
@@ -125,7 +132,9 @@ TEST(Checkerboard, save_load) {
   ASSERT_NEAR(loaded->config.square_size, 0.05, 1e-9);
   ASSERT_EQ(loaded->get_num_detected(), 2);
   ASSERT_NEAR((loaded->keypoints.at(3) - Vec2{10.25, 20.5}).norm(), 0.0, 1e-9);
-  ASSERT_NEAR((loaded->keypoints.at(9) - Vec2{30.125, 40.0625}).norm(), 0.0, 1e-9);
+  ASSERT_NEAR((loaded->keypoints.at(9) - Vec2{30.125, 40.0625}).norm(),
+              0.0,
+              1e-9);
   fs::remove(path);
 }
 

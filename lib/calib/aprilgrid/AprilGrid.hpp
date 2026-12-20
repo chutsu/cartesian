@@ -104,7 +104,7 @@ public:
   /** Check to see if AprilGrid has specific tag id and corner index */
   bool has(const int tag_id, const int corner_index) const;
 
-  /** Add measurement of a corner of a tag, ignored if the tag is not on the grid */
+  /** Add measurement of a corner of a tag */
   void add(const int tag_id, const int corner_index, const Vec2 &kp);
 
   /** Remove measurement of a corner of a tag */

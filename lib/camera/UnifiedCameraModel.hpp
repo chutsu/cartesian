@@ -47,7 +47,8 @@ struct UnifiedCameraModel : CameraModel {
 
   /**
    * Back project pixel `x` to a unit ray. Unlike the other camera models, the
-   * ray is a unit vector, and can point 90 degrees or more off the optical axis.
+   * ray is a unit vector, and can point 90 degrees or more off the optical
+   * axis.
    */
   virtual void back_project(const VecX &params,
                             const Vec2 &x,

@@ -30,7 +30,9 @@ struct GridDetector {
                                      const bool use_harris = false,
                                      const double k = 0.04);
 
-  /** Constructor, `detector` is configured by the caller, the default is gftt */
+  /**
+   * Constructor, `detector` is configured by the caller, the default is gftt
+   */
   GridDetector(cv::Ptr<cv::Feature2D> detector = gftt());
 
   /**

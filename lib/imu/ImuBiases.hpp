@@ -6,9 +6,8 @@ namespace cartesian {
 /**
  * Imu biases
  *
- * The accelerometer and gyroscope biases, stored contiguously as
- * [acc, gyr] so that `data()` is a parameter block of type
- * `ParamBlock::IMU_BIASES`.
+ * The accelerometer and gyroscope biases, stored contiguously as [acc, gyr] so
+ * that `data()` is a parameter block of type `ParamBlock::IMU_BIASES`.
  */
 class ImuBiases {
 private:

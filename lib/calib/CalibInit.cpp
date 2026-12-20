@@ -121,11 +121,11 @@ void CalibInit::initialize_camera_intrinsics(
         init_problem->SetParameterBlockConstant(pt.data());
 
         auto resblock = CalibCameraFactor::create(camera_geometry,
-                                                 target0,
-                                                 point_id,
-                                                 relposes[ts].data(),
-                                                 keypoints[i],
-                                                 covar);
+                                                  target0,
+                                                  point_id,
+                                                  relposes[ts].data(),
+                                                  keypoints[i],
+                                                  covar);
         resblocks.push_back(resblock);
         costs.push_back(add_factor(*init_problem, resblock).cost);
       }
@@ -284,11 +284,11 @@ void CalibInit::initialize_camera_extrinsics(
           init_problem->SetParameterBlockConstant(pt.data());
 
           auto resblock = CalibCameraFactor::create(camera_geometry,
-                                                   t_geom,
-                                                   point_id,
-                                                   relposes[ts].data(),
-                                                   keypoints[i],
-                                                   covar);
+                                                    t_geom,
+                                                    point_id,
+                                                    relposes[ts].data(),
+                                                    keypoints[i],
+                                                    covar);
           resblocks.push_back(resblock);
           costs.push_back(add_factor(*init_problem, resblock).cost);
         }
@@ -332,7 +332,7 @@ Mat4 CalibInit::initialize_camera_imu_extrinsic(
     const ImuParams &imu_params) {
   // Get cam0 calibration targets and imu data
   ImuBuffer imu_buffer;
-  std::map<timestamp_t, std::shared_ptr<CalibTarget>> cam0_targets;
+  std::map<timestamp_t, CalibTargetPtr> cam0_targets;
   for (const auto &ts : timeline.timestamps) {
     for (const auto &event : timeline.getEvents(ts)) {
       if (auto target_event = dynamic_cast<CalibTargetEvent *>(event)) {

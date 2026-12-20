@@ -11,26 +11,36 @@ class CalibCameraImuFactor;
 using CalibCameraImuFactorPtr = std::shared_ptr<CalibCameraImuFactor>;
 
 /**
- * Reprojection factor of a calibration target point in a camera-imu
+ * Reprojection error of a calibration target point in a camera-imu
  * calibration, optionally with the time delay between the camera and imu.
  * The residual is 2D, in pixels, weighted by the square root information.
  */
 class CalibCameraImuFactor : public Factor {
 public:
-  /** STANDARD ignores the time delay, POSE_INTERP extrapolates the pose */
-  enum Mode { STANDARD, POSE_INTERP };
+  /** Factor mode, selects how the reprojection error is computed */
+  enum Mode {
+    STANDARD,   // Standard
+    POSE_INTERP // Interpolated pose
+  };
 
 private:
-  Mode mode_ = STANDARD;
-  timestamp_t ts_km1_;
-  timestamp_t ts_k_;
-  std::shared_ptr<CameraGeometry> camera_geometry_;
-  Vec2 z_k_;
-  Mat2 covar_;
-  Mat2 info_;
-  Mat2 sqrt_info_;
-  mutable bool valid_ = true;
-  mutable Vec2 residuals_;
+  // Config
+  Mode mode_ = STANDARD;                            // Factor mode
+  std::shared_ptr<CameraGeometry> camera_geometry_; // Camera geometry
+
+  // Measurement
+  timestamp_t ts_km1_; // Previous timestamp
+  timestamp_t ts_k_;   // Current timestamp
+  Vec2 z_k_;           // Measured pixel
+
+  // Noise model
+  Mat2 covar_;     // Covariance
+  Mat2 info_;      // Information
+  Mat2 sqrt_info_; // Sqrt information
+
+  // Evaluation
+  mutable bool valid_ = true; // Last eval validity
+  mutable Vec2 residuals_;    // Last residuals
 
 public:
   /** Constructor, `z_k` is the measured pixel and `covar` its covariance */

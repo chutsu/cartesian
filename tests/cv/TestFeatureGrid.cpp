@@ -32,7 +32,9 @@ TEST(FeatureGrid, cell_borders) {
   // The cells are [k * cell_w, (k + 1) * cell_w), the same as the cells that
   // GridDetector detects in, also if the image size is not a multiple of the
   // grid size
-  const std::vector<std::pair<int, int>> sizes = {{752, 480}, {640, 480}, {10, 7}};
+  const std::vector<std::pair<int, int>> sizes = {{752, 480},
+                                                  {640, 480},
+                                                  {10, 7}};
   for (const auto &[w, h] : sizes) {
     const int rows = 3;
     const int cols = 4;
@@ -64,11 +66,11 @@ TEST(FeatureGrid, cell_borders) {
 TEST(FeatureGrid, outside_the_image) {
   // Keypoints outside of the image count in the nearest cell
   FeatureGrid grid{752, 480, 3, 4};
-  grid.add(-5, -5);   // Top left
-  grid.add(757, 10);  // Right of the top right
-  grid.add(10, 485);  // Below the bottom left
-  grid.add(752, 480); // Bottom right corner
-  grid.add(900, 900); // Far from the bottom right
+  grid.add(-5, -5);       // Top left
+  grid.add(757, 10);      // Right of the top right
+  grid.add(10, 485);      // Below the bottom left
+  grid.add(752, 480);     // Bottom right corner
+  grid.add(900, 900);     // Far from the bottom right
   grid.add(-0.5f, 1e30f); // Bottom left, does not overflow
   ASSERT_EQ(grid.count(0), 1);
   ASSERT_EQ(grid.count(3), 1);

@@ -9,26 +9,32 @@ namespace cartesian {
 
 /** Camera-IMU Calibrator **/
 struct CalibCameraImu : CalibProblem {
+  // Settings
+  bool verbose = true;
+  bool estimate_time_delay = true;
+  int max_iters = 100;
+  int num_iters = 0;
+  double final_cost = 0.0;
+
+  // Residuals
   using CameraResiduals = std::map<int, FactorPtrs>;
   using ImuResiduals = std::map<int, ImuFactorPtr>;
   using CameraBuffers = std::map<int, CalibTargetMap>;
   std::map<timestamp_t, CameraResiduals> camera_resblocks;
   std::map<timestamp_t, ImuResiduals> imu_resblocks;
 
-  bool verbose = true;
+  // State
   bool imu_started = false;
   bool camera_started = false;
   timestamp_t camera_ts_ = 0; // Time of the latest camera measurement
   bool initialized = false;
 
-  bool estimate_time_delay = true;
-  int max_iters = 100;
-  int num_iters = 0;
-  double final_cost = 0.0;
+  // Buffers
   ImuBuffer imu_buffer;
   CameraBuffers camera_buffers;
   CameraBuffers prev_camera_buffers;
 
+  /** Constructor / destructor **/
   CalibCameraImu() = default;
   CalibCameraImu(const std::string &config_file);
   virtual ~CalibCameraImu() = default;

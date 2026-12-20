@@ -575,8 +575,8 @@ private:
   const Vec3i green_{0, 255, 0};
   const Vec3i gray_{150, 150, 150};
   const int camera_id_ = 0;
-  const size_t min_poses_ = 30;      // Poses needed to align all of them
-  const size_t align_every_ = 5;     // Frames between alignments
+  const size_t min_poses_ = 30;        // Poses needed to align all of them
+  const size_t align_every_ = 5;       // Frames between alignments
   const size_t trajectory_every_ = 10; // Frames between trajectory logs
 
   Logger log_;
@@ -790,8 +790,8 @@ static void test_euroc_vio(const std::string &default_sequence,
       return true;
     }
 
-    const fs::path target_path = root / "target0" / "cam0" /
-                                 (std::to_string(ts) + ".csv");
+    const fs::path target_path =
+        root / "target0" / "cam0" / (std::to_string(ts) + ".csv");
     auto target = AprilGrid::load(target_path);
     if (target->detected() == false) {
       return false;
@@ -873,9 +873,24 @@ static void test_euroc_vio(const std::string &default_sequence,
       const Vec3 bg = swf.imu_biases.at(ts).gyr();
       const bool has = p_gnd.count(ts);
       const Vec3 g = has ? p_gnd.at(ts) : Vec3::Zero();
-      fprintf(fp, "%lu,%d,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f\n", ts, has,
-              p.x(), p.y(), p.z(), g.x(), g.y(), g.z(), v.x(), v.y(), v.z(),
-              ba.x(), ba.y(), ba.z(), bg.x(), bg.y());
+      fprintf(fp,
+              "%lu,%d,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f\n",
+              ts,
+              has,
+              p.x(),
+              p.y(),
+              p.z(),
+              g.x(),
+              g.y(),
+              g.z(),
+              v.x(),
+              v.y(),
+              v.z(),
+              ba.x(),
+              ba.y(),
+              ba.z(),
+              bg.x(),
+              bg.y());
     }
     fclose(fp);
   }
@@ -909,16 +924,12 @@ static void test_euroc_vio(const std::string &default_sequence,
 // AprilGrid in most of them, so the reduced system of the poses is dense and
 // its cost grows with the cube of the number of frames. The sliding window
 // test runs the whole sequence
-TEST(Swf, euroc_vio) {
-  test_euroc_vio("imu_april", 200, 0, 0.05);
-}
+TEST(Swf, euroc_vio) { test_euroc_vio("imu_april", 200, 0, 0.05); }
 
 TEST(Swf, euroc_vio_sliding_window) {
   test_euroc_vio("imu_april", 1300, 30, 0.05);
 }
 
-TEST(Swf, euroc_v1_01) {
-  test_euroc_vio("V1_01", 0, 30, 0.5);
-}
+TEST(Swf, euroc_v1_01) { test_euroc_vio("V1_01", 0, 30, 0.5); }
 
 } // namespace cartesian

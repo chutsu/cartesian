@@ -113,15 +113,16 @@ bool Swf::add_node(const timestamp_t ts) {
 
   // Add imu factor
   auto resblock = ImuFactor::create(imu_params,
-                                   imu_data,
-                                   poses.at(ts_km1).data(),
-                                   velocities.at(ts_km1).data(),
-                                   imu_biases.at(ts_km1).data(),
-                                   poses.at(ts).data(),
-                                   velocities.at(ts).data(),
-                                   imu_biases.at(ts).data());
+                                    imu_data,
+                                    poses.at(ts_km1).data(),
+                                    velocities.at(ts_km1).data(),
+                                    imu_biases.at(ts_km1).data(),
+                                    poses.at(ts).data(),
+                                    velocities.at(ts).data(),
+                                    imu_biases.at(ts).data());
   const auto block = add_factor(*problem, resblock);
-  factors_[ts_km1].push_back({resblock, block.cost, block.id, -1}); // Of the frame it starts at
+  factors_[ts_km1].push_back(
+      {resblock, block.cost, block.id, -1}); // Of the frame it starts at
 
   timestamps.push_back(ts);
   window.push_back(ts);
@@ -212,10 +213,10 @@ bool Swf::initial_guess(const FeatureTrack &track, Vec3 &p_W) const {
 void Swf::add_reproj_factor(const FeatureTrack &track, const timestamp_t ts) {
   const auto &kp = track.keypoints.at(ts);
   auto resblock = CameraFactor::create(camera_geoms.at(track.camera_id),
-                                      poses.at(ts).data(),
-                                      points.at(track.point_id).data(),
-                                      Vec2{kp.pt.x, kp.pt.y},
-                                      Mat2::Identity());
+                                       poses.at(ts).data(),
+                                       points.at(track.point_id).data(),
+                                       Vec2{kp.pt.x, kp.pt.y},
+                                       Mat2::Identity());
   const auto block = add_factor(*problem, resblock, loss.get());
   factors_[ts].push_back({resblock, block.cost, block.id, track.point_id});
   point_refs_[track.point_id]++;
@@ -278,7 +279,8 @@ void Swf::slide_window() {
         }
       }
     }
-    prior = MarginalizationFactor::create(marg_factors, marg_params, fixed, losses);
+    prior =
+        MarginalizationFactor::create(marg_factors, marg_params, fixed, losses);
   }
 
   // Remove the factors of the frame, the visual factors and the imu factor

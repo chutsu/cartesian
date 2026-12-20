@@ -18,12 +18,19 @@ using CalibCameraFactorPtr = std::shared_ptr<CalibCameraFactor>;
  */
 class CalibCameraFactor : public Factor {
 private:
+  // Geometry
   std::shared_ptr<CameraGeometry> camera_geometry_;
   std::shared_ptr<CalibTargetGeometry> target_geometry_;
+
+  // Measurement
   Vec2 z_;
+
+  // Noise model
   Mat2 covar_;
   Mat2 info_;
   Mat2 sqrt_info_;
+
+  // Evaluation state
   mutable bool valid_ = true;
   mutable Vec2 residuals_;
 

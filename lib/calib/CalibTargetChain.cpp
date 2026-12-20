@@ -4,25 +4,25 @@
 namespace cartesian {
 
 CalibTargetChain::CalibTargetChain(
-    const std::map<int, CameraGeometryPtr> &camera_geometries,
-    const std::map<int, CalibTargetData> &camera_measurements) {
+    const std::map<int, CameraGeometryPtr> &camera_geoms,
+    const std::map<int, CalibTargetData> &camera_data) {
+  using CameraData = std::map<int, CalibTargetData>;
+
   // Lambda function - Get all camera timestamps
-  auto get_timestamps =
-      [](const std::map<int, CalibTargetData> &camera_measurements) {
-        std::set<timestamp_t> timestamps;
-        for (const auto &[_, camera_data] : camera_measurements) {
-          for (const auto &[ts, _] : camera_data) {
-            timestamps.insert(ts);
-          }
-        }
-        return timestamps;
-      };
+  auto get_timestamps = [](const std::map<int, CalibTargetData> &camera_data) {
+    std::set<timestamp_t> timestamps;
+    for (const auto &[_, camera_data] : camera_data) {
+      for (const auto &[ts, _] : camera_data) {
+        timestamps.insert(ts);
+      }
+    }
+    return timestamps;
+  };
 
   // Lamda function - Form (camera, targets) map
-  auto get_data = [](const timestamp_t ts,
-                     const std::map<int, CalibTargetData> &camera_measurements) {
+  auto get_data = [](const timestamp_t ts, const CameraData &camera_data) {
     std::map<int, std::vector<CalibTargetPtr>> data;
-    for (const auto &[camera_id, camera_data] : camera_measurements) {
+    for (const auto &[camera_id, camera_data] : camera_data) {
       if (camera_data.count(ts) == 0) {
         continue;
       }
@@ -39,15 +39,15 @@ CalibTargetChain::CalibTargetChain(
   // Note: From the common observations estimate target-target extrinsics. Here
   // we loop through different cameras observing different calibration targets
   // and form the adjacency matrix.
-  for (const auto ts : get_timestamps(camera_measurements)) {
-    for (auto &[camera_id, targets] : get_data(ts, camera_measurements)) {
+  for (const auto ts : get_timestamps(camera_data)) {
+    for (auto &[camera_id, targets] : get_data(ts, camera_data)) {
       // Skip if camera has than 2 targets observed
       if (targets.size() < 2) {
         continue;
       }
 
       // Estimate relative pose T_CTi
-      const auto camera = camera_geometries.at(camera_id);
+      const auto camera = camera_geoms.at(camera_id);
       Mat4 T_CTi;
       Mat4 T_TiC;
       if (SolvePnp::estimate(camera, targets[0], T_CTi) != 0) {

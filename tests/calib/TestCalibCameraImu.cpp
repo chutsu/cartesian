@@ -348,9 +348,8 @@ struct ExpResult {
   int num_iterations;
 };
 
-static ExpResult
-run_calibration(const double gt_time_delay,
-                const bool estimate_time_delay = true) {
+static ExpResult run_calibration(const double gt_time_delay,
+                                 const bool estimate_time_delay = true) {
   SimCalib sim;
   sim.sim_camimu_calib(10.0, "fig8-horiz", 0.5, 10.0, gt_time_delay);
 

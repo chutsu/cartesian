@@ -223,13 +223,7 @@ SimVio::SimVio(const double circle_r) {
       // Simulate imu measurements
       Vec3 a_WS_S;
       Vec3 w_WS_S;
-      imu.measurement(rndeng,
-                      ts_k,
-                      T_WS_W,
-                      w_WS_W,
-                      a_WS_W,
-                      a_WS_S,
-                      w_WS_S);
+      imu.measurement(rndeng, ts_k, T_WS_W, w_WS_W, a_WS_W, a_WS_S, w_WS_S);
       imu_ts.push_back(ts_k);
       imu_acc.push_back(a_WS_S);
       imu_gyr.push_back(w_WS_S);

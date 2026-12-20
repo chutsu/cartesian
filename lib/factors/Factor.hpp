@@ -67,8 +67,8 @@ public:
 
   /**
    * Evaluate the residuals `res` and, if `jacs` is not null, the jacobians
-   * w.r.t. the minimal parameters. `jacs[i]` is a row-major
-   * `num_residuals x local_size` matrix, or nullptr if it is not needed.
+   * w.r.t. the minimal parameters. `jacs[i]` is a row-major `num_residuals x
+   * local_size` matrix, or nullptr if it is not needed.
    */
   virtual bool eval(double const *const *params,
                     double *res,

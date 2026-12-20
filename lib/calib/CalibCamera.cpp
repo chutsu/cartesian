@@ -104,10 +104,10 @@ void CalibCamera::add_view(const std::map<int, CalibTargetMap> &measurements) {
       // Form and add residual blocks
       for (size_t i = 0; i < point_ids.size(); i++) {
         auto resblock = CalibCameraFactor::create(camera_geometry,
-                                                 target_geometry,
-                                                 point_ids[i],
-                                                 poses[ts].data(),
-                                                 keypoints[i]);
+                                                  target_geometry,
+                                                  point_ids[i],
+                                                  poses[ts].data(),
+                                                  keypoints[i]);
         resblocks[ts][camera_id].push_back(resblock);
         resblock_ids[ts].push_back(add_residual_block(resblock));
       }
@@ -127,9 +127,10 @@ void CalibCamera::remove_view(const timestamp_t ts) {
   problem->RemoveParameterBlock(poses.at(ts).data());
   poses.erase(ts);
   timestamps.erase(ts);
-  view_timestamps.erase(
-      std::remove(view_timestamps.begin(), view_timestamps.end(), ts),
-      view_timestamps.end());
+  view_timestamps.erase(std::remove(view_timestamps.begin(),
+                                    view_timestamps.end(),
+                                    ts),
+                        view_timestamps.end());
 }
 
 ceres::Solver::Summary CalibCamera::optimize(const int max_iters) {

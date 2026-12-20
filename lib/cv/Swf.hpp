@@ -47,17 +47,21 @@ private:
   /** A factor in the problem, and the point it measures if any */
   struct FactorEntry {
     FactorPtr block;
-    std::shared_ptr<CeresFactor> cost; // Kept alive while the block is in problem
+    std::shared_ptr<CeresFactor>
+        cost; // Kept alive while the block is in problem
     ceres::ResidualBlockId id;
     int point_id = -1;
   };
 
   std::deque<PendingFrame> pending_frames_;
   std::map<int, FeatureTracker> trackers_;
-  std::map<timestamp_t, std::vector<FactorEntry>> factors_; // By the frame it is of
+  std::map<timestamp_t, std::vector<FactorEntry>>
+      factors_;                      // By the frame it is of
   std::map<size_t, int> point_refs_; // Number of factors of the points
-  std::set<size_t> guessed_points_;  // Points at the initial guess, not triangulated
-  std::shared_ptr<MarginalizationFactor> prior_; // Marginalization of the old frames
+  std::set<size_t>
+      guessed_points_; // Points at the initial guess, not triangulated
+  std::shared_ptr<MarginalizationFactor>
+      prior_; // Marginalization of the old frames
   std::shared_ptr<CeresFactor> prior_cost_;
   ceres::ResidualBlockId prior_id_ = nullptr;
 
@@ -112,17 +116,17 @@ public:
    * SETTINGS
    ****************************************************************************/
 
-  int max_features = 100;           // Max number of features tracked / camera
-  int min_track_length = 5;         // Min number of views to triangulate
-  double min_parallax_deg = 1.0;    // Min parallax to triangulate [deg]
-  double max_reproj_error = 3.0;    // Max error of a triangulated point [px]
-  double init_depth = 1.0;          // Depth of points before they have parallax
-  bool estimate_camera = false;     // Optimize the camera intrinsics+extrinsics
-  int optimize_every = 5;           // Optimize every n poses, 0 to never
-  int optimize_min_points = 10;     // Min number of points to optimize
-  int optimize_max_iters = 10;      // Max iterations of the optimization
-  int window_size = 0;              // Number of recent frames optimized, 0: all
-  bool marginalize = true;          // Marginalize the frames that leave window
+  int max_features = 100;        // Max number of features tracked / camera
+  int min_track_length = 5;      // Min number of views to triangulate
+  double min_parallax_deg = 1.0; // Min parallax to triangulate [deg]
+  double max_reproj_error = 3.0; // Max error of a triangulated point [px]
+  double init_depth = 1.0;       // Depth of points before they have parallax
+  bool estimate_camera = false;  // Optimize the camera intrinsics+extrinsics
+  int optimize_every = 5;        // Optimize every n poses, 0 to never
+  int optimize_min_points = 10;  // Min number of points to optimize
+  int optimize_max_iters = 10;   // Max iterations of the optimization
+  int window_size = 0;           // Number of recent frames optimized, 0: all
+  bool marginalize = true;       // Marginalize the frames that leave window
 
   /*****************************************************************************
    * MEMBERS
@@ -144,10 +148,10 @@ public:
   // Data
   std::map<size_t, Vec3> points;
   std::map<size_t, Vec7> poses;
-  std::map<timestamp_t, Vec3> velocities;       // Velocity v_WS
-  std::map<timestamp_t, ImuBiases> imu_biases;  // Accel and gyro biases
-  std::vector<timestamp_t> timestamps;          // Timestamps of the poses
-  std::deque<timestamp_t> window;               // Frames in the problem
+  std::map<timestamp_t, Vec3> velocities;      // Velocity v_WS
+  std::map<timestamp_t, ImuBiases> imu_biases; // Accel and gyro biases
+  std::vector<timestamp_t> timestamps;         // Timestamps of the poses
+  std::deque<timestamp_t> window;              // Frames in the problem
   ImuBuffer imu_buffer;
 
   /*****************************************************************************

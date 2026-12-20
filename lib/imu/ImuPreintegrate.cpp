@@ -133,7 +133,8 @@ ImuPreintegrate::ImuPreintegrate(const ImuParams &imu_params,
     const Vec3 w = 0.5 * (w_k + w_kp1) - bg_i;
     const Quat dq_perturb = quat_delta(w * dt);
     const Quat dq_j = dq_i * dq_perturb;
-    assert(std::abs(dq_j.norm() - 1.0) < 1e-9); // Rotating with a unit quaternion
+    assert(std::abs(dq_j.norm() - 1.0) <
+           1e-9); // Rotating with a unit quaternion
 
     // Accelerometer measurement
     const Vec3 a_k = imu_buffer.getAcc(k);
@@ -227,9 +228,9 @@ void ImuPreintegrate::reset() {
   bg = Vec3{0.0, 0.0, 0.0};
 
   Dt = 0.0;                // Preintegration time period [s]
-  state_F = eye(15);         // State jacobian
+  state_F = eye(15);       // State jacobian
   state_P = zeros(15, 15); // State covariance
-  sqrt_info = eye(15, 15);   // Square root information
+  sqrt_info = eye(15, 15); // Square root information
 }
 
 } // namespace cartesian

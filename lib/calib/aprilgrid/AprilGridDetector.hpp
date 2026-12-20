@@ -21,11 +21,10 @@ namespace cartesian {
 /**
  * AprilGrid Detector
  *
- * The refinement of the corners with cv::cornerSubPix is off by default, and not
- * recommended: the corners of both detectors come from lines fitted to whole
- * tag edges, which are more accurate than a local search around the corner. In
- * simulation it increased the corner error from 0.09 px to 0.3 px (kaess) and
- * from 0.18 px to 0.3 px (olsen).
+ * The refinement of the corners with cv::cornerSubPix is off by default, and
+ * not recommended: the corners of both detectors come from lines fitted to
+ * whole tag edges, which are more accurate than a local search around the
+ * corner.
  */
 class AprilGridDetector : public CalibTargetDetector {
 private:

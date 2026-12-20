@@ -19,15 +19,17 @@ namespace cartesian {
  * calibration is estimated from the last `window_size` views.
  */
 struct CalibCamera : CalibProblem {
-  using CameraResiduals = std::map<int, std::vector<CalibCameraFactorPtr>>;
-  std::map<timestamp_t, CameraResiduals> resblocks;
-
-  // Sliding window
+  // Settings
   int window_size = 0;       // Number of views kept in the problem, 0 for all
   int window_max_iters = 10; // Max iterations of the optimization / view
+
+  // Residuals
+  using CameraResiduals = std::map<int, std::vector<CalibCameraFactorPtr>>;
   std::deque<timestamp_t> view_timestamps; // Views in the problem, oldest first
+  std::map<timestamp_t, CameraResiduals> resblocks;
   std::map<timestamp_t, std::vector<ceres::ResidualBlockId>> resblock_ids;
 
+  /** Constructor / destructor **/
   CalibCamera() = default;
   CalibCamera(const std::string &config_file);
   virtual ~CalibCamera() = default;

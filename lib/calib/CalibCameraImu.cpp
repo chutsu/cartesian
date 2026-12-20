@@ -287,17 +287,17 @@ FactorPtr CalibCameraImu::create_camera_error(
   const auto mode = estimate_time_delay ? CalibCameraImuFactor::POSE_INTERP
                                         : CalibCameraImuFactor::STANDARD;
   return CalibCameraImuFactor::create(mode,
-                                     ts_km1,
-                                     ts_k,
-                                     camera,
-                                     imu,
-                                     target,
-                                     pose_km1,
-                                     pose_k,
-                                     target_pose,
-                                     time_delay,
-                                     point_id,
-                                     z_k);
+                                      ts_km1,
+                                      ts_k,
+                                      camera,
+                                      imu,
+                                      target,
+                                      pose_km1,
+                                      pose_k,
+                                      target_pose,
+                                      time_delay,
+                                      point_id,
+                                      z_k);
 }
 
 void CalibCameraImu::add_imu_error(const timestamp_t ts_km1,

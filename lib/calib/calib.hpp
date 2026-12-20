@@ -16,6 +16,7 @@
 #include "charuco/CharucoConfig.hpp"
 #include "charuco/CharucoDetector.hpp"
 #include "checkerboard/Checkerboard.hpp"
+#include "checkerboard/CheckerboardConfig.hpp"
 #include "checkerboard/CheckerboardDetector.hpp"
 #include "CalibTargetDetector.hpp"
 #include "LissajousTrajectory.hpp"

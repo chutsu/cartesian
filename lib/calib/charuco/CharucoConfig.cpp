@@ -41,11 +41,11 @@ cv::aruco::CharucoBoard charuco_board(const CharucoConfig &config) {
     FATAL("Unsupported ArUco dictionary [%s]!", config.dictionary.c_str());
   }
 
-  return cv::aruco::CharucoBoard{
-      cv::Size{config.cols, config.rows},
-      static_cast<float>(config.square_size),
-      static_cast<float>(config.marker_size),
-      cv::aruco::getPredefinedDictionary(dictionaries.at(config.dictionary))};
+  return cv::aruco::CharucoBoard{cv::Size{config.cols, config.rows},
+                                 static_cast<float>(config.square_size),
+                                 static_cast<float>(config.marker_size),
+                                 cv::aruco::getPredefinedDictionary(
+                                     dictionaries.at(config.dictionary))};
 }
 
 std::string CharucoConfig::type() const { return "charuco"; }
@@ -83,9 +83,10 @@ CharucoConfig::create_detectors(
   // One detector per ChArUco board
   std::vector<std::unique_ptr<CalibTargetDetector>> detectors;
   for (const auto config : configs) {
-    detectors.push_back(std::make_unique<CharucoDetector>(
-        static_cast<const CharucoConfig &>(*config),
-        config->refine_corners));
+    detectors.push_back(
+        std::make_unique<CharucoDetector>(static_cast<const CharucoConfig &>(
+                                              *config),
+                                          config->refine_corners));
   }
   return detectors;
 }

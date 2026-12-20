@@ -52,9 +52,9 @@ SimPoseSampling::sample_poses(const double width, const double height) const {
 
 std::vector<SimPoseSampling::CameraPose>
 SimPoseSampling::sample_poses_spread(const double width,
-                                  const double height,
-                                  const CameraGeometry &camera,
-                                  const double max_theta) const {
+                                     const double height,
+                                     const CameraGeometry &camera,
+                                     const double max_theta) const {
   std::mt19937 gen{seed};
   std::uniform_real_distribution<double> uni{0.0, 1.0};
   auto uniform = [&](const double a, const double b) {
@@ -97,9 +97,9 @@ SimPoseSampling::sample_poses_spread(const double width,
 }
 
 bool SimPoseSampling::board_is_visible(const std::map<int, Vec3> &points,
-                                    const CameraPose &pose,
-                                    const CameraGeometry &camera,
-                                    const double max_theta) {
+                                       const CameraPose &pose,
+                                       const CameraGeometry &camera,
+                                       const double max_theta) {
   const Mat4 T_CT = pose.T_TC.inverse();
   const double border = 5.0;
   for (const auto &[id, p_T] : points) {
@@ -120,10 +120,10 @@ bool SimPoseSampling::board_is_visible(const std::map<int, Vec3> &points,
 
 std::vector<SimPoseSampling::CameraPose>
 SimPoseSampling::sample_poses_full_board(const double width,
-                                      const double height,
-                                      const std::map<int, Vec3> &points,
-                                      const CameraGeometry &camera,
-                                      const double max_theta) const {
+                                         const double height,
+                                         const std::map<int, Vec3> &points,
+                                         const CameraGeometry &camera,
+                                         const double max_theta) const {
   SimPoseSampling pool_sampling = *this;
   pool_sampling.num_poses = 100 * num_poses;
   const auto pool =
@@ -143,10 +143,13 @@ SimPoseSampling::sample_poses_full_board(const double width,
 
 std::vector<SimPoseSampling::CameraPose>
 SimPoseSampling::sample_poses_full_board(const SimTarget &target,
-                                      const CameraGeometry &camera,
-                                      const double max_theta) const {
-  return sample_poses_full_board(
-      target.width, target.height, target.corners, camera, max_theta);
+                                         const CameraGeometry &camera,
+                                         const double max_theta) const {
+  return sample_poses_full_board(target.width,
+                                 target.height,
+                                 target.corners,
+                                 camera,
+                                 max_theta);
 }
 
 } // namespace cartesian

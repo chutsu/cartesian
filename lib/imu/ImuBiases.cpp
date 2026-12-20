@@ -2,9 +2,7 @@
 
 namespace cartesian {
 
-ImuBiases::ImuBiases(const Vec3 &acc, const Vec3 &gyr) {
-  biases_ << acc, gyr;
-}
+ImuBiases::ImuBiases(const Vec3 &acc, const Vec3 &gyr) { biases_ << acc, gyr; }
 
 Eigen::VectorBlock<Vec6, 3> ImuBiases::acc() { return biases_.head<3>(); }
 

@@ -7,7 +7,9 @@ namespace cartesian {
 /** Radius of the undistorted pinhole image plane at the horizontal edge */
 double pinhole_edge_radius(const double fov);
 
-/** Radius of the undistorted UCM normalized image plane at the horizontal edge */
+/**
+ * Radius of the undistorted UCM normalized image plane at the horizontal edge
+ */
 double ucm_edge_radius(const double fov, const double xi);
 
 /** Check the projection is monotonic out to the image corners (no fold over) */

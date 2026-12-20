@@ -24,10 +24,11 @@ struct TransformChain {
   void insert(const int i, const int j, const Mat4 &T_ij);
 
   /**
-   * Find the transform `T_ij` between frames `i` and `j`. The measurements of
-   * a link are combined with their median, so that outliers do not matter, and
-   * the links are chained along the shortest path between the frames. Returns 0 on success, -1 if `i` or `j` is not in the
-   * chain and -2 if they are not connected.
+   * Find the transform `T_ij` between frames `i` and `j`. The measurements of a
+   * link are combined with their median, so that outliers do not matter, and
+   * the links are chained along the shortest path between the frames. Returns 0
+   * on success, -1 if `i` or `j` is not in the chain and -2 if they are not
+   * connected.
    */
   int find(const int i, const int j, Mat4 &T_ij) const;
 };

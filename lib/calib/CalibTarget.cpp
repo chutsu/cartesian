@@ -18,8 +18,8 @@ bool CalibTarget::detected() const { return keypoints.size() > 0; }
 int CalibTarget::get_num_detected() const { return keypoints.size(); }
 
 void CalibTarget::get_measurements(std::vector<int> &point_ids,
-                                    Vec2s &kps,
-                                    Vec3s &object_points) const {
+                                   Vec2s &kps,
+                                   Vec3s &object_points) const {
   for (const auto &[id, kp] : keypoints) {
     point_ids.push_back(id);
     kps.push_back(kp);
@@ -39,7 +39,7 @@ void CalibTarget::add(const int id, const Vec2 &kp) {
 void CalibTarget::remove(const int id) { keypoints.erase(id); }
 
 int CalibTarget::save_corners(const fs::path &save_path,
-                               const std::vector<std::string> &config) const {
+                              const std::vector<std::string> &config) const {
   // Check save dir
   const auto dir_path = save_path.parent_path();
   if (!fs::exists(dir_path) && fs::create_directories(dir_path)) {
@@ -76,12 +76,12 @@ int CalibTarget::save_corners(const fs::path &save_path,
 }
 
 int CalibTarget::load(const fs::path &data_path,
-                       timestamp_t &ts,
-                       int &camera_id,
-                       std::string &target_type,
-                       int &target_id,
-                       std::map<std::string, std::string> &config,
-                       std::map<int, Vec2> &corners) {
+                      timestamp_t &ts,
+                      int &camera_id,
+                      std::string &target_type,
+                      int &target_id,
+                      std::map<std::string, std::string> &config,
+                      std::map<int, Vec2> &corners) {
   std::ifstream file{data_path};
   if (file.is_open() == false) {
     LOG_ERROR("Failed to open [%s]!", data_path.c_str());

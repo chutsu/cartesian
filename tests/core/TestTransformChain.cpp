@@ -41,7 +41,8 @@ TEST(TransformChain, median_of_the_measurements_of_a_link) {
 
 TEST(TransformChain, median_ignores_outliers) {
   const Mat4 T_01 = setup_transform(Vec3{0.1, -0.2, 0.3}, Vec3{1.0, 2.0, 3.0});
-  const Mat4 outlier = setup_transform(Vec3{1.0, 0.5, -1.0}, Vec3{9.0, -4.0, 7.0});
+  const Mat4 outlier =
+      setup_transform(Vec3{1.0, 0.5, -1.0}, Vec3{9.0, -4.0, 7.0});
   TransformChain chain;
   chain.insert(0, 1, T_01);
   chain.insert(0, 1, T_01);

@@ -20,8 +20,8 @@ using CalibTargetConfigPtr = std::shared_ptr<CalibTargetConfig>;
  *
  * The configuration of a calibration target type (AprilGrid, Checkerboard,
  * ChArUco), which knows the target points, how to detect the target, how to
- * load a saved detection and how to print and parse itself. `CalibProblem`
- * only uses this interface, so a new target type is a new subclass.
+ * load a saved detection and how to print and parse itself. `CalibProblem` only
+ * uses this interface, so a new target type is a new subclass.
  */
 struct CalibTargetConfig {
   int target_id = 0;
@@ -57,8 +57,8 @@ struct CalibTargetConfig {
 
   /**
    * Create the detectors of `configs`, which are all the configs of this type.
-   * Most types need one detector per target, the AprilGrid detector handles
-   * all the AprilGrids in an image at once.
+   * Most types need one detector per target, the AprilGrid detector handles all
+   * the AprilGrids in an image at once.
    */
   virtual std::vector<std::unique_ptr<CalibTargetDetector>> create_detectors(
       const std::vector<const CalibTargetConfig *> &configs) const = 0;

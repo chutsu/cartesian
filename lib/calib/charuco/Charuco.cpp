@@ -14,19 +14,24 @@ Charuco::Charuco(const timestamp_t &ts,
                  const int camera_id,
                  const CharucoConfig &config_)
     : CalibTarget{"charuco",
-                   ts,
-                   camera_id,
-                   config_.target_id,
-                   config_.get_object_points()},
+                  ts,
+                  camera_id,
+                  config_.target_id,
+                  config_.get_object_points()},
       config{config_} {}
 
 int Charuco::save(const fs::path &save_path) const {
+  const auto rows = std::to_string(config.rows);
+  const auto cols = std::to_string(config.cols);
+  const auto square_size = std::to_string(config.square_size);
+  const auto marker_size = std::to_string(config.marker_size);
+
   return CalibTarget::save_corners(save_path,
-                            {"rows " + std::to_string(config.rows),
-                             "cols " + std::to_string(config.cols),
-                             "square_size " + std::to_string(config.square_size),
-                             "marker_size " + std::to_string(config.marker_size),
-                             "dictionary " + config.dictionary});
+                                   {"rows " + rows,
+                                    "cols " + cols,
+                                    "square_size " + square_size,
+                                    "marker_size " + marker_size,
+                                    "dictionary " + config.dictionary});
 }
 
 std::shared_ptr<Charuco> Charuco::load(const fs::path &data_path) {
@@ -37,12 +42,12 @@ std::shared_ptr<Charuco> Charuco::load(const fs::path &data_path) {
   std::map<std::string, std::string> fields;
   std::map<int, Vec2> corners;
   if (CalibTarget::load(data_path,
-                         ts,
-                         camera_id,
-                         target_type,
-                         config.target_id,
-                         fields,
-                         corners) != 0) {
+                        ts,
+                        camera_id,
+                        target_type,
+                        config.target_id,
+                        fields,
+                        corners) != 0) {
     FATAL("Failed to load [%s]!", data_path.c_str());
   }
   if (target_type != "charuco") {

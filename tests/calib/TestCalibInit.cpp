@@ -91,11 +91,8 @@ static std::shared_ptr<CameraGeometry> setup_camera_geometry() {
   // -- Extrinsics
   Vec7 cam0_ext = tf_vec();
   // -- Camera geometry
-  auto cam0_geom = CameraGeometry::create(cam_id,
-                                          cam_model,
-                                          cam_res,
-                                          cam0_int,
-                                          cam0_ext);
+  auto cam0_geom =
+      CameraGeometry::create(cam_id, cam_model, cam_res, cam0_int, cam0_ext);
   return cam0_geom;
 }
 
@@ -166,7 +163,9 @@ TEST(CalibInit, initialize_extrinsics) {
   cam_geoms[0] = cam0_geom;
 
   const Mat4 &T_cam0_imu0_est =
-      CalibInit::initialize_camera_imu_extrinsic(timeline, cam_geoms, imu_params);
+      CalibInit::initialize_camera_imu_extrinsic(timeline,
+                                                 cam_geoms,
+                                                 imu_params);
 
   // clang-format off
   Mat4 T_imu0_cam0_gnd;

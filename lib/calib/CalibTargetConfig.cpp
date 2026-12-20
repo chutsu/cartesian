@@ -2,7 +2,7 @@
 
 #include "aprilgrid/AprilGridConfig.hpp"
 #include "charuco/CharucoConfig.hpp"
-#include "checkerboard/Checkerboard.hpp"
+#include "checkerboard/CheckerboardConfig.hpp"
 
 namespace cartesian {
 

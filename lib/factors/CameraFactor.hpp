@@ -12,11 +12,18 @@ namespace cartesian {
  */
 class CameraFactor : public Factor {
 private:
+  // Config
   std::shared_ptr<CameraGeometry> camera_geometry_;
+
+  // Measurement
   Vec2 z_;
+
+  // Noise model
   Mat2 covar_;
   Mat2 info_;
   Mat2 sqrt_info_;
+
+  // Evaluation
   mutable bool valid_ = true;
   mutable Vec2 residuals_;
 

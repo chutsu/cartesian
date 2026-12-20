@@ -32,7 +32,6 @@
 #include "sim/SimTarget.hpp"
 #include "camera/CameraGeometry.hpp"
 
-
 using namespace cartesian;
 
 /******************************************************************************
@@ -293,16 +292,18 @@ int main(int argc, char *argv[]) {
   }
   const auto camera = sim_camera.make_brown_conrady4(dist);
   const SimRenderer::RenderParams render_params{settings.supersample,
-                                   settings.margin,
-                                   settings.blur_sigma,
-                                   settings.noise_sigma};
+                                                settings.margin,
+                                                settings.blur_sigma,
+                                                settings.noise_sigma};
   SimRenderer renderer{render_params, camera};
   std::vector<SimTarget> targets;
   for (const auto &detector_type : settings.apriltag_detectors) {
-    targets.push_back(SimTarget::aprilgrid(
-        true, detector_type, settings.refine_corners.aprilgrid));
-    targets.push_back(SimTarget::aprilgrid(
-        false, detector_type, settings.refine_corners.aprilgrid));
+    targets.push_back(SimTarget::aprilgrid(true,
+                                           detector_type,
+                                           settings.refine_corners.aprilgrid));
+    targets.push_back(SimTarget::aprilgrid(false,
+                                           detector_type,
+                                           settings.refine_corners.aprilgrid));
   }
   targets.push_back(
       SimTarget::checkerboard(settings.refine_corners.checkerboard));
@@ -310,10 +311,10 @@ int main(int argc, char *argv[]) {
 
   // Camera poses (shared by all targets)
   const SimPoseSampling sampling{settings.seed,
-                              settings.num_poses,
-                              settings.min_dist,
-                              settings.max_dist,
-                              settings.max_tilt};
+                                 settings.num_poses,
+                                 settings.min_dist,
+                                 settings.max_dist,
+                                 settings.max_tilt};
   const auto poses =
       sampling.sample_poses(targets.front().width, targets.front().height);
 
@@ -358,8 +359,7 @@ int main(int argc, char *argv[]) {
     const auto texture = target.render(settings.margin, render_params.ppm);
     if (settings.save_images) {
       fs::create_directories(settings.output_dir / target.name);
-      cv::imwrite(settings.output_dir / target.name / "texture.png",
-                  texture);
+      cv::imwrite(settings.output_dir / target.name / "texture.png", texture);
     }
 
     printf("Simulating [%s] ", target.name.c_str());

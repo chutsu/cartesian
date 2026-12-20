@@ -32,7 +32,6 @@
 #include "sim/SimCamera.hpp"
 #include "sim/SimTarget.hpp"
 
-
 using namespace cartesian;
 
 /******************************************************************************
@@ -45,7 +44,7 @@ struct Case {
   int fov;
   std::string level;
   SimCamera params;
-  double xi = 0.0; // UnifiedCameraModel
+  double xi = 0.0;          // UnifiedCameraModel
   Vec4 dist = Vec4::Zero(); // BrownConrady4, UnifiedCameraModel: k1, k2, p1, p2
                             // KannalaBrandt4: k1..k4
   Vec2 dist_range;
@@ -160,10 +159,11 @@ struct Settings {
                                  : pinhole_edge_radius(fov);
             const auto tan_d =
                 level_cfg["tangential"].as<std::vector<double>>();
-            c.dist = Vec4{level_cfg["radial_edge"].as<double>() / (r * r),
-                          level_cfg["radial2_edge"].as<double>() / (r * r * r * r),
-                          tan_d[0],
-                          tan_d[1]};
+            c.dist =
+                Vec4{level_cfg["radial_edge"].as<double>() / (r * r),
+                     level_cfg["radial2_edge"].as<double>() / (r * r * r * r),
+                     tan_d[0],
+                     tan_d[1]};
           }
 
           // Distance range
@@ -451,8 +451,10 @@ run_case(const Settings &s,
         }
         Vec2 z_gt;
         gt_camera.project(p_C, z_gt);
-        view_corners.push_back(
-            Corner{point_ids[j], theta, (keypoints[j] - z_gt).norm(), keypoints[j]});
+        view_corners.push_back(Corner{point_ids[j],
+                                      theta,
+                                      (keypoints[j] - z_gt).norm(),
+                                      keypoints[j]});
       }
       detections[t].push_back(detection);
       corners[t].push_back(view_corners);
@@ -558,8 +560,14 @@ run_case(const Settings &s,
           if (init == "near_truth" && fit_model != c.model) {
             continue;
           }
-          results.push_back(calibrate(
-              s, r, init, fit_model, targets[t], views, gt_camera, limit));
+          results.push_back(calibrate(s,
+                                      r,
+                                      init,
+                                      fit_model,
+                                      targets[t],
+                                      views,
+                                      gt_camera,
+                                      limit));
         }
       }
     }
@@ -612,7 +620,8 @@ static void save_target_samples(const Settings &s) {
                                        SimTarget::checkerboard(),
                                        SimTarget::charuco()};
   for (const auto &target : targets) {
-    cv::imwrite(dir / (target.name + ".png"), target.render(s.render.margin, s.render.ppm));
+    cv::imwrite(dir / (target.name + ".png"),
+                target.render(s.render.margin, s.render.ppm));
   }
 }
 
@@ -667,10 +676,10 @@ int main(int argc, char *argv[]) {
     const SimRenderer renderer{s.render, gt_camera};
     const double pose_theta = s.limit(c, c.model);
     const SimPoseSampling sampling{s.seed,
-                                s.num_views,
-                                c.dist_range.x(),
-                                c.dist_range.y(),
-                                s.max_tilt};
+                                   s.num_views,
+                                   c.dist_range.x(),
+                                   c.dist_range.y(),
+                                   s.max_tilt};
 
     // Sample render, looking straight at an AprilGrid
     if (s.save_samples) {
@@ -681,7 +690,9 @@ int main(int argc, char *argv[]) {
       Mat4 T_TC = tf(rotx(M_PI), center + Vec3{0.0, 0.0, c.dist_range.x()});
       std::mt19937 gen{0};
       cv::imwrite(dir / (c.name + ".png"),
-                  renderer.render(board.render(s.render.margin, s.render.ppm), T_TC, gen));
+                  renderer.render(board.render(s.render.margin, s.render.ppm),
+                                  T_TC,
+                                  gen));
     }
 
     // Poses where the whole board of every target is visible, so that all the
@@ -696,8 +707,11 @@ int main(int argc, char *argv[]) {
         points[static_cast<int>(points.size())] = p_T;
       }
     }
-    const auto poses = sampling.sample_poses_full_board(
-        width, height, points, gt_camera, pose_theta);
+    const auto poses = sampling.sample_poses_full_board(width,
+                                                        height,
+                                                        points,
+                                                        gt_camera,
+                                                        pose_theta);
     if (static_cast<int>(poses.size()) < s.num_views) {
       printf("%-26s only %zu of %d poses see the whole boards\n",
              c.name.c_str(),

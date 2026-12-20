@@ -140,7 +140,9 @@ TEST(AprilGrid, point_ids) {
   // The ids are those of the points of the config (the order is not defined)
   const auto points = config.get_object_points();
   for (size_t i = 0; i < point_ids.size(); ++i) {
-    ASSERT_NEAR((points.at(point_ids[i]) - object_points[i]).norm(), 0.0, 1e-12);
+    ASSERT_NEAR((points.at(point_ids[i]) - object_points[i]).norm(),
+                0.0,
+                1e-12);
     ASSERT_NEAR((grid.get_object_point(point_ids[i]) - object_points[i]).norm(),
                 0.0,
                 1e-12);

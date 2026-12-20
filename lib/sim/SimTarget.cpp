@@ -2,7 +2,6 @@
 
 #include <opencv2/imgproc.hpp>
 
-
 #include "../calib/aprilgrid/AprilGridDetector.hpp"
 #include "../calib/charuco/CharucoDetector.hpp"
 #include "../calib/checkerboard/CheckerboardDetector.hpp"
@@ -39,7 +38,8 @@ static int meters2px(const double meters, const double ppm) {
  * - "kaess": ethz_apriltag (AprilTag 1), what kalibr printed grids use
  * - "olsen": apriltag (AprilTag 3)
  */
-static cv::Mat aprilgrid_tag(const std::string &detector_type, const int tag_id) {
+static cv::Mat aprilgrid_tag(const std::string &detector_type,
+                             const int tag_id) {
   if (detector_type == "kaess") {
     // ethz_apriltag expects a black border of 2 modules (TagDetector's
     // `blackBorder` defaults to 2), so a tag is 2 + 6 + 2 = 10 modules wide.
@@ -142,12 +142,12 @@ static cv::Mat checkerboard_board(const CheckerboardConfig &config,
 static cv::Mat charuco_board_image(const CharucoConfig &config,
                                    const double ppm) {
   cv::Mat image;
-  charuco_board(config).generateImage(
-      cv::Size{meters2px(config.get_width(), ppm),
-               meters2px(config.get_height(), ppm)},
-      image,
-      0,  // Margin
-      1); // Marker border bits
+  charuco_board(config)
+      .generateImage(cv::Size{meters2px(config.get_width(), ppm),
+                              meters2px(config.get_height(), ppm)},
+                     image,
+                     0,  // Margin
+                     1); // Marker border bits
   return image;
 }
 
@@ -235,7 +235,8 @@ SimTarget SimTarget::aprilgrid(const bool kalibr_style,
 
 SimTarget SimTarget::checkerboard(const bool refine_corners) {
   const auto config = checkerboard_config();
-  auto detector = std::make_shared<CheckerboardDetector>(config, refine_corners);
+  auto detector =
+      std::make_shared<CheckerboardDetector>(config, refine_corners);
 
   SimTarget t;
   t.name = "checkerboard";

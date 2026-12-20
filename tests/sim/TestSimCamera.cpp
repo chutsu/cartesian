@@ -24,7 +24,8 @@ TEST(SimCamera, make_kannala_brandt4_fov) {
   SimCamera sim_camera;
   for (const double fov : {120.0, 180.0, 220.0}) {
     sim_camera.fov = fov;
-    const auto camera = sim_camera.make_kannala_brandt4(Vec4{0.01, 0.001, 0, 0});
+    const auto camera =
+        sim_camera.make_kannala_brandt4(Vec4{0.01, 0.001, 0, 0});
     ASSERT_EQ(camera.camera_model->type(), "KannalaBrandt4");
     check_fov(camera, fov);
   }
@@ -34,7 +35,8 @@ TEST(SimCamera, make_unified_camera_fov) {
   SimCamera sim_camera;
   for (const double fov : {120.0, 180.0, 200.0}) {
     sim_camera.fov = fov;
-    const auto camera = sim_camera.make_unified_camera(0.9, Vec4{0.0, 0.0, 0, 0});
+    const auto camera =
+        sim_camera.make_unified_camera(0.9, Vec4{0.0, 0.0, 0, 0});
     ASSERT_EQ(camera.camera_model->type(), "UnifiedCameraModel");
     ASSERT_EQ(camera.intrinsic.size(), 9);
     ASSERT_NEAR(camera.intrinsic(4), 0.9, 1e-12);
@@ -48,8 +50,12 @@ TEST(SimCamera, principal_point_and_focal_ratio) {
   sim_camera.cy_offset = -3.0;
   sim_camera.fy_ratio = 1.004;
   const auto camera = sim_camera.make_kannala_brandt4();
-  ASSERT_NEAR(camera.intrinsic(2), sim_camera.resolution.x() / 2.0 + 4.0, 1e-12);
-  ASSERT_NEAR(camera.intrinsic(3), sim_camera.resolution.y() / 2.0 - 3.0, 1e-12);
+  ASSERT_NEAR(camera.intrinsic(2),
+              sim_camera.resolution.x() / 2.0 + 4.0,
+              1e-12);
+  ASSERT_NEAR(camera.intrinsic(3),
+              sim_camera.resolution.y() / 2.0 - 3.0,
+              1e-12);
   ASSERT_NEAR(camera.intrinsic(1) / camera.intrinsic(0), 1.004, 1e-12);
 }
 

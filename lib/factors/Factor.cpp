@@ -65,8 +65,6 @@ Factor::Factor(const std::string &type,
     : type_{type}, param_ptrs_{param_ptrs}, param_types_{param_types},
       num_residuals_{num_residuals} {}
 
-std::string Factor::get_type() const { return type_; }
-
 int Factor::num_residuals() const { return num_residuals_; }
 
 int Factor::get_num_params() const { return param_ptrs_.size(); }

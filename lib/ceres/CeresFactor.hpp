@@ -17,9 +17,9 @@ namespace cartesian {
  * quaternion has 4 values for 3 degrees of freedom, the extra column is zero
  * and `PoseManifold::PlusJacobian` projects it away.
  *
- * Ceres does not take ownership of the cost function (see the problem
- * options), the caller keeps the `CeresFactor` alive as long as the residual
- * block is in the problem.
+ * Ceres does not take ownership of the cost function (see the problem options),
+ * the caller keeps the `CeresFactor` alive as long as the residual block is in
+ * the problem.
  */
 class CeresFactor : public ceres::CostFunction {
 private:

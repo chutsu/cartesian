@@ -602,8 +602,12 @@ void CalibProblem::print_imu_geometries(FILE *fp, const bool max_digits) const {
     const auto imu_params = imu->imu_params;
 
     fprintf(fp, "imu%d:\n", imu_id);
-    fprintf(fp, "  acc_noise_density:         %.4e\n", imu_params.acc_noise_density);
-    fprintf(fp, "  gyr_noise_density:         %.4e\n", imu_params.gyr_noise_density);
+    fprintf(fp,
+            "  acc_noise_density:         %.4e\n",
+            imu_params.acc_noise_density);
+    fprintf(fp,
+            "  gyr_noise_density:         %.4e\n",
+            imu_params.gyr_noise_density);
     fprintf(fp, "  random_walk_acc:   %.4e\n", imu_params.bias_walk_acc);
     fprintf(fp, "  random_walk_gyr:   %.4e\n", imu_params.bias_walk_gyr);
     fprintf(fp, "  extrinsic:  [%s]\n", extrinsic.c_str());

@@ -74,6 +74,7 @@ add_library(
   lib/calib/charuco/CharucoConfig.cpp
   lib/calib/charuco/CharucoDetector.cpp
   lib/calib/checkerboard/Checkerboard.cpp
+  lib/calib/checkerboard/CheckerboardConfig.cpp
   lib/calib/checkerboard/CheckerboardDetector.cpp
   lib/calib/CalibTargetDetector.cpp
   lib/calib/LissajousTrajectory.cpp

@@ -13,12 +13,12 @@ struct ImuPreintegrate {
   Vec3 ba{0.0, 0.0, 0.0};      // Accel biase at i
   Vec3 bg{0.0, 0.0, 0.0};      // Gyro biase at i
 
-  Vec3 g{0.0, 0.0, 0.0};       // Gravity, from the imu parameters
+  Vec3 g{0.0, 0.0, 0.0}; // Gravity, from the imu parameters
 
   double Dt = 0.0;              // Preintegration time period [s]
-  MatX state_F = eye(15);         // State jacobian
+  MatX state_F = eye(15);       // State jacobian
   MatX state_P = zeros(15, 15); // State covariance
-  MatX sqrt_info = eye(15, 15);   // Square root information
+  MatX sqrt_info = eye(15, 15); // Square root information
 
   ImuPreintegrate() = delete;
 

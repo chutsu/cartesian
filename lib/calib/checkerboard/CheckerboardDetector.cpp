@@ -10,10 +10,9 @@ CheckerboardDetector::CheckerboardDetector(const CheckerboardConfig &config,
                                            const bool refine_corners)
     : CalibTargetDetector{refine_corners}, config_{config} {}
 
-std::vector<CalibTargetPtr>
-CheckerboardDetector::detect(const timestamp_t ts,
-                             const int camera_id,
-                             const cv::Mat &image) {
+std::vector<CalibTargetPtr> CheckerboardDetector::detect(const timestamp_t ts,
+                                                         const int camera_id,
+                                                         const cv::Mat &image) {
   return {detect_board(ts, camera_id, image)};
 }
 

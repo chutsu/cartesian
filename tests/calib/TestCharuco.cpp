@@ -20,13 +20,14 @@ static CharucoConfig test_config() {
 }
 
 /** Render the ChArUco board with a white margin of one square */
-static cv::Mat render_charuco(const CharucoConfig &config, const int square_px) {
+static cv::Mat render_charuco(const CharucoConfig &config,
+                              const int square_px) {
   cv::Mat board;
-  charuco_board(config).generateImage(
-      cv::Size{config.cols * square_px, config.rows * square_px},
-      board,
-      0,
-      1);
+  charuco_board(config).generateImage(cv::Size{config.cols * square_px,
+                                               config.rows * square_px},
+                                      board,
+                                      0,
+                                      1);
 
   cv::Mat image;
   cv::copyMakeBorder(board,
@@ -40,7 +41,9 @@ static cv::Mat render_charuco(const CharucoConfig &config, const int square_px) 
   return image;
 }
 
-/** Max distance between the keypoints and the homography of the object points */
+/**
+ * Max distance between the keypoints and the homography of the object points
+ */
 static double homography_error(const CalibTarget &target) {
   std::vector<int> ids;
   Vec2s keypoints;
@@ -100,7 +103,9 @@ TEST(Charuco, save_load) {
   ASSERT_NEAR(loaded->config.marker_size, 0.056, 1e-6);
   ASSERT_EQ(loaded->config.dictionary, "DICT_5X5_250");
   ASSERT_EQ(loaded->get_num_detected(), 2);
-  ASSERT_NEAR((loaded->keypoints.at(30) - Vec2{300.125, 40.0625}).norm(), 0.0, 1e-9);
+  ASSERT_NEAR((loaded->keypoints.at(30) - Vec2{300.125, 40.0625}).norm(),
+              0.0,
+              1e-9);
   fs::remove(path);
 }
 
@@ -122,7 +127,8 @@ TEST(CharucoDetector, detect_partial) {
   const auto config = test_config();
   const auto image = render_charuco(config, 80);
   cv::Mat partial = image.clone();
-  partial(cv::Rect{0, 0, image.cols / 2, image.rows / 3}).setTo(cv::Scalar{255});
+  partial(cv::Rect{0, 0, image.cols / 2, image.rows / 3})
+      .setTo(cv::Scalar{255});
 
   CharucoDetector detector{config};
   const auto target = detector.detect_board(0, 0, partial);

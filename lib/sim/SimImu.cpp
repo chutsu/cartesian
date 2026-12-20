@@ -73,7 +73,7 @@ void SimImu::Sensor::measurement(std::default_random_engine &rndeng,
 
   // Compute accel measurement
   const Vec3 gravity{0.0, 0.0, g}; // Gravity vector
-  const Vec3 w_a = mvn(rndeng);  // Accel white noise
+  const Vec3 w_a = mvn(rndeng);    // Accel white noise
   // a_WS_S = C_SW * (a_WS_W + gravity) + b_a + w_a * sigma_a_c * sqrt(dt);
   UNUSED(w_a);
   a_WS_S = C_SW * (a_WS_W + gravity);

@@ -104,11 +104,6 @@ bool CalibCameraImuFactor::get_residuals(Vec2 &r) const {
   return valid_;
 }
 
-bool CalibCameraImuFactor::get_reproj_error(double *error) const {
-  *error = residuals_.norm();
-  return valid_;
-}
-
 bool CalibCameraImuFactor::eval_std(double const *const *params,
                                     double *res,
                                     double **jacs) const {

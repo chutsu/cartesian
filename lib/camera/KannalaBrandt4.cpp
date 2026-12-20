@@ -123,10 +123,8 @@ std::string KannalaBrandt4::type() const {
 }
 
 /** Evaluate th_d = th * (1 + k1 th^2 + ... + k4 th^8) and its derivative */
-static void equi4_theta(const Vec4 &k,
-                        const double th,
-                        double &thd,
-                        double &thd_th) {
+static void
+equi4_theta(const Vec4 &k, const double th, double &thd, double &thd_th) {
   const double th2 = th * th;
   const double th4 = th2 * th2;
   const double th6 = th4 * th2;

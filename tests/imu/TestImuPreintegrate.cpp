@@ -105,9 +105,9 @@ TEST(ImuPreintegrate, correct_approximates_reintegration) {
   pint.correct(ba, bg, dq_c, dr_c, dv_c);
 
   // The correction removes most of the error of ignoring the bias change
-  const double rot_err = (dq_c.normalized().toRotationMatrix() -
-                          pint_b.dq.toRotationMatrix())
-                             .norm();
+  const double rot_err =
+      (dq_c.normalized().toRotationMatrix() - pint_b.dq.toRotationMatrix())
+          .norm();
   const double rot_err0 =
       (pint.dq.toRotationMatrix() - pint_b.dq.toRotationMatrix()).norm();
   ASSERT_LT(rot_err, 0.01 * rot_err0);

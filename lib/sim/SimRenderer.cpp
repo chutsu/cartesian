@@ -2,15 +2,14 @@
 
 #include <opencv2/imgproc.hpp>
 
-
-
 namespace cartesian {
 
 /******************************************************************************
  * RENDERER
  *****************************************************************************/
 
-SimRenderer::SimRenderer(const SimRenderer::RenderParams &params, const CameraGeometry &camera)
+SimRenderer::SimRenderer(const SimRenderer::RenderParams &params,
+                         const CameraGeometry &camera)
     : params_{params}, resolution_{camera.resolution} {
   // Pre-compute rays of every pixel
   const int k = params_.supersample;
@@ -31,8 +30,8 @@ SimRenderer::SimRenderer(const SimRenderer::RenderParams &params, const CameraGe
 }
 
 cv::Mat SimRenderer::render(const cv::Mat &texture,
-                         const Mat4 &T_TC,
-                         std::mt19937 &gen) const {
+                            const Mat4 &T_TC,
+                            std::mt19937 &gen) const {
   const Mat3 C_TC = T_TC.block<3, 3>(0, 0);
   const Vec3 r_TC = T_TC.block<3, 1>(0, 3);
   const double ppm = params_.ppm;

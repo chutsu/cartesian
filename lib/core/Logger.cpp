@@ -22,8 +22,7 @@ Logger::Mode Logger::mode() {
 
 bool Logger::enabled() { return mode() != Mode::OFF; }
 
-Logger::Logger(const std::string session_name,
-               const std::string recording_name)
+Logger::Logger(const std::string session_name, const std::string recording_name)
     : enabled_{enabled()} {
   // Nothing to log to, do not connect to or start a viewer
   if (enabled_ == false) {

@@ -9,7 +9,8 @@ class Logger;
  * Plane represented in Hessian normal form: n * x + d = 0.
  *
  * The plane consists of a unit normal `n` pointing away from the origin and a
- * signed distance `d` such that for any point `x` on the plane, `n * x + d = 0`.
+ * signed distance `d` such that for any point `x` on the plane, `n * x + d =
+ * 0`.
  */
 struct Plane {
   Vec3 normal{0.0, 0.0, 0.0};

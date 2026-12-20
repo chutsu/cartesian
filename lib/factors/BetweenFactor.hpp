@@ -24,10 +24,13 @@ using BetweenFactorPtr = std::shared_ptr<BetweenFactor>;
  */
 class BetweenFactor : public Factor {
 private:
-  Mat4 T_ij_;
-  Mat6 covar_;
-  Mat6 info_;
-  Mat6 sqrt_info_;
+  // Measurement
+  Mat4 T_ij_; // Measured pose of frame `j` relative to frame `i`
+
+  // Noise model
+  Mat6 covar_;     // Covariance of the measurement, [r, C] order
+  Mat6 info_;      // Information matrix, inverse of the covariance
+  Mat6 sqrt_info_; // Square root information, used to weight the residual
 
 public:
   /** Constructor */

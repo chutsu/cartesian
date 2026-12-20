@@ -48,8 +48,8 @@ Mat3 exp(const Vec3 &w) {
     return Mat3::Identity() + skew(w);
   }
   const Mat3 wx = skew(w);
-  return Mat3::Identity() + (std::sin(theta) / theta) * wx
-         + ((1.0 - std::cos(theta)) / (theta * theta)) * wx * wx;
+  return Mat3::Identity() + (std::sin(theta) / theta) * wx +
+         ((1.0 - std::cos(theta)) / (theta * theta)) * wx * wx;
 }
 
 Mat3 right_jacobian(const Vec3 &w) {
@@ -87,8 +87,8 @@ Mat3 right_jacobian_inv(const Vec3 &w) {
   if (theta < 1e-2) {
     c = 1.0 / 12.0 + theta2 / 720.0 + theta2 * theta2 / 30240.0;
   } else {
-    c = 1.0 / theta2
-        - (1.0 + std::cos(theta)) / (2.0 * theta * std::sin(theta));
+    c = 1.0 / theta2 -
+        (1.0 + std::cos(theta)) / (2.0 * theta * std::sin(theta));
   }
 
   const Mat3 W = skew(w);

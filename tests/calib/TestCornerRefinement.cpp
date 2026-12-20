@@ -43,7 +43,10 @@ TEST(CornerRefinement, refine_many_with_windows_per_corner) {
   for (const auto &p : truth) {
     corners.push_back(p + Vec2{-0.7, 0.8});
   }
-  CalibTargetDetector::refine_corners_subpix(image, corners, std::vector<int>{8, 10, 0}, 3.0);
+  CalibTargetDetector::refine_corners_subpix(image,
+                                             corners,
+                                             std::vector<int>{8, 10, 0},
+                                             3.0);
 
   ASSERT_LT((corners[0] - truth[0]).norm(), 0.1);
   ASSERT_LT((corners[1] - truth[1]).norm(), 0.1);

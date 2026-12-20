@@ -13,10 +13,23 @@ TEST(SO3, exp_log_roundtrip) {
 
   // Includes very small angles, where acos based log loses precision, and
   // angles close to pi
-  const std::vector<double> angles = {1e-12, 1e-10, 1e-8, 1e-6, 1e-5, 1e-4,
-                                      1e-3,  1e-2,  0.1,  0.5,  1.0,  2.0,
-                                      3.0,   M_PI - 1e-2, M_PI - 1e-3,
-                                      M_PI - 1e-4, M_PI - 1e-6};
+  const std::vector<double> angles = {1e-12,
+                                      1e-10,
+                                      1e-8,
+                                      1e-6,
+                                      1e-5,
+                                      1e-4,
+                                      1e-3,
+                                      1e-2,
+                                      0.1,
+                                      0.5,
+                                      1.0,
+                                      2.0,
+                                      3.0,
+                                      M_PI - 1e-2,
+                                      M_PI - 1e-3,
+                                      M_PI - 1e-4,
+                                      M_PI - 1e-6};
   for (const auto &axis : axes) {
     for (const double angle : angles) {
       const Vec3 w = angle * axis;

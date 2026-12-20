@@ -42,8 +42,8 @@ using namespace cartesian;
 /** Noise of the simulated measurements */
 struct NoiseLevel {
   std::string name;
-  double pixel;     // Std of the noise of the corners [px]
-  double imu;       // Noise of the IMU, as a fraction of its noise density
+  double pixel; // Std of the noise of the corners [px]
+  double imu;   // Noise of the IMU, as a fraction of its noise density
   bool clean() const { return pixel == 0.0 && imu == 0.0; }
 };
 
@@ -127,7 +127,9 @@ public:
       const Vec2 &v_k,
       const Mat2 &covar);
 
-  /** Create residual block of the point `point_id`, seen at `z_km1` at `ts_km1` */
+  /**
+   * Create residual block of the point `point_id`, seen at `z_km1` at `ts_km1`
+   */
   static std::shared_ptr<CalibCameraImuFactorPixelVelocity>
   create(const timestamp_t ts_km1,
          const timestamp_t ts_k,
@@ -157,12 +159,9 @@ CalibCameraImuFactorPixelVelocity::CalibCameraImuFactorPixelVelocity(
     const Vec2 &z_k,
     const Vec2 &v_k,
     const Mat2 &covar)
-    : Factor{"CalibCameraImuFactorPixelVelocity",
-                    param_ptrs,
-                    param_types,
-                    2},
-      camera_geometry_{camera_geometry}, z_k_{z_k}, v_k_{v_k}, covar_{covar}, info_{covar.inverse()},
-      sqrt_info_{info_.llt().matrixU()} {}
+    : Factor{"CalibCameraImuFactorPixelVelocity", param_ptrs, param_types, 2},
+      camera_geometry_{camera_geometry}, z_k_{z_k}, v_k_{v_k}, covar_{covar},
+      info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {}
 
 std::shared_ptr<CalibCameraImuFactorPixelVelocity>
 CalibCameraImuFactorPixelVelocity::create(
@@ -200,11 +199,11 @@ CalibCameraImuFactorPixelVelocity::create(
 
   const Vec2 v_k = (z_k - z_km1) / ts2sec(ts_k - ts_km1);
   return std::make_shared<CalibCameraImuFactorPixelVelocity>(camera,
-                                                            param_ptrs,
-                                                            param_types,
-                                                            z_k,
-                                                            v_k,
-                                                            covar);
+                                                             param_ptrs,
+                                                             param_types,
+                                                             z_k,
+                                                             v_k,
+                                                             covar);
 }
 
 bool CalibCameraImuFactorPixelVelocity::valid() const { return valid_; }
@@ -215,8 +214,8 @@ bool CalibCameraImuFactorPixelVelocity::get_residuals(Vec2 &r) const {
 }
 
 bool CalibCameraImuFactorPixelVelocity::eval(double const *const *params,
-                                            double *res,
-                                            double **jacs) const {
+                                             double *res,
+                                             double **jacs) const {
   // Map shared parameters
   const Mat4 T_WS_k = tf(params[0]);               // Sensor pose
   const Mat4 T_WT0 = tf(params[1]);                // Target pose
@@ -393,35 +392,36 @@ struct ImuFactorTimeDelay : Factor {
   const timestamp_t ts_j_;
 
   // Pre-integration of the window without the shift, at the biases of state i
-  Quat dq_{1.0, 0.0, 0.0, 0.0}; // Relative rotation
-  Vec3 dr_{0.0, 0.0, 0.0};      // Relative position
-  Vec3 dv_{0.0, 0.0, 0.0};      // Relative velocity
-  Vec3 ba_{0.0, 0.0, 0.0};      // Accelerometer bias
-  Vec3 bg_{0.0, 0.0, 0.0};      // Gyroscope bias
-  double Dt_ = 0.0;             // Duration of the window [s]
-  MatX state_F_ = eye(15);      // State jacobian (r, theta, v, ba, bg)
+  Quat dq_{1.0, 0.0, 0.0, 0.0};  // Relative rotation
+  Vec3 dr_{0.0, 0.0, 0.0};       // Relative position
+  Vec3 dv_{0.0, 0.0, 0.0};       // Relative velocity
+  Vec3 ba_{0.0, 0.0, 0.0};       // Accelerometer bias
+  Vec3 bg_{0.0, 0.0, 0.0};       // Gyroscope bias
+  double Dt_ = 0.0;              // Duration of the window [s]
+  MatX state_F_ = eye(15);       // State jacobian (r, theta, v, ba, bg)
   MatX state_P_ = zeros(15, 15); // State covariance (r, theta, v, ba, bg)
-  MatX sqrt_info_ = eye(15, 15); // Square root information (r, v, theta, ba, bg)
+  MatX sqrt_info_ =
+      eye(15, 15); // Square root information (r, v, theta, ba, bg)
 
   ImuFactorTimeDelay(const std::vector<double *> &param_ptrs,
-                    const std::vector<ParamBlock::Type> &param_types,
-                    const ImuParams &imu_params,
-                    const ImuBuffer &imu_buffer,
-                    const timestamp_t ts_i,
-                    const timestamp_t ts_j);
+                     const std::vector<ParamBlock::Type> &param_types,
+                     const ImuParams &imu_params,
+                     const ImuBuffer &imu_buffer,
+                     const timestamp_t ts_i,
+                     const timestamp_t ts_j);
 
   /** Create residual block */
   static std::shared_ptr<ImuFactorTimeDelay> create(const ImuParams &imu_params,
-                                                   const ImuBuffer &imu_buffer,
-                                                   const timestamp_t ts_i,
-                                                   const timestamp_t ts_j,
-                                                   double *pose_i,
-                                                   double *vel_i,
-                                                   double *bias_i,
-                                                   double *pose_j,
-                                                   double *vel_j,
-                                                   double *bias_j,
-                                                   double *time_delay);
+                                                    const ImuBuffer &imu_buffer,
+                                                    const timestamp_t ts_i,
+                                                    const timestamp_t ts_j,
+                                                    double *pose_i,
+                                                    double *vel_i,
+                                                    double *bias_i,
+                                                    double *pose_j,
+                                                    double *vel_j,
+                                                    double *bias_j,
+                                                    double *time_delay);
 
   /** Manually set square root information */
   void set_sqrt_info(const MatX &sqrt_info);
@@ -560,8 +560,8 @@ ImuFactorTimeDelay::ImuFactorTimeDelay(
     const timestamp_t ts_i,
     const timestamp_t ts_j)
     : Factor{"ImuFactorTimeDelay", param_ptrs_, param_types_, 15},
-      imu_params{imu_params_}, imu_buffer{imu_buffer_}, ts_i_{ts_i},
-      ts_j_{ts_j} {
+      imu_params{imu_params_}, imu_buffer{imu_buffer_}, ts_i_{ts_i}, ts_j_{
+                                                                         ts_j} {
   assert(param_ptrs_.size() == 5);
   assert(imu_params.acc_noise_density > 0);
   assert(imu_params.gyr_noise_density > 0);
@@ -573,16 +573,16 @@ ImuFactorTimeDelay::ImuFactorTimeDelay(
 
 std::shared_ptr<ImuFactorTimeDelay>
 ImuFactorTimeDelay::create(const ImuParams &imu_params,
-                          const ImuBuffer &imu_buffer,
-                          const timestamp_t ts_i,
-                          const timestamp_t ts_j,
-                          double *pose_i,
-                          double *vel_i,
-                          double *bias_i,
-                          double *pose_j,
-                          double *vel_j,
-                          double *bias_j,
-                          double *time_delay) {
+                           const ImuBuffer &imu_buffer,
+                           const timestamp_t ts_i,
+                           const timestamp_t ts_j,
+                           double *pose_i,
+                           double *vel_i,
+                           double *bias_i,
+                           double *pose_j,
+                           double *vel_j,
+                           double *bias_j,
+                           double *time_delay) {
   std::vector<double *> param_ptrs =
       {pose_i, vel_i, bias_i, pose_j, vel_j, bias_j, time_delay};
   std::vector<ParamBlock::Type> param_types = {ParamBlock::POSE,
@@ -592,8 +592,12 @@ ImuFactorTimeDelay::create(const ImuParams &imu_params,
                                                ParamBlock::VELOCITY,
                                                ParamBlock::IMU_BIASES,
                                                ParamBlock::TIME_DELAY};
-  return std::make_shared<ImuFactorTimeDelay>(
-      param_ptrs, param_types, imu_params, imu_buffer, ts_i, ts_j);
+  return std::make_shared<ImuFactorTimeDelay>(param_ptrs,
+                                              param_types,
+                                              imu_params,
+                                              imu_buffer,
+                                              ts_i,
+                                              ts_j);
 }
 
 void ImuFactorTimeDelay::set_sqrt_info(const MatX &sqrt_info) {
@@ -634,13 +638,13 @@ void ImuFactorTimeDelay::propagate() {
 }
 
 void ImuFactorTimeDelay::shifted_preintegration(const double td,
-                                               Quat &dq,
-                                               Vec3 &dr,
-                                               Vec3 &dv,
-                                               Vec3 &w_start,
-                                               Vec3 &a_start,
-                                               Vec3 &w_end,
-                                               Vec3 &a_end) const {
+                                                Quat &dq,
+                                                Vec3 &dr,
+                                                Vec3 &dv,
+                                                Vec3 &w_start,
+                                                Vec3 &a_start,
+                                                Vec3 &w_end,
+                                                Vec3 &a_end) const {
   const Window w = make_window(imu_buffer, ts_i_, td, td + Dt_);
 
   dq = Quat{1.0, 0.0, 0.0, 0.0};
@@ -675,8 +679,8 @@ void ImuFactorTimeDelay::shifted_preintegration(const double td,
 }
 
 bool ImuFactorTimeDelay::eval(double const *const *params,
-                    double *res,
-                    double **jacs) const {
+                              double *res,
+                              double **jacs) const {
   // Map parameters out
   const Mat4 T_i = tf(params[0]);
   Eigen::Map<const Vec3> v_i(params[1]);
@@ -942,16 +946,16 @@ struct ExpCalibCameraImu : CalibCameraImu {
                                                  z_k);
     }
     return CalibCameraImuFactorPixelVelocity::create(ts_km1,
-                                                    ts_k,
-                                                    camera,
-                                                    imu,
-                                                    target,
-                                                    pose_k,
-                                                    target_pose,
-                                                    time_delay,
-                                                    point_id,
-                                                    z_km1,
-                                                    z_k);
+                                                     ts_k,
+                                                     camera,
+                                                     imu,
+                                                     target,
+                                                     pose_k,
+                                                     target_pose,
+                                                     time_delay,
+                                                     point_id,
+                                                     z_km1,
+                                                     z_k);
   }
 
   /** Add the imu error between two views */
@@ -998,16 +1002,16 @@ struct ExpCalibCameraImu : CalibCameraImu {
       const auto imu_data = imu_history.extract(ts_start, ts_end);
 
       auto resblock = ImuFactorTimeDelay::create(imu_params,
-                                                imu_data,
-                                                p.ts_km1,
-                                                p.ts_k,
-                                                p.pose_km1,
-                                                p.vel_km1,
-                                                p.bias_km1,
-                                                p.pose_k,
-                                                p.vel_k,
-                                                p.bias_k,
-                                                get_time_delay_ptr());
+                                                 imu_data,
+                                                 p.ts_km1,
+                                                 p.ts_k,
+                                                 p.pose_km1,
+                                                 p.vel_km1,
+                                                 p.bias_km1,
+                                                 p.pose_k,
+                                                 p.vel_k,
+                                                 p.bias_k,
+                                                 get_time_delay_ptr());
       imu_errors.push_back(resblock);
       add_residual_block(resblock);
 
@@ -1049,9 +1053,9 @@ struct Result {
   std::string noise;
   double true_delay_ms;
   int seed;
-  double delay_ms;       // Estimated time delay
-  double ext_pos_mm;     // Error of the camera-IMU extrinsic: position
-  double ext_rot_deg;    // Error of the camera-IMU extrinsic: rotation
+  double delay_ms;    // Estimated time delay
+  double ext_pos_mm;  // Error of the camera-IMU extrinsic: position
+  double ext_rot_deg; // Error of the camera-IMU extrinsic: rotation
   int iterations;
   double cost;
   double solve_s;
@@ -1128,8 +1132,10 @@ static Result run(const Settings &s,
 
       if (auto imu_event = dynamic_cast<ImuEvent *>(event)) {
         // Noise density to the noise of a sample
-        const double acc_std = imu_params.acc_noise_density * std::sqrt(imu_rate);
-        const double gyr_std = imu_params.gyr_noise_density * std::sqrt(imu_rate);
+        const double acc_std =
+            imu_params.acc_noise_density * std::sqrt(imu_rate);
+        const double gyr_std =
+            imu_params.gyr_noise_density * std::sqrt(imu_rate);
         Vec3 acc = imu_event->acc;
         Vec3 gyr = imu_event->gyr;
         if (noise.imu > 0.0) {
@@ -1145,8 +1151,8 @@ static Result run(const Settings &s,
   const Vec7 gt_extrinsic = sim.imus.at(0).extrinsic;
   const Mat4 T_gt = tf(gt_extrinsic);
   const Vec3 rpy = deg2rad(s.init_rotation_deg);
-  const Mat4 T_init = tf(tf_rot(T_gt) * euler321(rpy),
-                         tf_trans(T_gt) + s.init_position);
+  const Mat4 T_init =
+      tf(tf_rot(T_gt) * euler321(rpy), tf_trans(T_gt) + s.init_position);
   const Vec7 init = tf_vec(T_init);
   double *extrinsic = calib.imu_geometries.at(0)->extrinsic.data();
   for (int i = 0; i < 7; ++i) {
@@ -1163,7 +1169,8 @@ static Result run(const Settings &s,
   // Results
   const Mat4 T_est = tf(calib.imu_geometries.at(0)->extrinsic);
   const Mat3 dC = tf_rot(T_gt).transpose() * tf_rot(T_est);
-  const double cos_angle = std::min(1.0, std::max(-1.0, 0.5 * (dC.trace() - 1.0)));
+  const double cos_angle =
+      std::min(1.0, std::max(-1.0, 0.5 * (dC.trace() - 1.0)));
 
   Result r;
   r.method = method;

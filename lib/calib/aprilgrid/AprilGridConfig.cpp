@@ -68,6 +68,8 @@ AprilGridConfig::create_detectors(
   return detectors;
 }
 
+// GRID GEOMETRY ////////////////////////////////////////////////////////////////
+
 double AprilGridConfig::get_width() const {
   auto w = (tag_cols * tag_size) + ((tag_cols - 1) * tag_size * tag_spacing);
   return w;
@@ -106,8 +108,10 @@ void AprilGridConfig::get_grid_index(const int tag_id, int &i, int &j) const {
   j = int((tag_id - tag_id_offset) % tag_cols);
 }
 
+// CALIB TARGET ////////////////////////////////////////////////////////////////
+
 Vec3 AprilGridConfig::get_object_point(const int tag_id,
-                                     const int corner_index) const {
+                                       const int corner_index) const {
   // Calculate the AprilGrid index using tag id
   int i = 0;
   int j = 0;
@@ -133,9 +137,7 @@ Vec3 AprilGridConfig::get_object_point(const int tag_id,
     case 3: // Top left
       object_point = Vec3(x, y + tag_size, 0);
       break;
-    default:
-      FATAL("Incorrect corner id [%d]!", corner_index);
-      break;
+    default: FATAL("Incorrect corner id [%d]!", corner_index); break;
   }
 
   return object_point;

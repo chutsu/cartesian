@@ -92,9 +92,7 @@ Vec3 AprilGrid::get_object_point(const int tag_id,
     case 3: // Top left
       object_point = Vec3(x, y + tag_size, 0);
       break;
-    default:
-      FATAL("Incorrect corner id [%d]!", corner_index);
-      break;
+    default: FATAL("Incorrect corner id [%d]!", corner_index); break;
   }
 
   return object_point;

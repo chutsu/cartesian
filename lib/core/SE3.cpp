@@ -5,9 +5,7 @@ namespace cartesian {
 namespace SE3 {
 
 // Left jacobian of SO(3), J_l(w) = J_r(-w)
-static Mat3 so3_left_jacobian(const Vec3 &w) {
-  return SO3::right_jacobian(-w);
-}
+static Mat3 so3_left_jacobian(const Vec3 &w) { return SO3::right_jacobian(-w); }
 
 // Inverse of the left jacobian of SO(3)
 static Mat3 so3_left_jacobian_inv(const Vec3 &w) {
@@ -45,9 +43,9 @@ static Mat3 left_jacobian_q(const Vec3 &rho, const Vec3 &phi) {
     c3 = (2.0 * theta - 3.0 * s + theta * c) / (2.0 * t5);
   }
 
-  return 0.5 * rx                                               //
-         + c1 * (pxrx + rxpx + pxrxpx)                          //
-         + c2 * (px * pxrx + rxpx * px - 3.0 * pxrxpx)          //
+  return 0.5 * rx                                      //
+         + c1 * (pxrx + rxpx + pxrxpx)                 //
+         + c2 * (px * pxrx + rxpx * px - 3.0 * pxrxpx) //
          + c3 * (pxrxpx * px + px * pxrxpx);
 }
 

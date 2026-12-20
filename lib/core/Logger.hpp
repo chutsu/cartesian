@@ -62,7 +62,10 @@ public:
    */
   static Mode mode();
 
-  /** Check if the logger sends data to a viewer, i.e. the mode is not `Mode::OFF` */
+  /**
+   * Check if the logger sends data to a viewer, i.e. the mode is not
+   * `Mode::OFF`
+   */
   static bool enabled();
 
   /**

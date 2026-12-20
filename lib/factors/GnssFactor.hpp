@@ -21,11 +21,11 @@ using GnssFactorPtr = std::shared_ptr<GnssFactor>;
  */
 class GnssFactor : public Factor {
 private:
-  Vec3 z_W_;
-  Vec3 r_BA_;
-  Mat3 covar_;
-  Mat3 info_;
-  Mat3 sqrt_info_;
+  Vec3 z_W_;       // Measured antenna position in the world frame [m]
+  Vec3 r_BA_;      // Antenna position in the body frame (lever arm) [m]
+  Mat3 covar_;     // Measurement covariance in the world frame
+  Mat3 info_;      // Information matrix (inverse of covariance)
+  Mat3 sqrt_info_; // Square root of the information matrix (weights residual)
 
 public:
   /** Constructor */

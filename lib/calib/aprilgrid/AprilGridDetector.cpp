@@ -20,9 +20,7 @@ AprilGridDetector::AprilGridDetector(
   kaess_setup();
 }
 
-AprilGridDetector::~AprilGridDetector() {
-  olsen_cleanup();
-}
+AprilGridDetector::~AprilGridDetector() { olsen_cleanup(); }
 
 void AprilGridDetector::form_target_lut() {
   for (const auto [target_id, target_config] : target_configs_) {
@@ -176,10 +174,9 @@ void AprilGridDetector::set_detector(const std::string &detector_type) {
   detector_type_ = detector_type;
 }
 
-std::vector<CalibTargetPtr>
-AprilGridDetector::detect(const timestamp_t ts,
-                          const int camera_id,
-                          const cv::Mat &image) {
+std::vector<CalibTargetPtr> AprilGridDetector::detect(const timestamp_t ts,
+                                                      const int camera_id,
+                                                      const cv::Mat &image) {
   // Detect AprilTags
   std::vector<int> tag_ids;
   std::vector<int> corner_indicies;
@@ -199,9 +196,10 @@ AprilGridDetector::detect(const timestamp_t ts,
     const double modules = (detector_type_ == "kaess") ? 10.0 : 8.0;
     for (size_t i = 0; i + 3 < keypoints.size(); i += 4) {
       const double side = (keypoints[i + 1] - keypoints[i]).norm();
-      const int half_window = std::clamp(
-          static_cast<int>(std::round(0.6 * side / modules)), 2, 8);
-      std::vector<Vec2> corners(keypoints.begin() + i, keypoints.begin() + i + 4);
+      const int half_window =
+          std::clamp(static_cast<int>(std::round(0.6 * side / modules)), 2, 8);
+      std::vector<Vec2> corners(keypoints.begin() + i,
+                                keypoints.begin() + i + 4);
       refine_corners_subpix(image, corners, half_window, half_window);
       std::copy(corners.begin(), corners.end(), keypoints.begin() + i);
     }
