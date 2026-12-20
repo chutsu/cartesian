@@ -33,11 +33,12 @@ static std::vector<fs::path> load_image_paths(const fs::path &data_dir) {
   return image_paths;
 }
 
-static cv::Mat viz_optflow(const cv::Mat &image_km1,
-                           const cv::Mat &image_k,
-                           const std::vector<cv::KeyPoint> &kps_km1,
-                           const std::vector<cv::KeyPoint> &kps_k,
-                           const std::vector<uchar> &inliers) {
+[[maybe_unused]] static cv::Mat
+viz_optflow(const cv::Mat &image_km1,
+            const cv::Mat &image_k,
+            const std::vector<cv::KeyPoint> &kps_km1,
+            const std::vector<cv::KeyPoint> &kps_k,
+            const std::vector<uchar> &inliers) {
   // Draw properties
   const int radius = 2;
   const cv::Scalar red{0, 0, 255};
@@ -253,7 +254,7 @@ TEST(Swf, DISABLED_test) {
 
   // Loop through data
   size_t frame_id = 0;
-  int wait = 0;
+  [[maybe_unused]] int wait = 0;
   cv::Mat R_world_camera = cv::Mat::eye(3, 3, CV_64F);
   cv::Mat t_world_camera = cv::Mat::zeros(3, 1, CV_64F);
   std::map<timestamp_t, Mat4> poses_est;

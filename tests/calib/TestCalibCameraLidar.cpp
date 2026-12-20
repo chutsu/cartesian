@@ -14,7 +14,8 @@ using PointT = pcl::PointXYZI;
 
 namespace cartesian {
 
-static std::vector<std::array<float, 4>> load_pcd_points(const fs::path &path) {
+[[maybe_unused]] static std::vector<std::array<float, 4>>
+load_pcd_points(const fs::path &path) {
   std::ifstream file(path, std::ios::binary);
   assert(file.is_open());
 

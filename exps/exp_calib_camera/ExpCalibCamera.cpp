@@ -313,8 +313,7 @@ static cv::Mat draw_overlay(const cv::Mat &image,
 }
 
 /** Calibrate from the detected targets with an initial intrinsic guess */
-static CaseResult calibrate(const Settings &s,
-                            CaseResult r,
+static CaseResult calibrate(CaseResult r,
                             const std::string &init,
                             const std::string &fit_model,
                             const CalibSimTarget &target,
@@ -561,8 +560,7 @@ run_case(const Settings &s,
           if (init == "near_truth" && fit_model != c.model) {
             continue;
           }
-          results.push_back(calibrate(s,
-                                      r,
+          results.push_back(calibrate(r,
                                       init,
                                       fit_model,
                                       targets[t],

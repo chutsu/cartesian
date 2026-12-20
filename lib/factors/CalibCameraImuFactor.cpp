@@ -14,7 +14,7 @@ CalibCameraImuFactor::CalibCameraImuFactor(
     const Vec2 &z_k,
     const Mat2 &covar)
     : Factor{"CalibCameraImuFactor", param_ptrs, param_types, 2}, mode_{mode},
-      ts_km1_{ts_km1}, ts_k_{ts_k}, camera_geometry_{camera_geometry},
+      camera_geometry_{camera_geometry}, ts_km1_{ts_km1}, ts_k_{ts_k},
       z_k_{z_k}, covar_{covar}, info_{covar.inverse()},
       sqrt_info_{info_.llt().matrixU()} {}
 

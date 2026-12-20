@@ -23,7 +23,7 @@ AprilGridDetector::AprilGridDetector(
 AprilGridDetector::~AprilGridDetector() { olsen_cleanup(); }
 
 void AprilGridDetector::form_target_lut() {
-  for (const auto [target_id, target_config] : target_configs_) {
+  for (const auto &[target_id, target_config] : target_configs_) {
     const int tag_id_offset = target_config.tag_id_offset;
     const int num_tags = target_config.tag_rows * target_config.tag_cols;
     const int tag_id_end = tag_id_offset + num_tags;
