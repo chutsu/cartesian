@@ -78,7 +78,6 @@ add_library(
   lib/calib/CalibTargetDetector.cpp
   lib/calib/LissajousTrajectory.cpp
   lib/calib/SolvePnp.cpp
-  lib/calib/TransformChain.cpp
   # camera
   lib/camera/BrownConrady4.cpp
   lib/camera/CameraGeometry.cpp
@@ -106,6 +105,7 @@ add_library(
   lib/core/Plane.cpp
   lib/core/SE3.cpp
   lib/core/SO3.cpp
+  lib/core/TransformChain.cpp
   # cv
   lib/cv/FeatureGrid.cpp
   lib/cv/GridDetector.cpp
@@ -160,7 +160,6 @@ add_executable(unittests
   tests/calib/TestCheckerboard.cpp
   tests/calib/TestCornerRefinement.cpp
   tests/calib/TestLissajousTrajectory.cpp
-  tests/calib/TestTransformChain.cpp
   # camera
   tests/camera/TestBrownConrady4.cpp
   tests/camera/TestKannalaBrandt4.cpp
@@ -192,6 +191,7 @@ add_executable(unittests
   tests/core/TestPlane.cpp
   tests/core/TestSO3.cpp
   tests/core/TestSE3.cpp
+  tests/core/TestTransformChain.cpp
   # sim
   tests/sim/TestSimPoseSampling.cpp
   tests/sim/TestSimCamera.cpp

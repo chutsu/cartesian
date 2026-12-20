@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "calib/TransformChain.hpp"
+#include "core/TransformChain.hpp"
 
 namespace cartesian {
 

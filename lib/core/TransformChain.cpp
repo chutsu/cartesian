@@ -3,7 +3,7 @@
 #include <deque>
 #include <limits>
 
-#include "../core/SO3.hpp"
+#include "SO3.hpp"
 
 namespace cartesian {
 

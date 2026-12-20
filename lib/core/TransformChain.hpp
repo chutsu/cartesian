@@ -2,7 +2,7 @@
 #include <map>
 #include <vector>
 
-#include "../core/Core.hpp"
+#include "Core.hpp"
 
 namespace cartesian {
 
