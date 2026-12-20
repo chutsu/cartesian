@@ -211,7 +211,7 @@ bool Swf::initial_guess(const FeatureTrack &track, Vec3 &p_W) const {
 
 void Swf::add_reproj_factor(const FeatureTrack &track, const timestamp_t ts) {
   const auto &kp = track.keypoints.at(ts);
-  auto resblock = VisionFactor::create(camera_geoms.at(track.camera_id),
+  auto resblock = CameraFactor::create(camera_geoms.at(track.camera_id),
                                       poses.at(ts).data(),
                                       points.at(track.point_id).data(),
                                       Vec2{kp.pt.x, kp.pt.y},

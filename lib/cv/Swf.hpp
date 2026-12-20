@@ -8,7 +8,7 @@
 #include "../ceres/TiltManifold.hpp"
 #include "../factors/ImuFactor.hpp"
 #include "../factors/MarginalizationFactor.hpp"
-#include "../factors/VisionFactor.hpp"
+#include "../factors/CameraFactor.hpp"
 #include "../imu/ImuBiases.hpp"
 #include "../imu/ImuParams.hpp"
 #include "../imu/ImuBuffer.hpp"

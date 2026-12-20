@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "camera/BrownConrady4.hpp"
-#include "factors/VisionFactor.hpp"
+#include "factors/CameraFactor.hpp"
 #include "core/Core.hpp"
 
 namespace cartesian {
@@ -48,7 +48,7 @@ setup_camera_geometry(const int camera_index, const Vec7 &extrinsic) {
                                 extrinsic);
 }
 
-TEST(VisionFactor, evaluate) {
+TEST(CameraFactor, evaluate) {
   // Setup
   auto pose = setup_pose();
   auto point = setup_point();
@@ -68,7 +68,7 @@ TEST(VisionFactor, evaluate) {
 
   // Create residual block
   const Mat2 covar = eye(2);
-  auto r = VisionFactor::create(cam_geom, pose.data(), point.data(), z, covar);
+  auto r = CameraFactor::create(cam_geom, pose.data(), point.data(), z, covar);
 
   // Check Jacobians
   ASSERT_TRUE(r->check_jacobian(0, "J_pose"));

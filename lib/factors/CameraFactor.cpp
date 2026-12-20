@@ -1,19 +1,19 @@
-#include "VisionFactor.hpp"
+#include "CameraFactor.hpp"
 
 namespace cartesian {
 
-VisionFactor::VisionFactor(
+CameraFactor::CameraFactor(
     const std::shared_ptr<CameraGeometry> &camera_geometry,
     const std::vector<double *> &param_ptrs,
     const std::vector<ParamBlock::Type> &param_types,
     const Vec2 &z,
     const Mat2 &covar)
-    : Factor{"VisionFactor", param_ptrs, param_types, 2},
+    : Factor{"CameraFactor", param_ptrs, param_types, 2},
       camera_geometry_{camera_geometry}, z_{z}, covar_{covar},
       info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {}
 
-std::shared_ptr<VisionFactor>
-VisionFactor::create(const std::shared_ptr<CameraGeometry> &camera,
+std::shared_ptr<CameraFactor>
+CameraFactor::create(const std::shared_ptr<CameraGeometry> &camera,
                      double *T_WB,
                      double *p_W,
                      const Vec2 &z,
@@ -30,28 +30,28 @@ VisionFactor::create(const std::shared_ptr<CameraGeometry> &camera,
   param_types.push_back(ParamBlock::EXTRINSIC);
   param_types.push_back(ParamBlock::INTRINSIC8);
 
-  return std::make_shared<VisionFactor>(camera,
+  return std::make_shared<CameraFactor>(camera,
                                         param_ptrs,
                                         param_types,
                                         z,
                                         covar);
 }
 
-bool VisionFactor::valid() const { return valid_; }
+bool CameraFactor::valid() const { return valid_; }
 
-Mat2 VisionFactor::get_covariance_matrix() const { return covar_; }
+Mat2 CameraFactor::get_covariance_matrix() const { return covar_; }
 
-bool VisionFactor::get_residuals(Vec2 &r) const {
+bool CameraFactor::get_residuals(Vec2 &r) const {
   r = residuals_;
   return valid_;
 }
 
-bool VisionFactor::get_reproj_error(double *error) const {
+bool CameraFactor::get_reproj_error(double *error) const {
   *error = residuals_.norm();
   return valid_;
 }
 
-bool VisionFactor::eval(double const *const *params,
+bool CameraFactor::eval(double const *const *params,
                         double *res,
                         double **jacs) const {
   // Map parameters out
