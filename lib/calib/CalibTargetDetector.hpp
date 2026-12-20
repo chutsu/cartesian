@@ -1,10 +1,14 @@
 #pragma once
+#include <memory>
 #include <vector>
 
 #include "../core/Core.hpp"
 #include "CalibTarget.hpp"
 
 namespace cartesian {
+
+class CalibTargetDetector;
+using CalibTargetDetectorPtr = std::shared_ptr<CalibTargetDetector>;
 
 /** Calibration target detector */
 class CalibTargetDetector {
