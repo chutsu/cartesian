@@ -6,9 +6,21 @@ namespace cartesian {
 
 /**
  * Camera factor, the reprojection of a world point `p_W` into a camera at the
- * body pose `T_WB`, compared to the measured pixel `z`. The residual is 2D, in
- * pixels, weighted by the square root information. The camera extrinsic and
- * intrinsic are parameters of the factor, they can be held constant.
+ * body pose `T_WB`, compared to the measured pixel `z`, with the camera model
+ * `h`:
+ *
+ *   T_CiW = inv(T_BCi) * inv(T_WB)
+ *   p_Ci  = T_CiW * p_W
+ *   e     = sqrt_info * (z - h(intrinsic, p_Ci))
+ *
+ * where `T_BCi` is the camera extrinsic, the pose of the camera in the body
+ * frame. The residual is 2D, in pixels, weighted by the square root
+ * information of the pixel covariance. `valid()` is false if `p_Ci` does not
+ * project into the image, and the residual and Jacobians are zero then. The
+ * camera extrinsic and intrinsic are parameters of the factor, they can be
+ * held constant.
+ *
+ * Parameters, in order: T_WB, p_W, T_BCi, intrinsic.
  */
 class CameraFactor : public Factor {
 private:

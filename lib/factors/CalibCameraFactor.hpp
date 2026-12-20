@@ -12,9 +12,22 @@ using CalibCameraFactorPtr = std::shared_ptr<CalibCameraFactor>;
 /**
  * Reprojection factor of a calibration target point in a camera calibration.
  *
- * Projects the target point into camera `Ci` through the pose of the target
- * and the camera extrinsic, and compares it to the measured pixel `z`. The
- * residual is 2D, in pixels, weighted by the square root information.
+ * Projects the target point `p_Tj` into camera `Ci` through the pose of the
+ * target relative to camera 0 and the camera extrinsic, and compares it to the
+ * measured pixel `z`, with the camera model `h`:
+ *
+ *   T_CiTj = inv(T_C0Ci) * T_C0T0 * T_T0Tj
+ *   p_Ci   = T_CiTj * p_Tj
+ *   e      = sqrt_info * (z - h(intrinsic, p_Ci))
+ *
+ * where `T_C0T0` is the pose of the target relative to camera 0, `T_T0Tj` the
+ * extrinsic of the target point's tag w.r.t. the target and `T_C0Ci` the
+ * extrinsic of camera `i` w.r.t. camera 0. The residual is 2D, in pixels,
+ * weighted by the square root information of the pixel covariance. `valid()`
+ * is false if `p_Ci` does not project into the image, and the residual and
+ * Jacobians are zero then.
+ *
+ * Parameters, in order: T_C0T0, p_Tj, T_T0Tj, T_C0Ci, intrinsic.
  */
 class CalibCameraFactor : public Factor {
 private:

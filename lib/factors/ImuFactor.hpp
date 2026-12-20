@@ -19,9 +19,31 @@ using ImuFactorPtr = std::shared_ptr<ImuFactor>;
  * The state is three parameter blocks, the pose `T_WS` (`POSE`), the velocity
  * `v_WS` (`VELOCITY`) and the biases [acc, gyr] (`IMU_BIASES`, see
  * `ImuBiases`), so the parameters are: pose i, velocity i, biases i, pose j,
- * velocity j, biases j. The residual is 15D (position, velocity, rotation,
- * accel bias, gyro bias), weighted by the square root of the inverse of the
- * preintegration covariance, or by `set_sqrt_info`.
+ * velocity j, biases j.
+ *
+ * With the states `T_i = (r_i, q_i)`, `v_i`, `b_i = (ba_i, bg_i)` and the same
+ * for `j`, the gravity `g` and the preintegration time `Dt`, the residual is
+ *
+ *   e_r     = C_i' * (r_j - r_i - v_i * Dt + 0.5 * g * Dt^2) - dr
+ *   e_v     = C_i' * (v_j - v_i + g * Dt) - dv
+ *   e_theta = 2 * vec(inv(dq) * inv(q_i) * q_j)
+ *   e_ba    = ba_j - ba_i
+ *   e_bg    = bg_j - bg_i
+ *   e       = sqrt_info * [e_r, e_v, e_theta, e_ba, e_bg]
+ *
+ * where `dr`, `dv` and `dq` are the preintegrated relative position, velocity
+ * and rotation, corrected to the biases of `i` with the first order model
+ * around the biases `ba_`, `bg_` they were preintegrated with, with
+ * `dba = ba_i - ba_` and `dbg = bg_i - bg_`
+ *
+ *   dr = dr_ + dr_dba * dba + dr_dbg * dbg
+ *   dv = dv_ + dv_dba * dba + dv_dbg * dbg
+ *   dq = dq_ * [1, 0.5 * dq_dbg * dbg]  (small angle, [w, x, y, z])
+ *
+ * The residual is 15D (position, velocity, rotation, accel bias, gyro bias).
+ * `sqrt_info` is the square root of the inverse of the preintegration
+ * covariance, with its rotation and velocity blocks swapped to the order of
+ * the residual, or what `set_sqrt_info` sets.
  */
 struct ImuFactor : Factor {
   // Imu parameters and data

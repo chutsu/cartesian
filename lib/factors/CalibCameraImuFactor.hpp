@@ -13,7 +13,33 @@ using CalibCameraImuFactorPtr = std::shared_ptr<CalibCameraImuFactor>;
 /**
  * Reprojection error of a calibration target point in a camera-imu
  * calibration, optionally with the time delay between the camera and imu.
- * The residual is 2D, in pixels, weighted by the square root information.
+ *
+ * The point `p_Tj` of the target, seen by camera `i` at the pixel `z_k`, is
+ * transformed to the camera frame and projected with the camera model `h`:
+ *
+ *   T_CiTj = inv(T_C0Ci) * T_C0S * inv(T_WS) * T_WT0 * T_T0Tj
+ *   p_Ci   = T_CiTj * p_Tj
+ *   e      = sqrt_info * (z_k - h(intrinsic, p_Ci))
+ *
+ * where `T_WS` is the imu (sensor) pose, `T_WT0` the target pose, `T_T0Tj` the
+ * extrinsic of the target point's tag w.r.t. the target, `T_C0S` the imu
+ * extrinsic and `T_C0Ci` the camera extrinsic, both w.r.t. camera 0. The
+ * residual is 2D, in pixels, weighted by the square root information of the
+ * pixel covariance. It is zero if `p_Ci` does not project into the image (see
+ * `valid()`).
+ *
+ * The mode selects the sensor pose `T_WS`:
+ *
+ * - STANDARD:    T_WS = T_WS_k, the pose at the time of the image
+ * - POSE_INTERP: T_WS is the pose at k extrapolated by the time delay `td`,
+ *                with the motion between k-1 and k (constant velocity)
+ *
+ *     alpha = td / (t_k - t_km1)
+ *     r_WS  = r_k + alpha * (r_k - r_km1)
+ *     C_WS  = C_k * Exp(alpha * Log(C_km1' * C_k))
+ *
+ * Parameters, in order: T_WS_k, T_WT0, p_Tj, T_T0Tj, T_C0S, T_C0Ci, intrinsic,
+ * and for POSE_INTERP also td and T_WS_km1.
  */
 class CalibCameraImuFactor : public Factor {
 public:
