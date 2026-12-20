@@ -18,7 +18,9 @@ struct CalibCameraImu : CalibProblem {
   double final_cost = 0.0;
 
   // Rolling shutter readout time [s], the pixel on row `v` of an image with
-  // `height` rows is captured `readout_time_ * v / height` after the first row
+  // `height` rows is captured `readout_time_ * v / height` after the first row.
+  // It is the initial estimate if `estimate_readout_time`, otherwise it is the
+  // known readout time and held constant, 0 for a global shutter
   double readout_time_ = 0.0;
   bool readout_time_added_ = false;
 
@@ -44,6 +46,9 @@ struct CalibCameraImu : CalibProblem {
   CalibCameraImu() = default;
   CalibCameraImu(const std::string &config_file);
   virtual ~CalibCameraImu() = default;
+
+  /** True if the rolling shutter readout time is estimated or known (not 0) */
+  bool use_readout_time() const;
 
   /** Add the rolling shutter readout time parameter to the problem */
   void add_readout_time();

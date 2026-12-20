@@ -7,17 +7,22 @@ namespace cartesian {
 
 CalibCameraImu::CalibCameraImu(const std::string &config_file)
     : CalibProblem{config_file} {
-  // Parse the rolling shutter readout time [s], the initial value of the
-  // estimate. Without it the camera is a global shutter
+  // Parse the rolling shutter settings. `readout_time` [s] is the initial value
+  // of the estimate, or the known value if `estimate_readout_time` is false.
+  // Without `readout_time` the camera is a global shutter
   config_t config{config_file};
-  if (yaml_has_key(config, "readout_time")) {
+  const bool has_readout_time = yaml_has_key(config, "readout_time");
+  if (has_readout_time) {
     parse(config, "readout_time", readout_time_);
     if (readout_time_ < 0.0 || readout_time_ > 0.1) {
       FATAL("Invalid readout_time [%f] in [%s], expected [0, 0.1] seconds!",
             readout_time_,
             config_file.c_str());
     }
-    estimate_readout_time = true;
+  }
+  estimate_readout_time = has_readout_time;
+  if (yaml_has_key(config, "estimate_readout_time")) {
+    parse(config, "estimate_readout_time", estimate_readout_time);
   }
 }
 
@@ -267,7 +272,7 @@ void CalibCameraImu::add_view(const timestamp_t ts, const Mat4 &T_WS) {
   if (time_delay_added_ == false) {
     add_time_delay();
   }
-  if (estimate_readout_time && readout_time_added_ == false) {
+  if (use_readout_time() && readout_time_added_ == false) {
     add_readout_time();
   }
 
@@ -299,6 +304,10 @@ void CalibCameraImu::add_readout_time() {
   readout_time_added_ = true;
 }
 
+bool CalibCameraImu::use_readout_time() const {
+  return estimate_readout_time || readout_time_ != 0.0;
+}
+
 void CalibCameraImu::print_readout_time(FILE *fp) const {
   fprintf(fp, "readout_time:\n");
   fprintf(fp, "  data: %f  # [s]\n", readout_time_);
@@ -319,13 +328,13 @@ FactorPtr CalibCameraImu::create_camera_error(
     const Vec2 &z_km1,
     const Vec2 &z_k) {
   (void) z_km1;
-  if (estimate_readout_time && estimate_time_delay == false) {
+  if (use_readout_time() && estimate_time_delay == false) {
     throw std::invalid_argument(
-        "CalibCameraImu: estimate_readout_time needs estimate_time_delay!");
+        "CalibCameraImu: the readout time needs estimate_time_delay!");
   }
   const auto mode = estimate_time_delay ? CalibCameraImuFactor::POSE_INTERP
                                         : CalibCameraImuFactor::STANDARD;
-  double *readout_time = estimate_readout_time ? &readout_time_ : nullptr;
+  double *readout_time = use_readout_time() ? &readout_time_ : nullptr;
   return CalibCameraImuFactor::create(mode,
                                       ts_km1,
                                       ts_k,
@@ -470,6 +479,9 @@ void CalibCameraImu::solve() {
   for (auto &[target_id, target] : target_geometries) {
     problem->SetParameterBlockConstant(target->extrinsic.data());
   }
+  if (readout_time_added_ && estimate_readout_time == false) {
+    problem->SetParameterBlockConstant(&readout_time_);
+  }
 
   if (verbose) {
     printf("Initial estimates\n");
@@ -479,7 +491,7 @@ void CalibCameraImu::solve() {
     print_camera_geometries(stdout);
     print_imu_geometries(stdout);
     print_time_delay(stdout);
-    if (estimate_readout_time) {
+    if (use_readout_time()) {
       print_readout_time(stdout);
     }
 
@@ -506,7 +518,7 @@ void CalibCameraImu::solve() {
     std::cout << summary.BriefReport() << std::endl << std::endl;
     // std::cout << summary.FullReport() << std::endl << std::endl;
     print_summary(stdout);
-    if (estimate_readout_time) {
+    if (use_readout_time()) {
       print_readout_time(stdout);
     }
   }

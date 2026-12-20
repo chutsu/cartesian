@@ -1,8 +1,11 @@
 data_path: "/data/euroc/imu_april/mav0"
 
-# Rolling shutter readout time [s] of the cameras, estimated with this value as
-# its initial estimate. Without it the cameras are global shutter
+# Rolling shutter readout time [s] of the cameras, the initial estimate of the
+# readout time. Without it the cameras are global shutter
 # readout_time: 0.03
+# Set to false to use readout_time as the known readout time and not estimate it
+# (default: true if readout_time is set)
+# estimate_readout_time: true
 
 target0:
   target_type: "aprilgrid"
