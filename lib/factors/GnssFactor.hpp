@@ -1,0 +1,53 @@
+#pragma once
+#include "Factor.hpp"
+
+namespace cartesian {
+
+// Forward declaration
+class GnssFactor;
+using GnssFactorPtr = std::shared_ptr<GnssFactor>;
+
+/**
+ * Gnss position factor
+ *
+ * A measurement `z_W` of the position of the gnss antenna in the world frame.
+ * The antenna sits at `r_BA` in the body frame (the lever arm), so the factor
+ * constrains the pose `T_WB`:
+ *
+ *   e = sqrt_info * (r_WB + C_WB * r_BA - z_W)
+ *
+ * The residual is 3D, in meters. `covar` is the covariance of the measurement
+ * in the world frame.
+ */
+class GnssFactor : public Factor {
+private:
+  Vec3 z_W_;
+  Vec3 r_BA_;
+  Mat3 covar_;
+  Mat3 info_;
+  Mat3 sqrt_info_;
+
+public:
+  /** Constructor */
+  GnssFactor(const std::vector<double *> &param_ptrs,
+             const std::vector<ParamBlock::Type> &param_types,
+             const Vec3 &z_W,
+             const Vec3 &r_BA,
+             const Mat3 &covar);
+
+  /** Create the factor of the body pose `T_WB`, the antenna is at `r_BA` */
+  static GnssFactorPtr create(double *T_WB,
+                              const Vec3 &z_W,
+                              const Vec3 &r_BA = Vec3::Zero(),
+                              const Mat3 &covar = Mat3::Identity());
+
+  /** Get covariance matrix */
+  Mat3 get_covariance_matrix() const;
+
+  /** Evaluate the residual and its Jacobians w.r.t. the minimal parameters */
+  bool eval(double const *const *params,
+            double *res,
+            double **jacs = nullptr) const override;
+};
+
+} // namespace cartesian

@@ -1,7 +1,9 @@
 #pragma once
+#include "BetweenFactor.hpp"
 #include "CalibCameraFactor.hpp"
 #include "CalibCameraImuFactor.hpp"
 #include "Factor.hpp"
+#include "GnssFactor.hpp"
 #include "ImuFactor.hpp"
 #include "MarginalizationFactor.hpp"
 #include "ParamBlock.hpp"

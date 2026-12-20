@@ -85,8 +85,10 @@ add_library(
   lib/camera/UnifiedCameraModel.cpp
   # factors
   lib/factors/CalibCameraFactor.cpp
+  lib/factors/BetweenFactor.cpp
   lib/factors/CalibCameraImuFactor.cpp
   lib/factors/Factor.cpp
+  lib/factors/GnssFactor.cpp
   lib/factors/ImuFactor.cpp
   lib/factors/MarginalizationFactor.cpp
   lib/factors/ParamBlock.cpp
@@ -171,8 +173,10 @@ add_executable(unittests
   tests/imu/TestImuBuffer.cpp
   tests/imu/TestImuPreintegrate.cpp
   # factors
+  tests/factors/TestBetweenFactor.cpp
   tests/factors/TestCalibCameraFactor.cpp
   tests/factors/TestCalibCameraImuFactor.cpp
+  tests/factors/TestGnssFactor.cpp
   tests/factors/TestImuFactor.cpp
   tests/factors/TestMarginalizationFactor.cpp
   tests/factors/TestParamBlock.cpp
