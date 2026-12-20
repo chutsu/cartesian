@@ -1,35 +1,45 @@
 #include "ParamBlock.hpp"
 
+#include "../core/SO3.hpp"
+
 namespace cartesian {
 
 int ParamBlock::get_param_size(const ParamBlock::Type type) {
   switch (type) {
-    case POSE:
-    case EXTRINSIC:
+    // Poses
+    case POSE: return 7;
+    case POSE_TILT: return 7;
+    case EXTRINSIC: return 7;
     case FIDUCIAL: return 7;
-    case POINT:
-    case VELOCITY:
-    case BIAS: return 3;
+    // Vectors
+    case POINT: return 3;
+    case VELOCITY: return 3;
+    case IMU_BIASES: return 6;
+    // Scalars
     case TIME_DELAY: return 1;
+    // Camera intrinsics
     case INTRINSIC8: return 8;
     case INTRINSIC9: return 9;
-    case IMU_BIASES: return 6;
     default: FATAL("Invalid Parameter BlockType!");
   }
 }
 
 int ParamBlock::get_local_size(const ParamBlock::Type type) {
   switch (type) {
-    case POSE:
-    case EXTRINSIC:
+    // Poses
+    case POSE: return 6;
+    case EXTRINSIC: return 6;
     case FIDUCIAL: return 6;
-    case POINT:
-    case VELOCITY:
-    case BIAS: return 3;
+    case POSE_TILT: return 2;
+    // Vectors
+    case POINT: return 3;
+    case VELOCITY: return 3;
+    case IMU_BIASES: return 6;
+    // Scalars
     case TIME_DELAY: return 1;
+    // Camera intrinsics
     case INTRINSIC8: return 8;
     case INTRINSIC9: return 9;
-    case IMU_BIASES: return 6;
     default: FATAL("Invalid Parameter BlockType!");
   }
 }
@@ -43,6 +53,23 @@ void ParamBlock::plus(const ParamBlock::Type type,
                       const double *x,
                       const double *delta,
                       double *x_plus) {
+  if (type == POSE_TILT) {
+    // Rotate about the world x and y axes only, the inputs are read first as
+    // `x_plus` may be `x`
+    Quat q{x[6], x[3], x[4], x[5]};
+    q = quat_delta(Vec3{delta[0], delta[1], 0.0}) * q;
+    q.normalize();
+
+    x_plus[0] = x[0];
+    x_plus[1] = x[1];
+    x_plus[2] = x[2];
+    x_plus[3] = q.x();
+    x_plus[4] = q.y();
+    x_plus[5] = q.z();
+    x_plus[6] = q.w();
+    return;
+  }
+
   if (is_pose(type) == false) {
     const int size = get_param_size(type);
     for (int i = 0; i < size; i++) {
@@ -71,6 +98,16 @@ void ParamBlock::minus(const ParamBlock::Type type,
                        const double *y,
                        const double *x,
                        double *y_minus_x) {
+  if (type == POSE_TILT) {
+    // World frame rotation from x to y, its x and y components are the tilt
+    const Quat qx{x[6], x[3], x[4], x[5]};
+    const Quat qy{y[6], y[3], y[4], y[5]};
+    const Vec3 dalpha = SO3::log(qy * qx.conjugate());
+    y_minus_x[0] = dalpha.x();
+    y_minus_x[1] = dalpha.y();
+    return;
+  }
+
   if (is_pose(type) == false) {
     const int size = get_param_size(type);
     for (int i = 0; i < size; i++) {
@@ -85,14 +122,7 @@ void ParamBlock::minus(const ParamBlock::Type type,
   // Rotation, dalpha = Log(q_x^-1 * q_y), the shortest one (w >= 0)
   const Quat qx{x[6], x[3], x[4], x[5]};
   const Quat qy{y[6], y[3], y[4], y[5]};
-  Quat dq = qx.conjugate() * qy;
-  if (dq.w() < 0.0) {
-    dq.coeffs() *= -1.0;
-  }
-  const Vec3 v = dq.vec();
-  const double n = v.norm();
-  const Vec3 dalpha = (n < 1e-12) ? Vec3{2.0 * v / dq.w()}
-                                  : Vec3{2.0 * std::atan2(n, dq.w()) / n * v};
+  const Vec3 dalpha = SO3::log(qx.conjugate() * qy);
 
   y_minus_x[0] = dr.x();
   y_minus_x[1] = dr.y();

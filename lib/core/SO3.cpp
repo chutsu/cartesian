@@ -42,6 +42,23 @@ Vec3 log(const Mat3 &R) {
   return theta * axis;
 }
 
+Vec3 log(const Quat &q) {
+  // Shortest rotation, w >= 0
+  Quat dq = q;
+  if (dq.w() < 0.0) {
+    dq.coeffs() *= -1.0;
+  }
+
+  // q = [cos(theta / 2), sin(theta / 2) * axis], atan2 stays accurate for tiny
+  // angles where sin(theta / 2) ~ theta / 2
+  const Vec3 v = dq.vec();
+  const double n = v.norm();
+  if (n < 1e-12) {
+    return 2.0 * v / dq.w();
+  }
+  return 2.0 * std::atan2(n, dq.w()) / n * v;
+}
+
 Mat3 exp(const Vec3 &w) {
   const double theta = w.norm();
   if (theta < 1e-8) {

@@ -6,16 +6,23 @@ namespace cartesian {
 /** Parameter Block **/
 struct ParamBlock {
   enum Type {
-    POSE,
-    EXTRINSIC,
-    POINT,
-    VELOCITY,
-    BIAS,
-    TIME_DELAY,
-    INTRINSIC8,
-    INTRINSIC9,
-    IMU_BIASES, // Accel and gyro bias
-    FIDUCIAL,
+    // Poses [r, q], quaternion q = [x, y, z, w], size 7
+    POSE,      ///< Pose, tangent space [dr, dalpha] (6)
+    POSE_TILT, ///< Pose, tangent space only the world roll and pitch (2)
+    EXTRINSIC, ///< Sensor extrinsics pose, tangent space as `POSE` (6)
+    FIDUCIAL,  ///< Calibration target pose, tangent space as `POSE` (6)
+
+    // Vectors, tangent space is the vector space `x + delta`
+    POINT,      ///< 3D point (3)
+    VELOCITY,   ///< 3D velocity (3)
+    IMU_BIASES, ///< Accel and gyro biases [acc, gyr] (6)
+
+    // Scalars
+    TIME_DELAY, ///< Time delay of the camera w.r.t. the imu (1)
+
+    // Camera intrinsics
+    INTRINSIC8, ///< Camera intrinsics, [fx, fy, cx, cy] and 4 distortion (8)
+    INTRINSIC9, ///< Camera intrinsics, e.g. unified camera model with xi (9)
   };
 
   /** Get Parameter Size */
@@ -28,7 +35,9 @@ struct ParamBlock {
    * Update the parameter `x` of `type` by `delta` in its tangent space, the
    * result is `x_plus`, which may be `x`. The poses are updated with
    * `r + dr` and `q * exp(dalpha)`, delta = [dr, dalpha]. Every other type is
-   * a vector space, `x + delta`.
+   * a vector space, `x + delta`. `POSE_TILT` is a pose that is only updated by
+   * its roll and pitch in the world frame, `delta` = [d0, d1],
+   * r' = r and q' = Exp([d0, d1, 0]) * q.
    */
   static void plus(const ParamBlock::Type type,
                    const double *x,
@@ -38,6 +47,8 @@ struct ParamBlock {
   /**
    * Difference `y - x` of two parameters of `type` in the tangent space, the
    * inverse of `plus`: plus(x, minus(y, x)) = y and minus(plus(x, d), x) = d.
+   * For `POSE_TILT` the translation and yaw difference of `y` and `x` are
+   * ignored.
    */
   static void minus(const ParamBlock::Type type,
                     const double *y,

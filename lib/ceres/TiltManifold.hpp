@@ -30,10 +30,8 @@ public:
   /** Jacobian of `Plus` w.r.t. `delta` at the pose `x` (7x2, row major) */
   virtual bool PlusJacobian(const double *x, double *jacobian) const;
 
-  /** Not implemented, returns false */
-  virtual bool Minus(const double *x,
-                     const double *delta,
-                     double *x_minus_delta) const;
+  /** Tilt difference y - x, `ParamBlock::minus` of a `POSE_TILT` */
+  virtual bool Minus(const double *y, const double *x, double *y_minus_x) const;
 
   /** Not implemented, returns false */
   virtual bool MinusJacobian(const double *x, double *jacobian) const;

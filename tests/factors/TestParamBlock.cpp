@@ -70,14 +70,35 @@ TEST(ParamBlock, pose_minus_zero) {
   ASSERT_LT(d.norm(), 1e-12);
 }
 
+TEST(ParamBlock, sizes) {
+  struct Expected {
+    ParamBlock::Type type;
+    int param_size;
+    int local_size;
+  };
+  const Expected expected[] = {{ParamBlock::POSE, 7, 6},
+                               {ParamBlock::POSE_TILT, 7, 2},
+                               {ParamBlock::EXTRINSIC, 7, 6},
+                               {ParamBlock::FIDUCIAL, 7, 6},
+                               {ParamBlock::POINT, 3, 3},
+                               {ParamBlock::VELOCITY, 3, 3},
+                               {ParamBlock::IMU_BIASES, 6, 6},
+                               {ParamBlock::TIME_DELAY, 1, 1},
+                               {ParamBlock::INTRINSIC8, 8, 8},
+                               {ParamBlock::INTRINSIC9, 9, 9}};
+  for (const auto &e : expected) {
+    ASSERT_EQ(ParamBlock::get_param_size(e.type), e.param_size);
+    ASSERT_EQ(ParamBlock::get_local_size(e.type), e.local_size);
+  }
+}
+
 TEST(ParamBlock, vector_types_plus_minus) {
   const ParamBlock::Type types[] = {ParamBlock::POINT,
                                     ParamBlock::VELOCITY,
-                                    ParamBlock::BIAS,
+                                    ParamBlock::IMU_BIASES,
                                     ParamBlock::TIME_DELAY,
                                     ParamBlock::INTRINSIC8,
-                                    ParamBlock::INTRINSIC9,
-                                    ParamBlock::IMU_BIASES};
+                                    ParamBlock::INTRINSIC9};
   for (const auto type : types) {
     const int size = ParamBlock::get_param_size(type);
     ASSERT_EQ(size, ParamBlock::get_local_size(type));
@@ -129,6 +150,50 @@ TEST(PoseManifold, minus_jacobian_is_left_inverse_of_plus_jacobian) {
   ASSERT_TRUE(m.PlusJacobian(x.data(), J_plus.data()));
   ASSERT_TRUE(m.MinusJacobian(x.data(), J_minus.data()));
   ASSERT_TRUE((J_minus * J_plus).isApprox(Mat6::Identity(), 1e-12));
+}
+
+TEST(ParamBlock, pose_tilt_sizes) {
+  ASSERT_EQ(ParamBlock::get_param_size(ParamBlock::POSE_TILT), 7);
+  ASSERT_EQ(ParamBlock::get_local_size(ParamBlock::POSE_TILT), 2);
+}
+
+TEST(ParamBlock, plus_pose_tilt_in_place) {
+  const Vec7 x = setup_pose(Vec3{0.3, -0.2, 0.7}, Vec3{1.0, 2.0, 3.0});
+  const double delta[2] = {0.1, -0.05};
+
+  Vec7 y;
+  ParamBlock::plus(ParamBlock::POSE_TILT, x.data(), delta, y.data());
+  ASSERT_TRUE(y.head<3>().isApprox(x.head<3>(), 1e-12));
+  ASSERT_NEAR(y.tail<4>().norm(), 1.0, 1e-12);
+
+  Vec7 z = x;
+  ParamBlock::plus(ParamBlock::POSE_TILT, z.data(), delta, z.data());
+  ASSERT_TRUE(z.isApprox(y, 1e-12));
+}
+
+TEST(ParamBlock, minus_pose_tilt_inverts_plus) {
+  const Vec7 x = setup_pose(Vec3{0.3, -0.2, 0.7}, Vec3{1.0, 2.0, 3.0});
+  const double delta[2] = {-0.15, 0.25};
+
+  Vec7 y;
+  ParamBlock::plus(ParamBlock::POSE_TILT, x.data(), delta, y.data());
+  double d[2];
+  ParamBlock::minus(ParamBlock::POSE_TILT, y.data(), x.data(), d);
+  ASSERT_NEAR(d[0], delta[0], 1e-9);
+  ASSERT_NEAR(d[1], delta[1], 1e-9);
+}
+
+TEST(ParamBlock, perturb_pose_tilt) {
+  const Vec7 x = setup_pose(Vec3{0.3, -0.2, 0.7}, Vec3{1.0, 2.0, 3.0});
+  for (int i = 0; i < 2; ++i) {
+    Vec7 y = x;
+    ParamBlock::perturb(ParamBlock::POSE_TILT, i, 1e-3, y.data());
+
+    double d[2];
+    ParamBlock::minus(ParamBlock::POSE_TILT, y.data(), x.data(), d);
+    ASSERT_NEAR(d[i], 1e-3, 1e-9);
+    ASSERT_NEAR(d[1 - i], 0.0, 1e-9);
+  }
 }
 
 } // namespace cartesian

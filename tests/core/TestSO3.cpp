@@ -44,6 +44,33 @@ TEST(SO3, exp_log_roundtrip) {
   }
 }
 
+TEST(SO3, log_quat_matches_log_of_rotation_matrix) {
+  const std::vector<Vec3> ws = {Vec3{0.1, -0.2, 0.3},
+                                Vec3{1.0, 0.5, -0.7},
+                                Vec3{-2.0, 1.0, 0.5}};
+  for (const auto &w : ws) {
+    const Mat3 R = SO3::exp(w);
+    const Quat q{R};
+    ASSERT_NEAR((SO3::log(q) - SO3::log(R)).norm(), 0.0, 1e-9);
+    ASSERT_NEAR((SO3::log(q) - w).norm(), 0.0, 1e-9);
+  }
+}
+
+TEST(SO3, log_quat_is_the_shortest_rotation) {
+  const Vec3 w{0.4, -0.3, 0.2};
+  Quat q{SO3::exp(w)};
+  q.coeffs() *= -1.0; // Same rotation
+  ASSERT_NEAR((SO3::log(q) - w).norm(), 0.0, 1e-9);
+}
+
+TEST(SO3, log_quat_identity_and_small_angle) {
+  ASSERT_NEAR(SO3::log(Quat::Identity()).norm(), 0.0, 1e-12);
+
+  const Vec3 w{1e-9, -2e-9, 3e-9};
+  const Quat q{SO3::exp(w)};
+  ASSERT_NEAR((SO3::log(q) - w).norm(), 0.0, 1e-15);
+}
+
 TEST(SO3, log_identity) {
   const Vec3 w = SO3::log(Mat3::Identity());
   ASSERT_NEAR(w.norm(), 0.0, 1e-15);

@@ -11,6 +11,14 @@ namespace SO3 {
  */
 Vec3 log(const Mat3 &R);
 
+/**
+ * Logarithm map, unit quaternion `q` to rotation vector `w` (axis * angle)
+ *
+ * `q` and `-q` are the same rotation, the result is the shortest one, the angle
+ * is in [0, pi].
+ */
+Vec3 log(const Quat &q);
+
 /** Exponential map, rotation vector `w` (axis * angle) to rotation matrix */
 Mat3 exp(const Vec3 &w);
 

@@ -78,13 +78,42 @@ TEST(TiltManifold, plus_jacobian) {
   }
 }
 
-TEST(TiltManifold, minus_is_not_implemented) {
+TEST(TiltManifold, minus_zero) {
   TiltManifold m;
   const Vec7 x = setup_pose();
-  const double delta[2] = {0.01, 0.02};
-  Vec7 out;
-  ASSERT_FALSE(m.Minus(x.data(), delta, out.data()));
+  double d[2];
+  ASSERT_TRUE(m.Minus(x.data(), x.data(), d));
+  ASSERT_NEAR(d[0], 0.0, 1e-12);
+  ASSERT_NEAR(d[1], 0.0, 1e-12);
+}
 
+TEST(TiltManifold, plus_minus_roundtrip) {
+  TiltManifold m;
+  const Vec7 x = setup_pose();
+  const double delta[2] = {0.2, -0.3};
+  Vec7 y;
+  ASSERT_TRUE(m.Plus(x.data(), delta, y.data()));
+
+  double d[2];
+  ASSERT_TRUE(m.Minus(y.data(), x.data(), d));
+  ASSERT_NEAR(d[0], delta[0], 1e-9);
+  ASSERT_NEAR(d[1], delta[1], 1e-9);
+}
+
+TEST(TiltManifold, minus_ignores_translation) {
+  TiltManifold m;
+  const Vec7 x = setup_pose();
+  Vec7 y = x;
+  y.head<3>() += Vec3{1.0, -2.0, 0.5};
+  double d[2];
+  ASSERT_TRUE(m.Minus(y.data(), x.data(), d));
+  ASSERT_NEAR(d[0], 0.0, 1e-12);
+  ASSERT_NEAR(d[1], 0.0, 1e-12);
+}
+
+TEST(TiltManifold, minus_jacobian_is_not_implemented) {
+  TiltManifold m;
+  const Vec7 x = setup_pose();
   Eigen::Matrix<double, 2, 7, Eigen::RowMajor> J;
   ASSERT_FALSE(m.MinusJacobian(x.data(), J.data()));
 }
