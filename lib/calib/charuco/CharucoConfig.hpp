@@ -5,6 +5,7 @@
 #include <opencv2/objdetect/charuco_detector.hpp>
 
 #include "../../core/Core.hpp"
+#include "../CalibTargetConfig.hpp"
 
 namespace cartesian {
 
@@ -16,8 +17,7 @@ namespace cartesian {
  * of the ArUco markers, which sit in the white squares. `dictionary` is the
  * name of an OpenCV predefined ArUco dictionary, e.g. "DICT_5X5_250".
  */
-struct CharucoConfig {
-  int target_id = 0;
+struct CharucoConfig : CalibTargetConfig {
   int rows = 0;
   int cols = 0;
   double square_size = 0.0; // [m]
@@ -38,7 +38,15 @@ struct CharucoConfig {
    * are row major starting at the top left inner corner, x is right and y is
    * down along the board, and z = 0.
    */
-  std::map<int, Vec3> get_object_points() const;
+  std::map<int, Vec3> get_object_points() const override;
+
+  std::string type() const override;
+  CalibTargetConfigPtr clone() const override;
+  void print(FILE *fp) const override;
+  void parse(const config_t &config, const std::string &prefix) override;
+  CalibTargetPtr load(const fs::path &csv_path) const override;
+  std::vector<std::unique_ptr<CalibTargetDetector>> create_detectors(
+      const std::vector<const CalibTargetConfig *> &configs) const override;
 
   /**
    * Get the inner corners (corner id -> p_B) in the board frame of

@@ -66,6 +66,7 @@ add_library(
   lib/calib/CalibInit.cpp
   lib/calib/CalibProblem.cpp
   lib/calib/CalibTarget.cpp
+  lib/calib/CalibTargetConfig.cpp
   lib/calib/CalibTargetChain.cpp
   lib/calib/CalibTargetGeometry.cpp
   lib/calib/CameraChain.cpp

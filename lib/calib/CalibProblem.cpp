@@ -19,12 +19,6 @@ CalibProblem::CalibProblem(const std::string &config_path_)
 
   // -- Parse data settings
   parse(config, "data_path", data_path);
-  parse(config, "refine_corners.aprilgrid", refine_corners.aprilgrid, true);
-  parse(config,
-        "refine_corners.checkerboard",
-        refine_corners.checkerboard,
-        true);
-  parse(config, "refine_corners.charuco", refine_corners.charuco, true);
 
   // -- Parse calibration target settings
   for (int target_id = 0; target_id < 100; target_id++) {
@@ -35,45 +29,9 @@ CalibProblem::CalibProblem(const std::string &config_path_)
     }
 
     // Load calibration target config
-    std::string target_type;
-    parse(config, prefix + ".target_type", target_type);
-    const Vec7 target_extrinsic = tf_vec();
-    if (target_type == "aprilgrid") {
-      AprilGridConfig target_config;
-      target_config.target_id = target_id;
-      parse(config, prefix + ".tag_rows", target_config.tag_rows);
-      parse(config, prefix + ".tag_cols", target_config.tag_cols);
-      parse(config, prefix + ".tag_size", target_config.tag_size);
-      parse(config, prefix + ".tag_spacing", target_config.tag_spacing);
-      parse(config,
-            prefix + ".tag_id_offset",
-            target_config.tag_id_offset,
-            true);
-      add_target(target_config, target_extrinsic);
-
-    } else if (target_type == "checkerboard") {
-      CheckerboardConfig target_config;
-      target_config.target_id = target_id;
-      parse(config, prefix + ".rows", target_config.rows);
-      parse(config, prefix + ".cols", target_config.cols);
-      parse(config, prefix + ".square_size", target_config.square_size);
-      add_target(target_config, target_extrinsic);
-
-    } else if (target_type == "charuco") {
-      CharucoConfig target_config;
-      target_config.target_id = target_id;
-      parse(config, prefix + ".rows", target_config.rows);
-      parse(config, prefix + ".cols", target_config.cols);
-      parse(config, prefix + ".square_size", target_config.square_size);
-      parse(config, prefix + ".marker_size", target_config.marker_size);
-      parse(config, prefix + ".dictionary", target_config.dictionary, true);
-      add_target(target_config, target_extrinsic);
-
-    } else {
-      FATAL("Unsupported target type [%s], must be one of [aprilgrid, "
-            "checkerboard, charuco]!",
-            target_type.c_str());
-    }
+    const auto target_config =
+        CalibTargetConfig::parse(config, prefix, target_id);
+    add_target(*target_config, tf_vec());
   }
 
   // -- Parse camera settings
@@ -149,23 +107,16 @@ void CalibProblem::setup_solver() {
  ******************************************************************************/
 
 void CalibProblem::load_camera_data(const int camera_id) {
-  // Setup detectors, one per calibration target (the AprilGrid detector
-  // handles all AprilGrids)
-  std::unique_ptr<AprilGridDetector> aprilgrid_detector;
-  if (target_configs.size() > 0) {
-    aprilgrid_detector = std::make_unique<AprilGridDetector>(target_configs);
-    aprilgrid_detector->set_refine_corners(refine_corners.aprilgrid);
+  // Setup the detectors of the calibration targets, per target type
+  std::map<std::string, std::vector<const CalibTargetConfig *>> configs;
+  for (const auto &[target_id, config] : target_configs) {
+    configs[config->type()].push_back(config.get());
   }
-  std::map<int, std::unique_ptr<CheckerboardDetector>> checkerboard_detectors;
-  for (const auto &[target_id, config] : checkerboard_configs) {
-    checkerboard_detectors[target_id] =
-        std::make_unique<CheckerboardDetector>(config,
-                                               refine_corners.checkerboard);
-  }
-  std::map<int, std::unique_ptr<CharucoDetector>> charuco_detectors;
-  for (const auto &[target_id, config] : charuco_configs) {
-    charuco_detectors[target_id] =
-        std::make_unique<CharucoDetector>(config, refine_corners.charuco);
+  std::vector<std::unique_ptr<CalibTargetDetector>> detectors;
+  for (const auto &[type, same_type] : configs) {
+    for (auto &detector : same_type.front()->create_detectors(same_type)) {
+      detectors.push_back(std::move(detector));
+    }
   }
 
   // Form target dirs
@@ -218,17 +169,7 @@ void CalibProblem::load_camera_data(const int camera_id) {
         const fs::path target_dir = data_path / target_prefix / camera_string;
         target->save(target_dir / (ts_str + ".csv"));
       };
-      if (aprilgrid_detector) {
-        for (const auto &target : aprilgrid_detector->detect(ts, camera_id, image)) {
-          save(target);
-        }
-      }
-      for (const auto &[target_id, detector] : checkerboard_detectors) {
-        for (const auto &target : detector->detect(ts, camera_id, image)) {
-          save(target);
-        }
-      }
-      for (const auto &[target_id, detector] : charuco_detectors) {
+      for (const auto &detector : detectors) {
         for (const auto &target : detector->detect(ts, camera_id, image)) {
           save(target);
         }
@@ -260,14 +201,7 @@ void CalibProblem::load_camera_data(const int camera_id) {
       const fs::path target_csv = target_dir / (ts_str + ".csv");
 
       // Load calibration target
-      CalibTargetPtr calib_target;
-      if (target_configs.count(target_id)) {
-        calib_target = AprilGrid::load(target_csv);
-      } else if (checkerboard_configs.count(target_id)) {
-        calib_target = Checkerboard::load(target_csv);
-      } else {
-        calib_target = Charuco::load(target_csv);
-      }
+      const auto calib_target = target_configs.at(target_id)->load(target_csv);
 
       // Add camera measurement
       add_camera_measurement(ts, camera_id, calib_target);
@@ -476,21 +410,9 @@ ImuGeometryPtr &CalibProblem::get_imu_geometry(const int imu_id) {
  * CALIBRATION TARGET METHODS
  ******************************************************************************/
 
-void CalibProblem::add_target(const AprilGridConfig &config,
+void CalibProblem::add_target(const CalibTargetConfig &config,
                               const Vec7 &extrinsic) {
-  target_configs[config.target_id] = config;
-  add_target(config.target_id, config.get_object_points(), extrinsic);
-}
-
-void CalibProblem::add_target(const CheckerboardConfig &config,
-                              const Vec7 &extrinsic) {
-  checkerboard_configs[config.target_id] = config;
-  add_target(config.target_id, config.get_object_points(), extrinsic);
-}
-
-void CalibProblem::add_target(const CharucoConfig &config,
-                              const Vec7 &extrinsic) {
-  charuco_configs[config.target_id] = config;
+  target_configs[config.target_id] = config.clone();
   add_target(config.target_id, config.get_object_points(), extrinsic);
 }
 
@@ -637,35 +559,7 @@ void CalibProblem::print_settings(FILE *fp) const {
 
 void CalibProblem::print_calib_target_configs(FILE *fp) const {
   for (const auto &[target_id, target_config] : target_configs) {
-    const std::string target_prefix = "target" + std::to_string(target_id);
-    fprintf(fp, "%s:\n", target_prefix.c_str());
-    fprintf(fp, "  target_type:  \"%s\"\n", "aprilgrid");
-    fprintf(fp, "  tag_rows:       %d\n", target_config.tag_rows);
-    fprintf(fp, "  tag_cols:       %d\n", target_config.tag_cols);
-    fprintf(fp, "  tag_size:       %f\n", target_config.tag_size);
-    fprintf(fp, "  tag_spacing:    %f\n", target_config.tag_spacing);
-    fprintf(fp, "  tag_id_offset:  %d\n", target_config.tag_id_offset);
-    fprintf(fp, "\n");
-  }
-  for (const auto &[target_id, target_config] : checkerboard_configs) {
-    const std::string target_prefix = "target" + std::to_string(target_id);
-    fprintf(fp, "%s:\n", target_prefix.c_str());
-    fprintf(fp, "  target_type:  \"%s\"\n", "checkerboard");
-    fprintf(fp, "  rows:         %d\n", target_config.rows);
-    fprintf(fp, "  cols:         %d\n", target_config.cols);
-    fprintf(fp, "  square_size:  %f\n", target_config.square_size);
-    fprintf(fp, "\n");
-  }
-  for (const auto &[target_id, target_config] : charuco_configs) {
-    const std::string target_prefix = "target" + std::to_string(target_id);
-    fprintf(fp, "%s:\n", target_prefix.c_str());
-    fprintf(fp, "  target_type:  \"%s\"\n", "charuco");
-    fprintf(fp, "  rows:         %d\n", target_config.rows);
-    fprintf(fp, "  cols:         %d\n", target_config.cols);
-    fprintf(fp, "  square_size:  %f\n", target_config.square_size);
-    fprintf(fp, "  marker_size:  %f\n", target_config.marker_size);
-    fprintf(fp, "  dictionary:   \"%s\"\n", target_config.dictionary.c_str());
-    fprintf(fp, "\n");
+    target_config->print(fp);
   }
 }
 

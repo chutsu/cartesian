@@ -3,6 +3,7 @@
 
 #include "../../core/Core.hpp"
 #include "../CalibTarget.hpp"
+#include "../CalibTargetConfig.hpp"
 
 namespace cartesian {
 
@@ -14,8 +15,7 @@ namespace cartesian {
  * direction and an even number in the other, otherwise the orientation of the
  * board is ambiguous.
  */
-struct CheckerboardConfig {
-  int target_id = 0;
+struct CheckerboardConfig : CalibTargetConfig {
   int rows = 0;
   int cols = 0;
   double square_size = 0.0; // [m]
@@ -38,7 +38,15 @@ struct CheckerboardConfig {
    * returns them. The target frame has its origin at the first corner, with x
    * along the first row and y along the first column, and z = 0.
    */
-  std::map<int, Vec3> get_object_points() const;
+  std::map<int, Vec3> get_object_points() const override;
+
+  std::string type() const override;
+  CalibTargetConfigPtr clone() const override;
+  void print(FILE *fp) const override;
+  void parse(const config_t &config, const std::string &prefix) override;
+  CalibTargetPtr load(const fs::path &csv_path) const override;
+  std::vector<std::unique_ptr<CalibTargetDetector>> create_detectors(
+      const std::vector<const CalibTargetConfig *> &configs) const override;
 
   /**
    * Get the inner corners (corner id -> p_B) in the board frame of

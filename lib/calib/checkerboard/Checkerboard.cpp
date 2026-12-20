@@ -1,4 +1,5 @@
 #include "Checkerboard.hpp"
+#include "CheckerboardDetector.hpp"
 
 #include <opencv2/imgproc.hpp>
 
@@ -7,6 +8,45 @@ namespace cartesian {
 /******************************************************************************
  * CONFIG
  *****************************************************************************/
+
+std::string CheckerboardConfig::type() const { return "checkerboard"; }
+
+CalibTargetConfigPtr CheckerboardConfig::clone() const {
+  return std::make_shared<CheckerboardConfig>(*this);
+}
+
+void CheckerboardConfig::print(FILE *fp) const {
+  fprintf(fp, "target%d:\n", target_id);
+  fprintf(fp, "  target_type:  \"%s\"\n", type().c_str());
+  fprintf(fp, "  rows:         %d\n", rows);
+  fprintf(fp, "  cols:         %d\n", cols);
+  fprintf(fp, "  square_size:  %f\n", square_size);
+  fprintf(fp, "\n");
+}
+
+void CheckerboardConfig::parse(const config_t &config,
+                               const std::string &prefix) {
+  ::cartesian::parse(config, prefix + ".rows", rows);
+  ::cartesian::parse(config, prefix + ".cols", cols);
+  ::cartesian::parse(config, prefix + ".square_size", square_size);
+}
+
+CalibTargetPtr CheckerboardConfig::load(const fs::path &csv_path) const {
+  return Checkerboard::load(csv_path);
+}
+
+std::vector<std::unique_ptr<CalibTargetDetector>>
+CheckerboardConfig::create_detectors(
+    const std::vector<const CalibTargetConfig *> &configs) const {
+  // One detector per checkerboard
+  std::vector<std::unique_ptr<CalibTargetDetector>> detectors;
+  for (const auto config : configs) {
+    detectors.push_back(std::make_unique<CheckerboardDetector>(
+        static_cast<const CheckerboardConfig &>(*config),
+        config->refine_corners));
+  }
+  return detectors;
+}
 
 int CheckerboardConfig::get_inner_cols() const { return cols - 1; }
 

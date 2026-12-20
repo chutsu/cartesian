@@ -14,6 +14,7 @@
 
 #include "SolvePnp.hpp"
 #include "aprilgrid/AprilGrid.hpp"
+#include "CalibTargetConfig.hpp"
 #include "aprilgrid/AprilGridConfig.hpp"
 #include "aprilgrid/AprilGridDetector.hpp"
 #include "charuco/Charuco.hpp"
@@ -31,23 +32,8 @@ struct CalibProblem {
   fs::path config_path;
   fs::path data_path;
 
-  /**
-   * Refine the detected corners to sub-pixel accuracy, per target type, set
-   * with `refine_corners.aprilgrid`, `refine_corners.checkerboard` and
-   * `refine_corners.charuco` in the config file. It reduces the error of the
-   * checkerboard and ChArUco corners, and increases the error of the AprilGrid
-   * corners.
-   */
-  struct RefineCorners {
-    bool aprilgrid = false;
-    bool checkerboard = true;
-    bool charuco = true;
-  } refine_corners;
-
   // Calibration Target
-  std::map<int, AprilGridConfig> target_configs;
-  std::map<int, CheckerboardConfig> checkerboard_configs;
-  std::map<int, CharucoConfig> charuco_configs;
+  std::map<int, CalibTargetConfigPtr> target_configs;
 
   // Data
   std::set<timestamp_t> timestamps;
@@ -68,7 +54,8 @@ struct CalibProblem {
   ceres::Problem::Options prob_options;
   std::shared_ptr<ceres::Problem> problem;
   // Cost functions of the factors in the problem, by residual block id
-  std::map<ceres::ResidualBlockId, std::shared_ptr<CeresFactor>> cost_functions_;
+  std::map<ceres::ResidualBlockId, std::shared_ptr<CeresFactor>>
+      cost_functions_;
   PoseManifold pose_plus;
   TiltManifold tilt_plus;
 
@@ -171,14 +158,8 @@ struct CalibProblem {
                   const std::map<int, Vec3> &points,
                   const Vec7 &extrinsic);
 
-  /** Add AprilGrid calibration target */
-  void add_target(const AprilGridConfig &config, const Vec7 &extrinsic);
-
-  /** Add Checkerboard calibration target */
-  void add_target(const CheckerboardConfig &config, const Vec7 &extrinsic);
-
-  /** Add ChArUco calibration target */
-  void add_target(const CharucoConfig &config, const Vec7 &extrinsic);
+  /** Add calibration target of any type, the config is copied */
+  void add_target(const CalibTargetConfig &config, const Vec7 &extrinsic);
 
   /** Set target pose */
   void set_target_pose(const Mat4 &pose);

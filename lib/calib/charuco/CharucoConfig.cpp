@@ -1,5 +1,8 @@
 #include "CharucoConfig.hpp"
 
+#include "Charuco.hpp"
+#include "CharucoDetector.hpp"
+
 #include <opencv2/objdetect/aruco_dictionary.hpp>
 #include <opencv2/objdetect/charuco_detector.hpp>
 
@@ -43,6 +46,48 @@ cv::aruco::CharucoBoard charuco_board(const CharucoConfig &config) {
       static_cast<float>(config.square_size),
       static_cast<float>(config.marker_size),
       cv::aruco::getPredefinedDictionary(dictionaries.at(config.dictionary))};
+}
+
+std::string CharucoConfig::type() const { return "charuco"; }
+
+CalibTargetConfigPtr CharucoConfig::clone() const {
+  return std::make_shared<CharucoConfig>(*this);
+}
+
+void CharucoConfig::print(FILE *fp) const {
+  fprintf(fp, "target%d:\n", target_id);
+  fprintf(fp, "  target_type:  \"%s\"\n", type().c_str());
+  fprintf(fp, "  rows:         %d\n", rows);
+  fprintf(fp, "  cols:         %d\n", cols);
+  fprintf(fp, "  square_size:  %f\n", square_size);
+  fprintf(fp, "  marker_size:  %f\n", marker_size);
+  fprintf(fp, "  dictionary:   \"%s\"\n", dictionary.c_str());
+  fprintf(fp, "\n");
+}
+
+void CharucoConfig::parse(const config_t &config, const std::string &prefix) {
+  ::cartesian::parse(config, prefix + ".rows", rows);
+  ::cartesian::parse(config, prefix + ".cols", cols);
+  ::cartesian::parse(config, prefix + ".square_size", square_size);
+  ::cartesian::parse(config, prefix + ".marker_size", marker_size);
+  ::cartesian::parse(config, prefix + ".dictionary", dictionary, true);
+}
+
+CalibTargetPtr CharucoConfig::load(const fs::path &csv_path) const {
+  return Charuco::load(csv_path);
+}
+
+std::vector<std::unique_ptr<CalibTargetDetector>>
+CharucoConfig::create_detectors(
+    const std::vector<const CalibTargetConfig *> &configs) const {
+  // One detector per ChArUco board
+  std::vector<std::unique_ptr<CalibTargetDetector>> detectors;
+  for (const auto config : configs) {
+    detectors.push_back(std::make_unique<CharucoDetector>(
+        static_cast<const CharucoConfig &>(*config),
+        config->refine_corners));
+  }
+  return detectors;
 }
 
 int CharucoConfig::get_num_corners() const { return (rows - 1) * (cols - 1); }

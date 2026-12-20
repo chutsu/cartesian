@@ -1,6 +1,72 @@
 #include "AprilGridConfig.hpp"
 
+#include "AprilGrid.hpp"
+#include "AprilGridDetector.hpp"
+
 namespace cartesian {
+
+AprilGridConfig::AprilGridConfig() {
+  // Refining the corners increases the error of the AprilGrid corners
+  refine_corners = false;
+}
+
+AprilGridConfig::AprilGridConfig(const int target_id_,
+                                 const int tag_rows_,
+                                 const int tag_cols_,
+                                 const double tag_size_,
+                                 const double tag_spacing_,
+                                 const int tag_id_offset_)
+    : tag_rows{tag_rows_}, tag_cols{tag_cols_}, tag_size{tag_size_},
+      tag_spacing{tag_spacing_}, tag_id_offset{tag_id_offset_} {
+  target_id = target_id_;
+  refine_corners = false;
+}
+
+std::string AprilGridConfig::type() const { return "aprilgrid"; }
+
+CalibTargetConfigPtr AprilGridConfig::clone() const {
+  return std::make_shared<AprilGridConfig>(*this);
+}
+
+void AprilGridConfig::print(FILE *fp) const {
+  fprintf(fp, "target%d:\n", target_id);
+  fprintf(fp, "  target_type:  \"%s\"\n", type().c_str());
+  fprintf(fp, "  tag_rows:       %d\n", tag_rows);
+  fprintf(fp, "  tag_cols:       %d\n", tag_cols);
+  fprintf(fp, "  tag_size:       %f\n", tag_size);
+  fprintf(fp, "  tag_spacing:    %f\n", tag_spacing);
+  fprintf(fp, "  tag_id_offset:  %d\n", tag_id_offset);
+  fprintf(fp, "\n");
+}
+
+void AprilGridConfig::parse(const config_t &config, const std::string &prefix) {
+  ::cartesian::parse(config, prefix + ".tag_rows", tag_rows);
+  ::cartesian::parse(config, prefix + ".tag_cols", tag_cols);
+  ::cartesian::parse(config, prefix + ".tag_size", tag_size);
+  ::cartesian::parse(config, prefix + ".tag_spacing", tag_spacing);
+  ::cartesian::parse(config, prefix + ".tag_id_offset", tag_id_offset, true);
+}
+
+CalibTargetPtr AprilGridConfig::load(const fs::path &csv_path) const {
+  return AprilGrid::load(csv_path);
+}
+
+std::vector<std::unique_ptr<CalibTargetDetector>>
+AprilGridConfig::create_detectors(
+    const std::vector<const CalibTargetConfig *> &configs) const {
+  // One detector for all the AprilGrids, the tags are found once per image
+  std::map<int, AprilGridConfig> aprilgrids;
+  for (const auto config : configs) {
+    const auto &aprilgrid = static_cast<const AprilGridConfig &>(*config);
+    aprilgrids[aprilgrid.target_id] = aprilgrid;
+  }
+  auto detector = std::make_unique<AprilGridDetector>(aprilgrids);
+  detector->set_refine_corners(configs.front()->refine_corners);
+
+  std::vector<std::unique_ptr<CalibTargetDetector>> detectors;
+  detectors.push_back(std::move(detector));
+  return detectors;
+}
 
 double AprilGridConfig::get_width() const {
   auto w = (tag_cols * tag_size) + ((tag_cols - 1) * tag_size * tag_spacing);
