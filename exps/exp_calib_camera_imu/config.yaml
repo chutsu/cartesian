@@ -50,3 +50,16 @@ noise_levels:
 init_extrinsic:
   position: [0.1, 0.2, 0.3]
   rotation_deg: [0.0, 0.0, 30.0]
+
+# EuRoC time delay sweep (optional): a known delay is injected into real EuRoC
+# data (camera stamps shifted by -td) and estimated relative to the estimate on
+# the unmodified data. Remove this section to skip it.
+euroc:
+  data_dir: "/data/euroc/imu_april"
+  delays_ms: [-20.0, -10.0, -5.0, -2.0, 0.0, 2.0, 5.0, 10.0, 20.0]
+  max_iters: 60
+  tolerance_ms: 2.0        # Error of delays up to 15 ms [ms]
+  tolerance_large_ms: 6.0  # Error of delays above 15 ms [ms]
+  ref_position: [0.065, -0.021, -0.009]  # Published camera-imu translation [m]
+  position_tolerance_m: 0.03             # Baseline translation error [m]
+  baseline_td_tolerance_ms: 5.0          # Baseline time delay (~0) [ms]
