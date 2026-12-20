@@ -54,26 +54,22 @@ Vec3 ImuFactor::get_relative_position() const { return dr_; }
 
 Vec3 ImuFactor::get_relative_velocity() const { return dv_; }
 
-std::shared_ptr<ImuFactor> ImuFactor::create(const ImuParams &imu_params_,
-                                             const ImuBuffer &imu_buffer_,
-                                             double *pose_i,
-                                             double *vel_i,
-                                             double *bias_i,
-                                             double *pose_j,
-                                             double *vel_j,
-                                             double *bias_j) {
-  std::vector<double *> param_ptrs =
-      {pose_i, vel_i, bias_i, pose_j, vel_j, bias_j};
-  std::vector<ParamBlock::Type> param_types = {ParamBlock::POSE,
-                                               ParamBlock::VELOCITY,
-                                               ParamBlock::IMU_BIASES,
-                                               ParamBlock::POSE,
-                                               ParamBlock::VELOCITY,
-                                               ParamBlock::IMU_BIASES};
-  return std::make_shared<ImuFactor>(param_ptrs,
-                                     param_types,
-                                     imu_params_,
-                                     imu_buffer_);
+ImuFactorPtr ImuFactor::create(const ImuParams &imu_params_,
+                               const ImuBuffer &imu_buffer_,
+                               double *pose_i,
+                               double *vel_i,
+                               double *bias_i,
+                               double *pose_j,
+                               double *vel_j,
+                               double *bias_j) {
+  std::vector<double *> ptrs{pose_i, vel_i, bias_i, pose_j, vel_j, bias_j};
+
+  const auto pose = ParamBlock::POSE;
+  const auto vel = ParamBlock::VELOCITY;
+  const auto bias = ParamBlock::IMU_BIASES;
+  std::vector<ParamBlock::Type> types{pose, vel, bias, pose, vel, bias};
+
+  return std::make_shared<ImuFactor>(ptrs, types, imu_params_, imu_buffer_);
 }
 
 bool ImuFactor::eval(double const *const *params,

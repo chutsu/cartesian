@@ -90,14 +90,14 @@ struct ImuFactor : Factor {
   Vec3 get_relative_velocity() const;
 
   /** Create the factor between the states `i` and `j` */
-  static std::shared_ptr<ImuFactor> create(const ImuParams &imu_params_,
-                                           const ImuBuffer &imu_buffer_,
-                                           double *pose_i,
-                                           double *vel_i,
-                                           double *bias_i,
-                                           double *pose_j,
-                                           double *vel_j,
-                                           double *bias_j);
+  static ImuFactorPtr create(const ImuParams &imu_params_,
+                             const ImuBuffer &imu_buffer_,
+                             double *pose_i,
+                             double *vel_i,
+                             double *bias_i,
+                             double *pose_j,
+                             double *vel_j,
+                             double *bias_j);
 
   /** Evaluate the residual and its Jacobians w.r.t. the minimal parameters */
   bool eval(double const *const *params,
