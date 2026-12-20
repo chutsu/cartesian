@@ -1,5 +1,6 @@
 #pragma once
 #include <filesystem>
+#include <memory>
 
 #include "../core/Core.hpp"
 #include "../calib/CalibInit.hpp"
@@ -25,6 +26,9 @@
 #include "CalibTargetGeometry.hpp"
 
 namespace cartesian {
+
+struct CalibProblem;
+using CalibProblemPtr = std::shared_ptr<CalibProblem>;
 
 /** Calibration Problem */
 struct CalibProblem {
