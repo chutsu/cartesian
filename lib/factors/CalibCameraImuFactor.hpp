@@ -38,8 +38,18 @@ using CalibCameraImuFactorPtr = std::shared_ptr<CalibCameraImuFactor>;
  *     r_WS  = r_k + alpha * (r_k - r_km1)
  *     C_WS  = C_k * Exp(alpha * Log(C_km1' * C_k))
  *
+ * With a rolling shutter the rows are captured one after the other, the image
+ * timestamp is the capture time of the first row and a pixel on the row `v` of
+ * an image with `height` rows is captured `readout * v / height` later. For
+ * POSE_INTERP with a readout time the delay of the pixel `z_k` is
+ *
+ *   delay = td + readout * z_k.y / height
+ *
+ * in place of `td` above. The row is the measured row of `z_k`, so the delay
+ * does not depend on the estimated state.
+ *
  * Parameters, in order: T_WS_k, T_WT0, p_Tj, T_T0Tj, T_C0S, T_C0Ci, intrinsic,
- * and for POSE_INTERP also td and T_WS_km1.
+ * and for POSE_INTERP also td, T_WS_km1 and, for a rolling shutter, readout.
  */
 class CalibCameraImuFactor : public Factor {
 public:
@@ -82,7 +92,11 @@ public:
                        const Vec2 &z_k,
                        const Mat2 &covar);
 
-  /** Create the factor of target point `point_id`, measured at `z_k` */
+  /**
+   * Create the factor of target point `point_id`, measured at `z_k`. With a
+   * `readout_time` [s] the rolling shutter of the camera is estimated, only for
+   * POSE_INTERP, see the class description. It is null for a global shutter.
+   */
   static CalibCameraImuFactorPtr
   create(CalibCameraImuFactor::Mode mode,
          const timestamp_t ts_km1,
@@ -96,7 +110,8 @@ public:
          double *time_delay,
          const int point_id,
          const Vec2 &z_k,
-         const Mat2 &covar = eye(2));
+         const Mat2 &covar = eye(2),
+         double *readout_time = nullptr);
 
   /** True if the point projected into the camera in the last evaluation */
   bool valid() const;

@@ -423,4 +423,161 @@ TEST(CalibCameraImuFactor, invalid_projection_has_zero_residual_and_jacobians) {
   }
 }
 
+/** Setup of a factor with a motion between k-1 and k, for rolling shutter */
+struct RollingShutterSetup {
+  Vec7 sensor_pose = setup_sensor_pose();
+  Vec7 target_pose = setup_target_pose();
+  Vec7 sensor_pose_km1;
+  std::shared_ptr<ImuGeometry> imu_geometry;
+  std::shared_ptr<CameraGeometry> camera_geometry;
+  std::shared_ptr<CalibTargetGeometry> target_geometry;
+  std::vector<int> point_ids;
+  Vec2s keypoints;
+  double time_delay = 0.012;
+  double readout_time = 0.03;
+
+  RollingShutterSetup() {
+    const auto target_config = setup_aprilgrid_config();
+    const auto imu_extrinsic = setup_imu_extrinsic();
+    imu_geometry = setup_imu_geometry(0, imu_extrinsic);
+    camera_geometry = setup_camera_geometry(0, setup_camera_extrinsic());
+    target_geometry =
+        setup_target_geometry(target_config, setup_target_extrinsic());
+
+    Vec3s object_points;
+    simulate_camera_measurements(target_config,
+                                 target_geometry,
+                                 camera_geometry,
+                                 sensor_pose,
+                                 target_pose,
+                                 imu_extrinsic,
+                                 point_ids,
+                                 keypoints,
+                                 object_points);
+
+    const Mat4 T_WS_k = tf(sensor_pose);
+    const Mat3 dC = euler321(Vec3{0.03, -0.02, 0.04});
+    sensor_pose_km1 = tf_vec(
+        tf(tf_rot(T_WS_k) * dC, tf_trans(T_WS_k) + Vec3{0.05, -0.03, 0.02}));
+  }
+
+  CalibCameraImuFactorPtr create(const int index,
+                                 const double td,
+                                 double *readout) {
+    time_delay = td;
+    return CalibCameraImuFactor::create(CalibCameraImuFactor::POSE_INTERP,
+                                        0,
+                                        1e8, // 0.1 s
+                                        camera_geometry,
+                                        imu_geometry,
+                                        target_geometry,
+                                        sensor_pose_km1.data(),
+                                        sensor_pose.data(),
+                                        target_pose.data(),
+                                        &time_delay,
+                                        point_ids[index],
+                                        keypoints[index] + Vec2{1.5, -0.8},
+                                        eye(2),
+                                        readout);
+  }
+};
+
+TEST(CalibCameraImuFactor, rolling_shutter_jacobians) {
+  RollingShutterSetup setup;
+
+  // A point that is not on the first row
+  int index = 0;
+  for (size_t i = 0; i < setup.keypoints.size(); ++i) {
+    if (setup.keypoints[i].y() > 100.0) {
+      index = i;
+      break;
+    }
+  }
+  ASSERT_GT(setup.keypoints[index].y(), 100.0);
+
+  auto factor = setup.create(index, 0.012, &setup.readout_time);
+  ASSERT_EQ(factor->get_num_params(), 10);
+  ASSERT_EQ(factor->get_param_sizes()[9], 1);
+  ASSERT_EQ(factor->get_param_ptrs()[9], &setup.readout_time);
+
+  const double h = 1e-8;
+  const double tol = 1e-4;
+  const bool verbose = false;
+  EXPECT_TRUE(factor->check_jacobian(0, "J_sensor_pose", h, tol, verbose));
+  EXPECT_TRUE(factor->check_jacobian(1, "J_target_pose", h, tol, verbose));
+  EXPECT_TRUE(factor->check_jacobian(2, "J_target_point", h, tol, verbose));
+  EXPECT_TRUE(factor->check_jacobian(3, "J_target_extrinsic", h, tol, verbose));
+  EXPECT_TRUE(factor->check_jacobian(4, "J_imu_extrinsic", h, tol, verbose));
+  EXPECT_TRUE(factor->check_jacobian(5, "J_camera_extrinsic", h, tol, verbose));
+  EXPECT_TRUE(factor->check_jacobian(6, "J_camera", h, tol, verbose));
+  EXPECT_TRUE(factor->check_jacobian(7, "J_time_delay", h, tol, verbose));
+  EXPECT_TRUE(factor->check_jacobian(8, "J_sensor_pose_km1", h, tol, verbose));
+  EXPECT_TRUE(factor->check_jacobian(9, "J_readout_time", h, tol, verbose));
+}
+
+TEST(CalibCameraImuFactor, rolling_shutter_is_a_row_dependent_time_delay) {
+  RollingShutterSetup setup;
+  const int index = setup.keypoints.size() / 2;
+
+  // readout * v / height as a plain time delay gives the same residual
+  const double height = setup.camera_geometry->resolution.y();
+  const double v = setup.keypoints[index].y() - 0.8; // z_k of `create`
+  const double expected_delay = 0.005 + setup.readout_time * v / height;
+
+  double readout = setup.readout_time;
+  auto with_readout = setup.create(index, 0.005, &readout);
+  Vec2 r_rs;
+  const auto ptrs_rs = with_readout->get_param_ptrs();
+  ASSERT_TRUE(with_readout->eval(ptrs_rs.data(), r_rs.data(), nullptr));
+
+  RollingShutterSetup other;
+  auto plain = other.create(index, expected_delay, nullptr);
+  ASSERT_EQ(plain->get_num_params(), 9);
+  Vec2 r_plain;
+  const auto ptrs_plain = plain->get_param_ptrs();
+  ASSERT_TRUE(plain->eval(ptrs_plain.data(), r_plain.data(), nullptr));
+
+  ASSERT_NEAR((r_rs - r_plain).norm(), 0.0, 1e-9);
+}
+
+TEST(CalibCameraImuFactor, zero_readout_time_is_a_global_shutter) {
+  RollingShutterSetup setup;
+  const int index = 0;
+
+  double readout = 0.0;
+  auto with_readout = setup.create(index, 0.012, &readout);
+  Vec2 r_rs;
+  const auto ptrs_rs = with_readout->get_param_ptrs();
+  ASSERT_TRUE(with_readout->eval(ptrs_rs.data(), r_rs.data(), nullptr));
+
+  RollingShutterSetup other;
+  auto plain = other.create(index, 0.012, nullptr);
+  Vec2 r_plain;
+  const auto ptrs_plain = plain->get_param_ptrs();
+  ASSERT_TRUE(plain->eval(ptrs_plain.data(), r_plain.data(), nullptr));
+
+  ASSERT_NEAR((r_rs - r_plain).norm(), 0.0, 1e-12);
+}
+
+TEST(CalibCameraImuFactor, readout_time_needs_pose_interp) {
+  RollingShutterSetup setup;
+  double readout = 0.03;
+  double td = 0.0;
+  ASSERT_THROW(CalibCameraImuFactor::create(CalibCameraImuFactor::STANDARD,
+                                            0,
+                                            1e8,
+                                            setup.camera_geometry,
+                                            setup.imu_geometry,
+                                            setup.target_geometry,
+                                            setup.sensor_pose.data(),
+                                            setup.sensor_pose.data(),
+                                            setup.target_pose.data(),
+                                            &td,
+                                            setup.point_ids[0],
+                                            setup.keypoints[0],
+                                            eye(2),
+                                            &readout),
+               std::invalid_argument);
+}
+
 } // namespace cartesian

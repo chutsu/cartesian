@@ -30,7 +30,13 @@ CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,
                              double *time_delay,
                              const int point_id,
                              const Vec2 &z_k,
-                             const Mat2 &covar) {
+                             const Mat2 &covar,
+                             double *readout_time) {
+  if (mode == STANDARD && readout_time != nullptr) {
+    throw std::invalid_argument(
+        "CalibCameraImuFactor: the readout time needs the POSE_INTERP mode!");
+  }
+
   if (mode == STANDARD) {
     std::vector<double *> param_ptrs;
     param_ptrs.push_back(sensor_pose_k); // Sensor pose T_WS at k
@@ -70,6 +76,9 @@ CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,
     param_ptrs.push_back(camera->intrinsic.data()); // Camera intrinsic
     param_ptrs.push_back(time_delay);               // Time-delay
     param_ptrs.push_back(sensor_pose_km1);          // Sensor pose T_WS at k-1
+    if (readout_time != nullptr) {
+      param_ptrs.push_back(readout_time); // Rolling shutter readout time
+    }
 
     std::vector<ParamBlock::Type> param_types;
     param_types.push_back(ParamBlock::POSE);       // Sensor pose T_WS at k
@@ -81,6 +90,9 @@ CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,
     param_types.push_back(ParamBlock::INTRINSIC8); // Camera intrinsic
     param_types.push_back(ParamBlock::TIME_DELAY); // Time-delay
     param_types.push_back(ParamBlock::POSE);       // Sensor pose T_WS at k-1
+    if (readout_time != nullptr) {
+      param_types.push_back(ParamBlock::TIME_DELAY); // Readout time
+    }
 
     return std::make_shared<CalibCameraImuFactor>(POSE_INTERP,
                                                   ts_km1,
@@ -273,16 +285,24 @@ bool CalibCameraImuFactor::eval_pi(double const *const *params,
   const double time_delay = params[7][0];          // Time delay
   const Mat4 T_WS_km1 = tf(params[8]);
 
-  // Extrapolate the pose at k, to k + time_delay, from the motion between k-1
+  // Rolling shutter, the pixel row v of the measurement is captured at
+  // ts_k + td + readout * v / height. The row is the measured one, not the
+  // projected one, so that the delay does not depend on the state
+  const bool rolling_shutter = param_types_.size() > 9;
+  const double row_ratio = z_k_.y() / camera_geometry_->resolution.y();
+  const double readout = rolling_shutter ? params[9][0] : 0.0;
+  const double delay = time_delay + readout * row_ratio;
+
+  // Extrapolate the pose at k, to k + delay, from the motion between k-1
   // and k (constant velocity, constant angular velocity)
   //
   //   r_delayed = r_k + alpha * (r_k - r_km1)
   //   C_delayed = C_k * Exp(alpha * w),  w = Log(C_km1' * C_k)
   //
-  // where alpha = time_delay / dt, and w the rotation from k-1 to k in the
+  // where alpha = delay / dt, and w the rotation from k-1 to k in the
   // sensor frame
   const double dt = ts2sec(ts_k_ - ts_km1_);
-  const double alpha = time_delay / dt;
+  const double alpha = delay / dt;
   const Vec3 r_km1 = tf_trans(T_WS_km1);
   const Vec3 r_k = tf_trans(T_WS_k);
   const Mat3 C_km1 = tf_rot(T_WS_km1);
@@ -420,6 +440,14 @@ bool CalibCameraImuFactor::eval_pi(double const *const *params,
     const Vec3 v_trans = (r_k - r_km1) / dt;
     const Vec3 d_rot_dt = J_r_alpha_w * w / dt;
     J = J_std_trans * v_trans + J_std_rot * d_rot_dt;
+  }
+
+  // -- Readout time Jacobian, the delay is td + readout * row_ratio
+  if (rolling_shutter && jacs[9]) {
+    Eigen::Map<Vec2> J(jacs[9]);
+    const Vec3 v_trans = (r_k - r_km1) / dt;
+    const Vec3 d_rot_dt = J_r_alpha_w * w / dt;
+    J = row_ratio * (J_std_trans * v_trans + J_std_rot * d_rot_dt);
   }
 
   // -- Jacobian w.r.t. Sensor pose T_WS_km1
