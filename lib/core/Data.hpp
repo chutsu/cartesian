@@ -315,8 +315,7 @@ std::set<T> intersection(const std::list<std::vector<T>> &vecs) {
  * Ordered Set
  */
 template <class T>
-class ordered_set_t {
-public:
+struct ordered_set_t {
   using iterator = typename std::vector<T>::iterator;
   using const_iterator = typename std::vector<T>::const_iterator;
 
@@ -339,7 +338,6 @@ public:
     set.clear();
   }
 
-private:
   std::vector<T> vector;
   std::set<T> set;
 };

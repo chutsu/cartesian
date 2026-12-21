@@ -1061,7 +1061,6 @@ struct ExpCalibCameraImu : CalibCameraImu {
     CalibCameraImu::solve();
   }
 
-private:
   std::vector<ImuFactorTimeDelay::Ptr> imu_errors;
 };
 

@@ -2,11 +2,11 @@
 
 namespace cartesian {
 
-Solver::setVerbose(const bool verbose) { verbose_ = verbose; }
+Solver::setVerbose(const bool verbose) { this->verbose = verbose; }
 
-Solver::setMaxIter(const int max_iter) { max_iter_ = max_iter; }
+Solver::setMaxIter(const int max_iter) { this->max_iter = max_iter; }
 
-size_t Solver::getNumResidualBlocks() const { return residual_blocks_.size(); }
+size_t Solver::getNumResidualBlocks() const { return residual_blocks.size(); }
 
 void Solver::addCameraGeometry(CameraGeometry::Ptr &camera_geometry) {
   const int camera_index = camera_geometry->getCameraIndex();

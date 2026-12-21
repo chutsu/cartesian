@@ -3,7 +3,7 @@
 
 namespace cartesian {
 
-class Logger;
+struct Logger;
 
 /**
  * Plane represented in Hessian normal form: n * x + d = 0.

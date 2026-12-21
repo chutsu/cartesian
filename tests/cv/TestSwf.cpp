@@ -468,7 +468,7 @@ TEST(Swf, add_sensors_and_data) {
   swf.add_velocity(20, v_WS);
   swf.add_imu_biases(20);
   ASSERT_NEAR((swf.velocities.at(20) - v_WS).norm(), 0.0, 1e-12);
-  ASSERT_NEAR(swf.imu_biases.at(20).vec().norm(), 0.0, 1e-12);
+  ASSERT_NEAR(swf.imu_biases.at(20).biases.norm(), 0.0, 1e-12);
 }
 
 using Positions = std::map<timestamp_t, Vec3>;
@@ -518,45 +518,44 @@ static std::vector<Vec3> reject_far_points(const std::vector<Vec3> &points,
  * far, so the alignment settles as the camera moves. `finish()` logs the final
  * trajectory and map.
  */
-class SwfViz {
-public:
+struct SwfViz {
   SwfViz(const std::string &name,
          const Swf &swf,
          const Poses &T_gnd,
          const std::map<timestamp_t, fs::path> &image_paths,
          const bool show_target)
-      : log_{"swf_euroc_vio", name}, swf_{swf}, T_gnd_{T_gnd},
-        image_paths_{image_paths} {
-    log_.init_series_line("/error/position", red_, 1.0f);
+      : log{"swf_euroc_vio", name}, swf{swf}, T_gnd{T_gnd}, image_paths{
+                                                                image_paths} {
+    log.init_series_line("/error/position", red, 1.0f);
     if (show_target) {
-      log_.log_target("/target", setup_target_config(), eye(4));
+      log.log_target("/target", setup_target_config(), eye(4));
     }
   }
 
   /** Log the frames that were processed since the last call */
   void update() {
-    const auto &timestamps = swf_.timestamps;
-    if (timestamps.size() == num_logged_) {
+    const auto &timestamps = swf.timestamps;
+    if (timestamps.size() == num_logged) {
       return;
     }
 
     // Align, every few frames after the first poses
-    const bool first = (num_logged_ == 0);
-    if (first || (timestamps.size() - last_aligned_) >= align_every_) {
+    const bool first = (num_logged == 0);
+    if (first || (timestamps.size() - last_aligned) >= align_every) {
       align();
     }
 
     // Log the new frames
-    for (; num_logged_ < timestamps.size(); num_logged_++) {
-      log_frame(timestamps[num_logged_]);
+    for (; num_logged < timestamps.size(); num_logged++) {
+      log_frame(timestamps[num_logged]);
     }
 
     // Log the points in the window, and the trajectories every few frames
     const timestamp_t ts = timestamps.back();
     log_window_points(ts);
-    if (num_logged_ - last_trajectory_ >= trajectory_every_) {
+    if (num_logged - last_trajectory >= trajectory_every) {
       log_trajectories();
-      last_trajectory_ = num_logged_;
+      last_trajectory = num_logged;
     }
   }
 
@@ -567,48 +566,47 @@ public:
     log_trajectories();
 
     std::vector<Vec3> all_points;
-    for (const auto &[point_id, p_W] : swf_.points) {
+    for (const auto &[point_id, p_W] : swf.points) {
       all_points.push_back(transform(p_W));
     }
     const auto points = reject_far_points(all_points);
     printf("points shown: %zu of %zu\n", points.size(), all_points.size());
-    const std::vector<Vec3i> colors(points.size(), gray_);
+    const std::vector<Vec3i> colors(points.size(), gray);
     const std::vector<double> radii(points.size(), 0.004);
-    log_.log_points("/map/points", points, colors, radii);
+    log.log_points("/map/points", points, colors, radii);
   }
 
-private:
-  const Vec3i red_{255, 0, 0};
-  const Vec3i green_{0, 255, 0};
-  const Vec3i gray_{150, 150, 150};
-  const int camera_id_ = 0;
-  const size_t min_poses_ = 30;        // Poses needed to align all of them
-  const size_t align_every_ = 5;       // Frames between alignments
-  const size_t trajectory_every_ = 10; // Frames between trajectory logs
+  const Vec3i red{255, 0, 0};
+  const Vec3i green{0, 255, 0};
+  const Vec3i gray{150, 150, 150};
+  const int camera_id = 0;
+  const size_t min_poses = 30;        // Poses needed to align all of them
+  const size_t align_every = 5;       // Frames between alignments
+  const size_t trajectory_every = 10; // Frames between trajectory logs
 
-  Logger log_;
-  const Swf &swf_;
-  const Poses &T_gnd_;
-  const std::map<timestamp_t, fs::path> &image_paths_;
-  size_t num_logged_ = 0;
-  size_t last_aligned_ = 0;
-  size_t last_trajectory_ = 0;
-  Mat4 T_align_ = eye(4); // Estimate to ground truth
+  Logger log;
+  const Swf &swf;
+  const Poses &T_gnd;
+  const std::map<timestamp_t, fs::path> &image_paths;
+  size_t num_logged = 0;
+  size_t last_aligned = 0;
+  size_t last_trajectory = 0;
+  Mat4 T_align = eye(4); // Estimate to ground truth
 
   Vec3 transform(const Vec3 &p) const {
-    return T_align_.block<3, 3>(0, 0) * p + T_align_.block<3, 1>(0, 3);
+    return T_align.block<3, 3>(0, 0) * p + T_align.block<3, 1>(0, 3);
   }
 
   /** Align the estimate to the ground truth */
   void align() {
-    last_aligned_ = swf_.timestamps.size();
+    last_aligned = swf.timestamps.size();
 
     Positions p_est;
     Positions p_gnd;
-    for (const auto ts : swf_.timestamps) {
-      if (T_gnd_.count(ts)) {
-        p_est[ts] = tf_trans(swf_.get_camera_pose(ts, camera_id_));
-        p_gnd[ts] = tf_trans(T_gnd_.at(ts));
+    for (const auto ts : swf.timestamps) {
+      if (T_gnd.count(ts)) {
+        p_est[ts] = tf_trans(swf.get_camera_pose(ts, camera_id));
+        p_gnd[ts] = tf_trans(T_gnd.at(ts));
       }
     }
     if (p_est.empty()) {
@@ -617,51 +615,51 @@ private:
 
     // Few poses do not tell the rotation, use the first pose until there are
     // enough of them
-    if (p_est.size() >= min_poses_) {
-      T_align_ = align_trajectory(p_est, p_gnd);
+    if (p_est.size() >= min_poses) {
+      T_align = align_trajectory(p_est, p_gnd);
     } else {
       const auto ts = p_est.begin()->first;
-      T_align_ = T_gnd_.at(ts) * swf_.get_camera_pose(ts, camera_id_).inverse();
+      T_align = T_gnd.at(ts) * swf.get_camera_pose(ts, camera_id).inverse();
     }
   }
 
   /** Log the camera, image and error of the frame at `ts` */
   void log_frame(const timestamp_t ts) {
-    const Mat4 T_est = T_align_ * swf_.get_camera_pose(ts, camera_id_);
-    log_.log_pose("/est/camera", ts, T_est, 0.05);
+    const Mat4 T_est = T_align * swf.get_camera_pose(ts, camera_id);
+    log.log_pose("/est/camera", ts, T_est, 0.05);
 
-    const auto image_path = image_paths_.find(ts);
-    if (image_path != image_paths_.end()) {
-      log_.log_image("/cam0/image", ts, cv::imread(image_path->second));
+    const auto image_path = image_paths.find(ts);
+    if (image_path != image_paths.end()) {
+      log.log_image("/cam0/image", ts, cv::imread(image_path->second));
     }
 
-    if (T_gnd_.count(ts)) {
-      log_.log_pose("/gt/camera", ts, T_gnd_.at(ts), 0.05);
-      const double error = (tf_trans(T_est) - tf_trans(T_gnd_.at(ts))).norm();
-      log_.log_scalar("/error/position", ts, error);
+    if (T_gnd.count(ts)) {
+      log.log_pose("/gt/camera", ts, T_gnd.at(ts), 0.05);
+      const double error = (tf_trans(T_est) - tf_trans(T_gnd.at(ts))).norm();
+      log.log_scalar("/error/position", ts, error);
     }
   }
 
   /** Log the points that the frames in the window see */
   void log_window_points(const timestamp_t ts) {
     std::vector<Vec3> points;
-    for (const auto point_id : swf_.active_point_ids()) {
-      points.push_back(transform(swf_.points.at(point_id)));
+    for (const auto point_id : swf.active_point_ids()) {
+      points.push_back(transform(swf.points.at(point_id)));
     }
     points = reject_far_points(points);
-    const std::vector<Vec3i> colors(points.size(), gray_);
+    const std::vector<Vec3i> colors(points.size(), gray);
     const std::vector<double> radii(points.size(), 0.004);
-    log_.log_points("/map/window_points", ts, points, colors, radii);
+    log.log_points("/map/window_points", ts, points, colors, radii);
   }
 
   /** Log the estimated and ground truth trajectories so far */
   void log_trajectories() {
     Poses T_est;
-    for (const auto ts : swf_.timestamps) {
-      T_est[ts] = T_align_ * swf_.get_camera_pose(ts, camera_id_);
+    for (const auto ts : swf.timestamps) {
+      T_est[ts] = T_align * swf.get_camera_pose(ts, camera_id);
     }
-    log_.log_trajectory("/est/trajectory", T_est, red_);
-    log_.log_trajectory("/gt/trajectory", T_gnd_, green_);
+    log.log_trajectory("/est/trajectory", T_est, red);
+    log.log_trajectory("/gt/trajectory", T_gnd, green);
   }
 };
 

@@ -12,8 +12,7 @@
 
 namespace cartesian {
 
-class Logger {
-public:
+struct Logger {
   /** How the logger reaches the rerun viewer */
   enum class Mode {
     CONNECT, // Connect to a viewer that is already running
@@ -21,9 +20,8 @@ public:
     OFF,     // Log nothing, do not start or connect to a viewer
   };
 
-private:
-  std::unique_ptr<rerun::RecordingStream> rec_;
-  bool enabled_ = true;
+  std::unique_ptr<rerun::RecordingStream> rec;
+  bool active = true;
 
   /** Convert timestamp to std::chrono::time_point **/
   std::chrono::time_point<std::chrono::system_clock>
@@ -46,7 +44,6 @@ private:
                                    const Vec3i &color,
                                    const float &radii);
 
-public:
   /**
    * How the logger reaches the rerun viewer, from the environment variable
    * `CARTESIAN_VIZ`:

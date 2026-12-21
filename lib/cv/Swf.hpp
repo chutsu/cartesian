@@ -34,8 +34,7 @@ namespace cartesian {
  * leaves the window is marginalized into a prior (`marginalize`), or else the
  * oldest frame in the window is held fixed.
  */
-class Swf {
-private:
+struct Swf {
   /*****************************************************************************
    * PRIVATE MEMBERS
    ****************************************************************************/
@@ -54,19 +53,19 @@ private:
     int point_id = -1;
   };
 
-  std::deque<PendingFrame> pending_frames_;
-  std::map<int, FeatureTracker> trackers_;
+  std::deque<PendingFrame> pending_frames;
+  std::map<int, FeatureTracker> trackers;
   /** Factors, by the frame they are of */
-  std::map<timestamp_t, std::vector<FactorEntry>> factors_;
+  std::map<timestamp_t, std::vector<FactorEntry>> factors;
   /** Number of factors of the points */
-  std::map<size_t, int> point_refs_;
+  std::map<size_t, int> point_refs;
   /** Points at the initial guess, not triangulated */
-  std::set<size_t> guessed_points_;
+  std::set<size_t> guessed_points;
   /** Marginalization of the old frames */
-  MarginalizationFactor::Ptr prior_;
+  MarginalizationFactor::Ptr prior;
 
-  CeresFactor::Ptr prior_cost_;
-  ceres::ResidualBlockId prior_id_ = nullptr;
+  CeresFactor::Ptr prior_cost;
+  ceres::ResidualBlockId prior_id = nullptr;
 
   /*****************************************************************************
    * FRAME PROCESSING METHODS
@@ -114,7 +113,6 @@ private:
   /** Optimize the problem for at most `max_iters` iterations */
   bool optimize(const int max_iters, const bool verbose);
 
-public:
   /*****************************************************************************
    * SETTINGS
    ****************************************************************************/

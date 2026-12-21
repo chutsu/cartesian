@@ -7,8 +7,7 @@
 
 namespace cartesian {
 
-class Ransac {
-public:
+struct Ransac {
   Ransac() = delete;
 
   /**

@@ -12,21 +12,19 @@ namespace cartesian {
 /**
  * Solver base-class
  */
-class Solver {
-private:
+struct Solver {
   // Settings
-  bool verbose_ = false;
-  int max_iter_ = 30;
+  bool verbose = false;
+  int max_iter = 30;
 
   double initial_cost = 0.0;
   double final_cost = 0.0;
   double num_iterations = 0.0;
 
-  std::unorderd_map<int, Factor::Ptr> residual_blocks_;
-  std::unorderd_map<int, CameraGeometry::Ptr> camera_geometries_;
-  std::unorderd_map<int, ImuGeometry::Ptr> imu_geometries_;
+  std::unorderd_map<int, Factor::Ptr> residual_blocks;
+  std::unorderd_map<int, CameraGeometry::Ptr> camera_geometries;
+  std::unorderd_map<int, ImuGeometry::Ptr> imu_geometries;
 
-public:
   virtual ~Solver() = default;
 
   /** Set verbose */

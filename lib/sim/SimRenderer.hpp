@@ -14,8 +14,7 @@ namespace cartesian {
  *****************************************************************************/
 
 /** Renders a planar target texture as seen by a camera */
-class SimRenderer {
-public:
+struct SimRenderer {
   struct RenderParams {
     int supersample = 2;      // Anti-aliasing
     double margin = 0.1;      // White margin around board [m]
@@ -24,14 +23,12 @@ public:
     double ppm = 1000.0;      // Texture resolution [pixels per meter]
   };
 
-private:
-  RenderParams params_;
-  Vec2i resolution_;
-  std::vector<Vec3> rays_; // Unit ray of every (super sampled) pixel
-  int rays_w_ = 0;
-  int rays_h_ = 0;
+  RenderParams params;
+  Vec2i resolution;
+  std::vector<Vec3> rays; // Unit ray of every (super sampled) pixel
+  int rays_w = 0;
+  int rays_h = 0;
 
-public:
   SimRenderer(const RenderParams &params, const CameraGeometry &camera);
 
   cv::Mat render(const cv::Mat &texture,
