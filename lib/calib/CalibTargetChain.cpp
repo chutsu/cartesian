@@ -1,11 +1,15 @@
 #include "CalibTargetChain.hpp"
 
+#include <set>
+
+#include "../core/DataType.hpp"
+
 #include "SolvePnp.hpp"
 
 namespace cartesian {
 
 CalibTargetChain::CalibTargetChain(
-    const std::map<int, CameraGeometryPtr> &camera_geoms,
+    const std::map<int, CameraGeometry::Ptr> &camera_geoms,
     const std::map<int, CalibTargetData> &camera_data) {
   using CameraData = std::map<int, CalibTargetData>;
 
@@ -22,7 +26,7 @@ CalibTargetChain::CalibTargetChain(
 
   // Lamda function - Form (camera, targets) map
   auto get_data = [](const timestamp_t ts, const CameraData &camera_data) {
-    std::map<int, std::vector<CalibTargetPtr>> data;
+    std::map<int, std::vector<CalibTarget::Ptr>> data;
     for (const auto &[camera_id, camera_data] : camera_data) {
       if (camera_data.count(ts) == 0) {
         continue;

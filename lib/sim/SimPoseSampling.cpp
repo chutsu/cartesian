@@ -2,6 +2,10 @@
 
 #include <random>
 
+#include "../camera/CameraGeometry.hpp"
+#include "../core/Geometry.hpp"
+#include "../core/Transform.hpp"
+
 #include "SimTarget.hpp"
 
 namespace cartesian {

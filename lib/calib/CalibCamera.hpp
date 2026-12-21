@@ -3,6 +3,7 @@
 #include <deque>
 
 #include "../ceres/PoseManifold.hpp"
+#include "../core/DataType.hpp"
 #include "../factors/CalibCameraFactor.hpp"
 
 #include "CalibProblem.hpp"
@@ -25,7 +26,7 @@ struct CalibCamera : CalibProblem {
   int window_max_iters = 10; // Max iterations of the optimization / view
 
   // Residuals
-  using CameraResiduals = std::map<int, std::vector<CalibCameraFactorPtr>>;
+  using CameraResiduals = std::map<int, std::vector<CalibCameraFactor::Ptr>>;
   std::deque<timestamp_t> view_timestamps; // Views in the problem, oldest first
   std::map<timestamp_t, CameraResiduals> resblocks;
   std::map<timestamp_t, std::vector<ceres::ResidualBlockId>> resblock_ids;

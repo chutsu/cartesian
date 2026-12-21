@@ -2,6 +2,8 @@
 
 #include <opencv2/imgproc.hpp>
 
+#include "../camera/CameraGeometry.hpp"
+
 namespace cartesian {
 
 /******************************************************************************

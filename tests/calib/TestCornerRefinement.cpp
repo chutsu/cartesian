@@ -2,6 +2,7 @@
 #include <opencv2/imgproc.hpp>
 
 #include "calib/CalibTargetDetector.hpp"
+#include "core/DataType.hpp"
 
 namespace cartesian {
 

@@ -1,9 +1,13 @@
+#include <cmath>
 #include <fstream>
 
 #include <gtest/gtest.h>
 
 #include "calib/CalibCameraImu.hpp"
 #include "calib/LissajousTrajectory.hpp"
+#include "core/DataType.hpp"
+#include "core/Time.hpp"
+#include "core/Transform.hpp"
 #include "sim/SimCalib.hpp"
 #include "timeline/timeline.hpp"
 

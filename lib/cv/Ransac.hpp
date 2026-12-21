@@ -1,7 +1,9 @@
 #pragma once
 #include <vector>
 
-#include "camera/CameraGeometry.hpp"
+#include <opencv2/core.hpp>
+
+#include "../camera/CameraGeometry.hpp"
 
 namespace cartesian {
 

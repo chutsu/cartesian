@@ -1,6 +1,7 @@
 #include "CharucoDetector.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace cartesian {
 
@@ -22,15 +23,15 @@ CharucoDetector::CharucoDetector(const CharucoConfig &config,
                                       cv::aruco::CharucoParameters{},
                                       make_detector_params(refine_corners))} {}
 
-std::vector<CalibTargetPtr> CharucoDetector::detect(const timestamp_t ts,
-                                                    const int camera_id,
-                                                    const cv::Mat &image) {
+std::vector<CalibTarget::Ptr> CharucoDetector::detect(const timestamp_t ts,
+                                                      const int camera_id,
+                                                      const cv::Mat &image) {
   return {detect_board(ts, camera_id, image)};
 }
 
-CharucoPtr CharucoDetector::detect_board(const timestamp_t ts,
-                                         const int camera_id,
-                                         const cv::Mat &image) const {
+Charuco::Ptr CharucoDetector::detect_board(const timestamp_t ts,
+                                           const int camera_id,
+                                           const cv::Mat &image) const {
   assert(image.channels() == 1);
   auto target = std::make_shared<Charuco>(ts, camera_id, config_);
 

@@ -1,5 +1,6 @@
 #include "PoseManifold.hpp"
 
+#include "../core/Macros.hpp"
 #include "../factors/ParamBlock.hpp"
 
 namespace cartesian {

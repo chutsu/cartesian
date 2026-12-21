@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "core/DataType.hpp"
 #include "core/SE3.hpp"
 #include "core/SO3.hpp"
 

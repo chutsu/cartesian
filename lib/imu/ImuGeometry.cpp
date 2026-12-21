@@ -1,5 +1,7 @@
 #include "ImuGeometry.hpp"
 
+#include "../core/Transform.hpp"
+
 namespace cartesian {
 
 ImuGeometry::ImuGeometry(const int imu_id_,

@@ -1,6 +1,12 @@
 #include <gtest/gtest.h>
 
 #include "calib/CalibProblem.hpp"
+#include "calib/CalibTargetGeometry.hpp"
+#include "camera/CameraGeometry.hpp"
+#include "camera/CameraModel.hpp"
+#include "core/DataType.hpp"
+#include "core/LinearAlgebra.hpp"
+#include "core/Transform.hpp"
 #include "factors/CalibCameraFactor.hpp"
 
 namespace cartesian {
@@ -67,8 +73,8 @@ static Vec7 setup_target_extrinsic() {
   return extrinsic;
 }
 
-static CameraGeometryPtr setup_camera_geometry(const int camera_id,
-                                               const Vec7 &extrinsic) {
+static CameraGeometry::Ptr setup_camera_geometry(const int camera_id,
+                                                 const Vec7 &extrinsic) {
   const Vec2i resolution{752, 480};
   const std::string camera_model = "BrownConrady4";
 
@@ -102,21 +108,22 @@ static AprilGridConfig setup_aprilgrid_config() {
   return config;
 }
 
-static CalibTargetGeometryPtr
+static CalibTargetGeometry::Ptr
 setup_target_geometry(const AprilGridConfig &config, const Vec7 &extrinsic) {
   return std::make_shared<CalibTargetGeometry>(config.target_id,
                                                extrinsic,
                                                config.get_object_points());
 }
 
-void simulate_camera_measurements(const AprilGridConfig &config,
-                                  const CalibTargetGeometryPtr &target_geometry,
-                                  const CameraGeometryPtr &camera_geometry,
-                                  const Vec7 body_pose,
-                                  const Vec7 target_pose,
-                                  std::vector<int> &point_ids,
-                                  Vec2s &keypoints,
-                                  Vec3s &object_points) {
+void simulate_camera_measurements(
+    const AprilGridConfig &config,
+    const CalibTargetGeometry::Ptr &target_geometry,
+    const CameraGeometry::Ptr &camera_geometry,
+    const Vec7 body_pose,
+    const Vec7 target_pose,
+    std::vector<int> &point_ids,
+    Vec2s &keypoints,
+    Vec3s &object_points) {
   // Get camera parameters
   const auto res = camera_geometry->resolution;
   const auto camera = camera_geometry->camera_model;

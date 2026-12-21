@@ -1,5 +1,9 @@
 #include <gtest/gtest.h>
 
+#include "core/DataType.hpp"
+#include "core/LinearAlgebra.hpp"
+#include "core/Time.hpp"
+#include "core/Transform.hpp"
 #include "factors/ImuFactor.hpp"
 #include "imu/ImuPreintegrate.hpp"
 

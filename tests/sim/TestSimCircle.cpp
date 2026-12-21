@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 
+#include "core/DataType.hpp"
 #include "core/Logger.hpp"
+#include "core/Time.hpp"
+#include "core/Transform.hpp"
 #include "sim/SimCircle.hpp"
 
 namespace cartesian {

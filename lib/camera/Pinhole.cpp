@@ -1,5 +1,8 @@
 #include "Pinhole.hpp"
 
+#include "../core/Geometry.hpp"
+#include "../core/LinearAlgebra.hpp"
+
 namespace cartesian {
 
 double pinhole_focal(const int image_size, const double fov) {

@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include "core/DataType.hpp"
+#include "core/Transform.hpp"
 #include "core/TransformChain.hpp"
 
 namespace cartesian {

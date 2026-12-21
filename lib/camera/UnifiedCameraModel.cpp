@@ -1,5 +1,9 @@
 #include "UnifiedCameraModel.hpp"
 
+#include <algorithm>
+
+#include "../core/LinearAlgebra.hpp"
+
 #include "BrownConrady4.hpp"
 
 namespace cartesian {

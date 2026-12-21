@@ -1,7 +1,11 @@
 #include "MarginalizationFactor.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <map>
+
+#include <Eigen/Dense>
 
 namespace cartesian {
 
@@ -18,8 +22,8 @@ MarginalizationFactor::MarginalizationFactor(
              static_cast<int>(r0.size())},
       offsets_{offsets}, x0_{x0}, r0_{r0}, J0_{J0} {}
 
-MarginalizationFactorPtr
-MarginalizationFactor::create(const FactorPtrs &factors,
+MarginalizationFactor::Ptr
+MarginalizationFactor::create(const Factor::Ptrs &factors,
                               const std::vector<double *> &marg_params,
                               const std::set<double *> &fixed_params,
                               const std::vector<RobustLoss> &losses) {
@@ -164,7 +168,7 @@ MarginalizationFactor::create(const FactorPtrs &factors,
 
   const auto &rtypes = remain_types;
   auto factor = new MarginalizationFactor(remain, rtypes, offsets, x0, r0, J0);
-  return MarginalizationFactorPtr(factor);
+  return MarginalizationFactor::Ptr(factor);
 }
 
 VecX MarginalizationFactor::delta_chi(double const *const *params) const {

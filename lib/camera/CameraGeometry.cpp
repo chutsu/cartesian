@@ -1,6 +1,14 @@
 #include "CameraGeometry.hpp"
 
+#include <algorithm>
+#include <cmath>
+#include <memory>
+
+#include "../core/Geometry.hpp"
+#include "../core/Macros.hpp"
+
 #include "BrownConrady4.hpp"
+#include "CameraModel.hpp"
 #include "KannalaBrandt4.hpp"
 #include "Pinhole.hpp"
 #include "UnifiedCameraModel.hpp"
@@ -54,11 +62,11 @@ CameraGeometry::CameraGeometry(const int camera_id_,
   }
 }
 
-CameraGeometryPtr CameraGeometry::create(const int camera_id,
-                                         const std::string &camera_model,
-                                         const Vec2i &resolution,
-                                         const VecX &intrinsic,
-                                         const VecX &extrinsic) {
+CameraGeometry::Ptr CameraGeometry::create(const int camera_id,
+                                           const std::string &camera_model,
+                                           const Vec2i &resolution,
+                                           const VecX &intrinsic,
+                                           const VecX &extrinsic) {
   return std::make_shared<CameraGeometry>(camera_id,
                                           camera_model,
                                           resolution,

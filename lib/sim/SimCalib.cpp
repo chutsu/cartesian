@@ -1,5 +1,12 @@
 #include "SimCalib.hpp"
 
+#include "../core/Algebra.hpp"
+#include "../core/LinearAlgebra.hpp"
+#include "../core/Macros.hpp"
+#include "../core/Time.hpp"
+#include "../core/Transform.hpp"
+#include "../imu/ImuGeometry.hpp"
+
 namespace cartesian {
 
 /******************************************************************************

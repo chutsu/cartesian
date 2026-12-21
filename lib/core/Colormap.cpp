@@ -1,5 +1,7 @@
 #include "core/Colormap.hpp"
 
+#include <algorithm>
+
 namespace cartesian {
 namespace colormap {
 namespace internal {

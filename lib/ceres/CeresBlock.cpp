@@ -1,9 +1,11 @@
 #include "CeresBlock.hpp"
 
+#include "../factors/Factor.hpp"
+
 namespace cartesian {
 
 CeresBlock add_factor(ceres::Problem &problem,
-                      const FactorPtr &factor,
+                      const Factor::Ptr &factor,
                       ceres::LossFunction *loss) {
   CeresBlock block;
   block.cost = CeresFactor::create(factor);

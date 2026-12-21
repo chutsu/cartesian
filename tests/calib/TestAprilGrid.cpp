@@ -2,6 +2,7 @@
 
 #include "calib/aprilgrid/AprilGrid.hpp"
 #include "calib/aprilgrid/AprilGridConfig.hpp"
+#include "core/DataType.hpp"
 
 #define TEST_OUTPUT "/tmp/aprilgrid.csv"
 

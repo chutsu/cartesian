@@ -2,7 +2,7 @@
 #include <ceres/ceres.h>
 
 #include "../camera/CameraGeometry.hpp"
-#include "../core/Core.hpp"
+#include "../core/DataType.hpp"
 
 #include "CalibTarget.hpp"
 
@@ -14,7 +14,7 @@ struct SolvePnp {
 
   /** Constructors / Destructors */
   SolvePnp() = delete;
-  SolvePnp(const CameraGeometryPtr &cam_geom);
+  SolvePnp(const CameraGeometry::Ptr &cam_geom);
   SolvePnp(const CameraGeometry &cam_geom);
   virtual ~SolvePnp() = default;
 
@@ -24,8 +24,8 @@ struct SolvePnp {
                Mat4 &T_camera_object);
 
   /** Estimate relative pose */
-  static int estimate(const CameraGeometryPtr &cam_geom,
-                      const CalibTargetPtr &calib_target,
+  static int estimate(const CameraGeometry::Ptr &cam_geom,
+                      const CalibTarget::Ptr &calib_target,
                       Mat4 &T_camera_target);
 };
 

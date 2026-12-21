@@ -3,7 +3,6 @@
 #include <unordered_map>
 #include <vector>
 
-#include "../core/Core.hpp"
 #include "../core/TransformChain.hpp"
 
 #include "CalibProblem.hpp"
@@ -30,7 +29,7 @@ struct CalibTargetChain : TransformChain {
    * the detected targets (camera id -> timestamp -> target id -> target).
    */
   CalibTargetChain() = default;
-  CalibTargetChain(const std::map<int, CameraGeometryPtr> &camera_geoms,
+  CalibTargetChain(const std::map<int, CameraGeometry::Ptr> &camera_geoms,
                    const std::map<int, CalibTargetData> &camera_data);
   virtual ~CalibTargetChain() = default;
 };

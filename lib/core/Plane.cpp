@@ -1,5 +1,10 @@
 #include "Plane.hpp"
 
+#include <cmath>
+#include <random>
+
+#include <Eigen/Dense>
+
 #include "Logger.hpp"
 
 namespace cartesian {

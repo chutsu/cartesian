@@ -1,5 +1,9 @@
 #include "Factor.hpp"
 
+#include "../core/DataType.hpp"
+#include "../core/LinearAlgebra.hpp"
+#include "../core/Macros.hpp"
+
 namespace cartesian {
 
 static int compare_jacobian(const std::string &jac_name,

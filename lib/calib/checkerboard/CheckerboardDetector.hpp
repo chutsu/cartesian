@@ -1,7 +1,7 @@
 #pragma once
 #include <memory>
 
-#include "../../core/Core.hpp"
+#include "../../core/DataType.hpp"
 #include "../CalibTargetDetector.hpp"
 
 #include "Checkerboard.hpp"
@@ -27,17 +27,17 @@ public:
   virtual ~CheckerboardDetector() = default;
 
   /** Detect the checkerboard, as a one element vector */
-  std::vector<CalibTargetPtr> detect(const timestamp_t ts,
-                                     const int camera_id,
-                                     const cv::Mat &image) override;
+  std::vector<CalibTarget::Ptr> detect(const timestamp_t ts,
+                                       const int camera_id,
+                                       const cv::Mat &image) override;
 
   /**
    * Detect Checkerboard in a grayscale image. The checkerboard is returned
    * even if it was not found, check `detected()`.
    */
-  CheckerboardPtr detect_board(const timestamp_t ts,
-                               const int camera_id,
-                               const cv::Mat &image) const;
+  Checkerboard::Ptr detect_board(const timestamp_t ts,
+                                 const int camera_id,
+                                 const cv::Mat &image) const;
 };
 
 } // namespace cartesian

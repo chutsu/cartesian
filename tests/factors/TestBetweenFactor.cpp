@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
-#include "core/Core.hpp"
+#include "core/DataType.hpp"
+#include "core/Transform.hpp"
 #include "factors/BetweenFactor.hpp"
 
 namespace cartesian {

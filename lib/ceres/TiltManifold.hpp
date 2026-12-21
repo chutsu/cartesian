@@ -1,8 +1,6 @@
 #pragma once
 #include <ceres/ceres.h>
 
-#include "../core/Core.hpp"
-
 namespace cartesian {
 
 /** Tilt Manifold

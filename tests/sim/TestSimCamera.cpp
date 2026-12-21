@@ -1,5 +1,8 @@
 #include <gtest/gtest.h>
 
+#include "camera/CameraModel.hpp"
+#include "core/DataType.hpp"
+#include "core/Geometry.hpp"
 #include "sim/SimCamera.hpp"
 
 namespace cartesian {

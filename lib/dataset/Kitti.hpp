@@ -1,13 +1,18 @@
 #pragma once
 
+#include <array>
 #include <assert.h>
 #include <filesystem>
 #include <inttypes.h>
+#include <memory>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string>
 #include <string.h>
 #include <time.h>
 #include <vector>
+
+#include "../core/DataType.hpp"
 
 namespace cartesian {
 
@@ -48,11 +53,9 @@ namespace fs = std::filesystem;
 // KITTI Camera //
 //////////////////
 
-// Forward declaration
-struct KittiCamera;
-using KittiCameraPtr = std::shared_ptr<KittiCamera>;
-
 struct KittiCamera {
+  using Ptr = std::shared_ptr<KittiCamera>;
+
   std::vector<int64_t> timestamps;
   std::vector<fs::path> image_paths;
 
@@ -65,11 +68,9 @@ struct KittiCamera {
 // KITTI OXTS //
 ////////////////
 
-// Forward declaration
-struct KittiOxts;
-using KittiOxtsPtr = std::shared_ptr<KittiOxts>;
-
 struct KittiOxts {
+  using Ptr = std::shared_ptr<KittiOxts>;
+
   // Timestamps
   std::vector<int64_t> timestamps;
 
@@ -124,11 +125,9 @@ struct KittiOxts {
 // KITTI Velodyne //
 ////////////////////
 
-// Forward declaration
-struct KittiVelodyne;
-using KittiVelodynePtr = std::shared_ptr<KittiVelodyne>;
-
 struct KittiVelodyne {
+  using Ptr = std::shared_ptr<KittiVelodyne>;
+
   std::vector<int64_t> timestamps;
   std::vector<int64_t> timestamps_start;
   std::vector<int64_t> timestamps_end;
@@ -146,11 +145,9 @@ struct KittiVelodyne {
 // Kitti Calibration //
 ///////////////////////
 
-// Forward declaration
-struct KittiCalib;
-using KittiCalibPtr = std::shared_ptr<KittiCalib>;
-
 struct KittiCalib {
+  using Ptr = std::shared_ptr<KittiCalib>;
+
   std::string calib_time_cam_to_cam;
   std::string calib_time_imu_to_velo;
   std::string calib_time_velo_to_cam;
@@ -213,13 +210,13 @@ struct KittiCalib {
 
 struct KittiRaw {
   std::string seq_name;
-  KittiCameraPtr image_00;
-  KittiCameraPtr image_01;
-  KittiCameraPtr image_02;
-  KittiCameraPtr image_03;
-  KittiOxtsPtr oxts;
-  KittiVelodynePtr velodyne;
-  KittiCalibPtr calib;
+  KittiCamera::Ptr image_00;
+  KittiCamera::Ptr image_01;
+  KittiCamera::Ptr image_02;
+  KittiCamera::Ptr image_03;
+  KittiOxts::Ptr oxts;
+  KittiVelodyne::Ptr velodyne;
+  KittiCalib::Ptr calib;
 
   KittiRaw() = delete;
   KittiRaw(const fs::path &data_dir, const std::string &seq_name);

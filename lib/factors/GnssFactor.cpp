@@ -1,5 +1,8 @@
 #include "GnssFactor.hpp"
 
+#include "../core/LinearAlgebra.hpp"
+#include "../core/Transform.hpp"
+
 namespace cartesian {
 
 GnssFactor::GnssFactor(const std::vector<double *> &param_ptrs,
@@ -11,10 +14,10 @@ GnssFactor::GnssFactor(const std::vector<double *> &param_ptrs,
       covar_{covar}, info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {
 }
 
-GnssFactorPtr GnssFactor::create(double *T_WB,
-                                 const Vec3 &z_W,
-                                 const Vec3 &r_BA,
-                                 const Mat3 &covar) {
+GnssFactor::Ptr GnssFactor::create(double *T_WB,
+                                   const Vec3 &z_W,
+                                   const Vec3 &r_BA,
+                                   const Mat3 &covar) {
   const std::vector<double *> ptrs{T_WB};
   const std::vector<ParamBlock::Type> types{ParamBlock::POSE};
   return std::make_shared<GnssFactor>(ptrs, types, z_W, r_BA, covar);

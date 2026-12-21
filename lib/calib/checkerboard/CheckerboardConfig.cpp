@@ -46,7 +46,7 @@ std::map<int, Vec3> CheckerboardConfig::get_object_points() const {
 
 std::string CheckerboardConfig::type() const { return "checkerboard"; }
 
-CalibTargetConfigPtr CheckerboardConfig::clone() const {
+CalibTargetConfig::Ptr CheckerboardConfig::clone() const {
   return std::make_shared<CheckerboardConfig>(*this);
 }
 
@@ -66,14 +66,14 @@ void CheckerboardConfig::parse(const config_t &config,
   ::cartesian::parse(config, prefix + ".square_size", square_size);
 }
 
-CalibTargetPtr CheckerboardConfig::load(const fs::path &csv_path) const {
+CalibTarget::Ptr CheckerboardConfig::load(const fs::path &csv_path) const {
   return Checkerboard::load(csv_path);
 }
 
-std::vector<CalibTargetDetectorPtr> CheckerboardConfig::create_detectors(
+std::vector<CalibTargetDetector::Ptr> CheckerboardConfig::create_detectors(
     const std::vector<const CalibTargetConfig *> &configs) const {
   // One detector per checkerboard
-  std::vector<CalibTargetDetectorPtr> detectors;
+  std::vector<CalibTargetDetector::Ptr> detectors;
   for (const auto config : configs) {
     const auto &cfg = static_cast<const CheckerboardConfig &>(*config);
     const bool refine = config->refine_corners;

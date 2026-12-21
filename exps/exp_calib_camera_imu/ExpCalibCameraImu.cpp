@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <deque>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <random>
 
@@ -26,7 +27,15 @@
 #include "calib/CalibInit.hpp"
 #include "calib/CalibTargetGeometry.hpp"
 #include "camera/CameraGeometry.hpp"
+#include "core/Config.hpp"
+#include "core/DataType.hpp"
+#include "core/Filesystem.hpp"
+#include "core/Geometry.hpp"
+#include "core/LinearAlgebra.hpp"
+#include "core/Macros.hpp"
 #include "core/SO3.hpp"
+#include "core/Time.hpp"
+#include "core/Transform.hpp"
 #include "factors/Factor.hpp"
 #include "imu/ImuBuffer.hpp"
 #include "imu/ImuGeometry.hpp"
@@ -121,8 +130,6 @@ struct Settings {
 
 // Forward declaration
 class CalibCameraImuFactorPixelVelocity;
-using CalibCameraImuFactorPixelVelocityPtr =
-    std::shared_ptr<CalibCameraImuFactorPixelVelocity>;
 
 /**
  * Camera error with the pixel velocity
@@ -139,8 +146,11 @@ using CalibCameraImuFactorPixelVelocityPtr =
  * delay.
  */
 class CalibCameraImuFactorPixelVelocity : public Factor {
+public:
+  using Ptr = std::shared_ptr<CalibCameraImuFactorPixelVelocity>;
+
 private:
-  CameraGeometryPtr camera_geometry_;
+  CameraGeometry::Ptr camera_geometry_;
   Vec2 z_k_;
   Vec2 v_k_; // Pixel velocity [px / s]
   Mat2 covar_;
@@ -151,7 +161,7 @@ private:
 
 public:
   CalibCameraImuFactorPixelVelocity(
-      const CameraGeometryPtr &camera_geometry,
+      const CameraGeometry::Ptr &camera_geometry,
       const std::vector<double *> &param_ptrs,
       const std::vector<ParamBlock::Type> &param_types,
       const Vec2 &z_k,
@@ -161,12 +171,12 @@ public:
   /**
    * Create residual block of the point `point_id`, seen at `z_km1` at `ts_km1`
    */
-  static CalibCameraImuFactorPixelVelocityPtr
+  static CalibCameraImuFactorPixelVelocity::Ptr
   create(const timestamp_t ts_km1,
          const timestamp_t ts_k,
-         const CameraGeometryPtr &camera,
-         const ImuGeometryPtr &imu,
-         const CalibTargetGeometryPtr &target,
+         const CameraGeometry::Ptr &camera,
+         const ImuGeometry::Ptr &imu,
+         const CalibTargetGeometry::Ptr &target,
          double *sensor_pose_k,
          double *target_pose,
          double *time_delay,
@@ -184,7 +194,7 @@ public:
 };
 
 CalibCameraImuFactorPixelVelocity::CalibCameraImuFactorPixelVelocity(
-    const CameraGeometryPtr &camera_geometry,
+    const CameraGeometry::Ptr &camera_geometry,
     const std::vector<double *> &param_ptrs,
     const std::vector<ParamBlock::Type> &param_types,
     const Vec2 &z_k,
@@ -194,19 +204,20 @@ CalibCameraImuFactorPixelVelocity::CalibCameraImuFactorPixelVelocity(
       camera_geometry_{camera_geometry}, z_k_{z_k}, v_k_{v_k}, covar_{covar},
       info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {}
 
-CalibCameraImuFactorPixelVelocityPtr
-CalibCameraImuFactorPixelVelocity::create(const timestamp_t ts_km1,
-                                          const timestamp_t ts_k,
-                                          const CameraGeometryPtr &camera,
-                                          const ImuGeometryPtr &imu,
-                                          const CalibTargetGeometryPtr &target,
-                                          double *sensor_pose_k,
-                                          double *target_pose,
-                                          double *time_delay,
-                                          const int point_id,
-                                          const Vec2 &z_km1,
-                                          const Vec2 &z_k,
-                                          const Mat2 &covar) {
+CalibCameraImuFactorPixelVelocity::Ptr
+CalibCameraImuFactorPixelVelocity::create(
+    const timestamp_t ts_km1,
+    const timestamp_t ts_k,
+    const CameraGeometry::Ptr &camera,
+    const ImuGeometry::Ptr &imu,
+    const CalibTargetGeometry::Ptr &target,
+    double *sensor_pose_k,
+    double *target_pose,
+    double *time_delay,
+    const int point_id,
+    const Vec2 &z_km1,
+    const Vec2 &z_k,
+    const Mat2 &covar) {
   std::vector<double *> ptrs;
   ptrs.push_back(sensor_pose_k);                   // Sensor pose T_WS at k
   ptrs.push_back(target_pose);                     // Target pose T_WT0
@@ -391,10 +402,6 @@ bool CalibCameraImuFactorPixelVelocity::eval(double const *const *params,
  * IMU ERROR WITH A TIME DELAY
  *****************************************************************************/
 
-// Forward declaration
-struct ImuFactorTimeDelay;
-using ImuFactorTimeDelayPtr = std::shared_ptr<ImuFactorTimeDelay>;
-
 /**
  * Imu error with a time delay
  *
@@ -415,6 +422,8 @@ using ImuFactorTimeDelayPtr = std::shared_ptr<ImuFactorTimeDelay>;
  * gyroscope bias.
  */
 struct ImuFactorTimeDelay : Factor {
+  using Ptr = std::shared_ptr<ImuFactorTimeDelay>;
+
   // Imu parameters and data
   const ImuParams imu_params;
   const ImuBuffer imu_buffer;
@@ -441,17 +450,17 @@ struct ImuFactorTimeDelay : Factor {
                      const timestamp_t ts_j);
 
   /** Create residual block */
-  static ImuFactorTimeDelayPtr create(const ImuParams &imu_params,
-                                      const ImuBuffer &imu_buffer,
-                                      const timestamp_t ts_i,
-                                      const timestamp_t ts_j,
-                                      double *pose_i,
-                                      double *vel_i,
-                                      double *bias_i,
-                                      double *pose_j,
-                                      double *vel_j,
-                                      double *bias_j,
-                                      double *time_delay);
+  static ImuFactorTimeDelay::Ptr create(const ImuParams &imu_params,
+                                        const ImuBuffer &imu_buffer,
+                                        const timestamp_t ts_i,
+                                        const timestamp_t ts_j,
+                                        double *pose_i,
+                                        double *vel_i,
+                                        double *bias_i,
+                                        double *pose_j,
+                                        double *vel_j,
+                                        double *bias_j,
+                                        double *time_delay);
 
   /** Manually set square root information */
   void set_sqrt_info(const MatX &sqrt_info);
@@ -601,17 +610,17 @@ ImuFactorTimeDelay::ImuFactorTimeDelay(
   propagate();
 }
 
-ImuFactorTimeDelayPtr ImuFactorTimeDelay::create(const ImuParams &imu_params,
-                                                 const ImuBuffer &imu_buffer,
-                                                 const timestamp_t ts_i,
-                                                 const timestamp_t ts_j,
-                                                 double *pose_i,
-                                                 double *vel_i,
-                                                 double *bias_i,
-                                                 double *pose_j,
-                                                 double *vel_j,
-                                                 double *bias_j,
-                                                 double *time_delay) {
+ImuFactorTimeDelay::Ptr ImuFactorTimeDelay::create(const ImuParams &imu_params,
+                                                   const ImuBuffer &imu_buffer,
+                                                   const timestamp_t ts_i,
+                                                   const timestamp_t ts_j,
+                                                   double *pose_i,
+                                                   double *vel_i,
+                                                   double *bias_i,
+                                                   double *pose_j,
+                                                   double *vel_j,
+                                                   double *bias_j,
+                                                   double *time_delay) {
   std::vector<double *> param_ptrs =
       {pose_i, vel_i, bias_i, pose_j, vel_j, bias_j, time_delay};
   std::vector<ParamBlock::Type> param_types = {ParamBlock::POSE,
@@ -948,18 +957,18 @@ struct ExpCalibCameraImu : CalibCameraImu {
   }
 
   /** Make the camera error of a point */
-  FactorPtr create_camera_error(const timestamp_t ts_km1,
-                                const timestamp_t ts_k,
-                                const CameraGeometryPtr &camera,
-                                const ImuGeometryPtr &imu,
-                                const CalibTargetGeometryPtr &target,
-                                double *pose_km1,
-                                double *pose_k,
-                                double *target_pose,
-                                double *time_delay,
-                                const int point_id,
-                                const Vec2 &z_km1,
-                                const Vec2 &z_k) override {
+  Factor::Ptr create_camera_error(const timestamp_t ts_km1,
+                                  const timestamp_t ts_k,
+                                  const CameraGeometry::Ptr &camera,
+                                  const ImuGeometry::Ptr &imu,
+                                  const CalibTargetGeometry::Ptr &target,
+                                  double *pose_km1,
+                                  double *pose_k,
+                                  double *target_pose,
+                                  double *time_delay,
+                                  const int point_id,
+                                  const Vec2 &z_km1,
+                                  const Vec2 &z_k) override {
     if (method != Method::PIXEL_VELOCITY) {
       return CalibCameraImu::create_camera_error(ts_km1,
                                                  ts_k,
@@ -1061,7 +1070,7 @@ struct ExpCalibCameraImu : CalibCameraImu {
   }
 
 private:
-  std::vector<ImuFactorTimeDelayPtr> imu_errors;
+  std::vector<ImuFactorTimeDelay::Ptr> imu_errors;
 };
 
 static ExpCalibCameraImu::Method parse_method(const std::string &name) {

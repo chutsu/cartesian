@@ -1,6 +1,10 @@
-#include <gtest/gtest.h>
+#include <cmath>
 
-#include "core/Core.hpp"
+#include <gtest/gtest.h>
+#include <opencv2/features.hpp>
+#include <opencv2/imgcodecs.hpp>
+
+#include "core/OpenCv.hpp"
 
 namespace cartesian {
 

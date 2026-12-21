@@ -1,15 +1,17 @@
 #pragma once
 
+#include <memory>
+
+#include "../core/DataType.hpp"
+
 #include "ImuParams.hpp"
 
 namespace cartesian {
 
-// Forward declaration
-struct ImuGeometry;
-using ImuGeometryPtr = std::shared_ptr<ImuGeometry>;
-
 /** IMU Geometry */
 struct ImuGeometry {
+  using Ptr = std::shared_ptr<ImuGeometry>;
+
   int imu_id;
   ImuParams imu_params;
   Vec7 extrinsic;

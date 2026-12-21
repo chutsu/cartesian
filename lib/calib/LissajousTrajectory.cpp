@@ -1,5 +1,12 @@
 #include "LissajousTrajectory.hpp"
 
+#include <fstream>
+
+#include "../core/Algebra.hpp"
+#include "../core/Macros.hpp"
+#include "../core/Time.hpp"
+#include "../core/Transform.hpp"
+
 namespace cartesian {
 
 LissajousTrajectory::LissajousTrajectory(const std::string &traj_type_,

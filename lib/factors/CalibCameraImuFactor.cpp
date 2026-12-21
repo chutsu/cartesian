@@ -1,5 +1,12 @@
 #include "CalibCameraImuFactor.hpp"
 
+#include "../calib/CalibTargetGeometry.hpp"
+#include "../camera/CameraGeometry.hpp"
+#include "../camera/CameraModel.hpp"
+#include "../core/Time.hpp"
+#include "../core/Transform.hpp"
+#include "../imu/ImuGeometry.hpp"
+
 #include "core/SO3.hpp"
 
 namespace cartesian {
@@ -8,7 +15,7 @@ CalibCameraImuFactor::CalibCameraImuFactor(
     const Mode mode,
     const timestamp_t ts_km1,
     const timestamp_t ts_k,
-    const CameraGeometryPtr &camera_geometry,
+    const CameraGeometry::Ptr &camera_geometry,
     const std::vector<double *> &param_ptrs,
     const std::vector<ParamBlock::Type> &param_types,
     const Vec2 &z_k,
@@ -18,13 +25,13 @@ CalibCameraImuFactor::CalibCameraImuFactor(
       z_k_{z_k}, covar_{covar}, info_{covar.inverse()},
       sqrt_info_{info_.llt().matrixU()} {}
 
-CalibCameraImuFactorPtr
+CalibCameraImuFactor::Ptr
 CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,
                              const timestamp_t ts_km1,
                              const timestamp_t ts_k,
-                             const CameraGeometryPtr &camera,
-                             const ImuGeometryPtr &imu,
-                             const CalibTargetGeometryPtr &target,
+                             const CameraGeometry::Ptr &camera,
+                             const ImuGeometry::Ptr &imu,
+                             const CalibTargetGeometry::Ptr &target,
                              double *sensor_pose_km1,
                              double *sensor_pose_k,
                              double *target_pose,

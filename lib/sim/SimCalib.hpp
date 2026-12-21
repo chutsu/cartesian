@@ -1,12 +1,13 @@
 #pragma once
 #include "../calib/calib.hpp"
 #include "../camera/camera.hpp"
-#include "../core/Core.hpp"
+#include "../core/DataType.hpp"
+#include "../imu/ImuGeometry.hpp"
 #include "../timeline/timeline.hpp"
 
 namespace cartesian {
 
-using AprilGridMap = std::map<int, AprilGridPtr>;
+using AprilGridMap = std::map<int, AprilGrid::Ptr>;
 using CameraMap = std::map<int, AprilGridMap>;
 
 struct SimCalib {

@@ -6,7 +6,7 @@
 #include "../calib/aprilgrid/AprilGridConfig.hpp"
 #include "../calib/charuco/Charuco.hpp"
 #include "../calib/checkerboard/Checkerboard.hpp"
-#include "../core/Core.hpp"
+#include "../core/DataType.hpp"
 
 namespace cartesian {
 

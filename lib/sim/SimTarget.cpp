@@ -1,10 +1,13 @@
 #include "SimTarget.hpp"
 
+#include <cmath>
+
 #include <opencv2/imgproc.hpp>
 
 #include "../calib/aprilgrid/AprilGridDetector.hpp"
 #include "../calib/charuco/CharucoDetector.hpp"
 #include "../calib/checkerboard/CheckerboardDetector.hpp"
+#include "../core/Macros.hpp"
 
 #include "apriltag/apriltag.h"
 #include "apriltag/tag36h11.h"

@@ -2,7 +2,11 @@
 
 #include "calib/aprilgrid/AprilGridConfig.hpp"
 #include "calib/LissajousTrajectory.hpp"
+#include "core/DataType.hpp"
+#include "core/LinearAlgebra.hpp"
 #include "core/Logger.hpp"
+#include "core/Time.hpp"
+#include "core/Transform.hpp"
 
 namespace cartesian {
 

@@ -1,5 +1,8 @@
 #include "SE3.hpp"
 
+#include <cmath>
+
+#include "LinearAlgebra.hpp"
 #include "SO3.hpp"
 
 namespace cartesian {

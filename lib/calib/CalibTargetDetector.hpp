@@ -2,18 +2,19 @@
 #include <memory>
 #include <vector>
 
-#include "../core/Core.hpp"
+#include <opencv2/core.hpp>
+
+#include "../core/DataType.hpp"
 
 #include "CalibTarget.hpp"
 
 namespace cartesian {
 
-// Forward declaration
-class CalibTargetDetector;
-using CalibTargetDetectorPtr = std::shared_ptr<CalibTargetDetector>;
-
 /** Calibration target detector */
 class CalibTargetDetector {
+public:
+  using Ptr = std::shared_ptr<CalibTargetDetector>;
+
 protected:
   bool refine_corners_ = true; // Refine the detected corners to sub-pixel
 
@@ -26,9 +27,9 @@ public:
    * Detect the calibration targets in a grayscale image. Every target of the
    * detector is returned, also if it was not found, check `detected()`.
    */
-  virtual std::vector<CalibTargetPtr> detect(const timestamp_t ts,
-                                             const int camera_id,
-                                             const cv::Mat &image) = 0;
+  virtual std::vector<CalibTarget::Ptr> detect(const timestamp_t ts,
+                                               const int camera_id,
+                                               const cv::Mat &image) = 0;
 
   /** Refine the detected corners to sub-pixel accuracy, or not */
   void set_refine_corners(const bool refine_corners);

@@ -2,6 +2,9 @@
 
 #include <fstream>
 #include <sstream>
+#include <string>
+
+#include "../core/Macros.hpp"
 
 namespace cartesian {
 

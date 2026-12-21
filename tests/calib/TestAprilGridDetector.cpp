@@ -1,8 +1,12 @@
 #include <gtest/gtest.h>
+#include <opencv2/highgui.hpp>
+#include <opencv2/imgcodecs.hpp>
+#include <opencv2/imgproc.hpp>
 
 #include "calib/aprilgrid/AprilGrid.hpp"
 #include "calib/aprilgrid/AprilGridConfig.hpp"
 #include "calib/aprilgrid/AprilGridDetector.hpp"
+#include "core/DataType.hpp"
 
 #define TEST_IMAGE TEST_DATA "/aprilgrid/aprilgrid.png"
 #define TEST_IMAGE2 TEST_DATA "/aprilgrid/multiple_aprilgrids.png"

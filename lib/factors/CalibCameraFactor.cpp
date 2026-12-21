@@ -1,9 +1,15 @@
 #include "CalibCameraFactor.hpp"
 
+#include "../calib/CalibTargetGeometry.hpp"
+#include "../camera/CameraGeometry.hpp"
+#include "../camera/CameraModel.hpp"
+#include "../core/Macros.hpp"
+#include "../core/Transform.hpp"
+
 namespace cartesian {
 
 CalibCameraFactor::CalibCameraFactor(
-    const CameraGeometryPtr &camera_geometry,
+    const CameraGeometry::Ptr &camera_geometry,
     const std::vector<double *> &param_ptrs,
     const std::vector<ParamBlock::Type> &param_types,
     const Vec2 &z,
@@ -12,9 +18,9 @@ CalibCameraFactor::CalibCameraFactor(
       camera_geometry_{camera_geometry}, z_{z}, covar_{covar},
       info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {}
 
-CalibCameraFactorPtr
-CalibCameraFactor::create(const CameraGeometryPtr &camera,
-                          const CalibTargetGeometryPtr &target,
+CalibCameraFactor::Ptr
+CalibCameraFactor::create(const CameraGeometry::Ptr &camera,
+                          const CalibTargetGeometry::Ptr &target,
                           const int point_id,
                           double *T_C0T0,
                           const Vec2 &z,

@@ -1,5 +1,8 @@
 #include <gtest/gtest.h>
 
+#include "core/DataType.hpp"
+#include "core/Geometry.hpp"
+#include "core/Transform.hpp"
 #include "sim/SimCamera.hpp"
 #include "sim/SimPoseSampling.hpp"
 

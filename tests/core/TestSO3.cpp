@@ -1,5 +1,9 @@
+#include <algorithm>
+#include <cmath>
+
 #include <gtest/gtest.h>
 
+#include "core/DataType.hpp"
 #include "core/SO3.hpp"
 
 namespace cartesian {

@@ -1,7 +1,10 @@
 #include "CharucoConfig.hpp"
 
+#include <opencv2/objdetect.hpp>
 #include <opencv2/objdetect/aruco_dictionary.hpp>
 #include <opencv2/objdetect/charuco_detector.hpp>
+
+#include "../../core/Macros.hpp"
 
 #include "Charuco.hpp"
 #include "CharucoDetector.hpp"
@@ -80,7 +83,7 @@ std::map<int, Vec3> CharucoConfig::get_object_points() const {
 
 std::string CharucoConfig::type() const { return "charuco"; }
 
-CalibTargetConfigPtr CharucoConfig::clone() const {
+CalibTargetConfig::Ptr CharucoConfig::clone() const {
   return std::make_shared<CharucoConfig>(*this);
 }
 
@@ -103,14 +106,14 @@ void CharucoConfig::parse(const config_t &config, const std::string &prefix) {
   ::cartesian::parse(config, prefix + ".dictionary", dictionary, true);
 }
 
-CalibTargetPtr CharucoConfig::load(const fs::path &csv_path) const {
+CalibTarget::Ptr CharucoConfig::load(const fs::path &csv_path) const {
   return Charuco::load(csv_path);
 }
 
-std::vector<CalibTargetDetectorPtr> CharucoConfig::create_detectors(
+std::vector<CalibTargetDetector::Ptr> CharucoConfig::create_detectors(
     const std::vector<const CalibTargetConfig *> &configs) const {
   // One detector per ChArUco board
-  std::vector<CalibTargetDetectorPtr> detectors;
+  std::vector<CalibTargetDetector::Ptr> detectors;
   for (const auto config : configs) {
     const auto &cfg = static_cast<const CharucoConfig &>(*config);
     const bool refine = config->refine_corners;

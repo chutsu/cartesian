@@ -9,7 +9,7 @@ namespace cartesian {
 
 /** Residual block of a factor in a Ceres problem */
 struct CeresBlock {
-  CeresFactorPtr cost;
+  CeresFactor::Ptr cost;
   ceres::ResidualBlockId id = nullptr;
 };
 
@@ -18,7 +18,7 @@ struct CeresBlock {
  * function has to be kept alive while the residual block is in the problem.
  */
 CeresBlock add_factor(ceres::Problem &problem,
-                      const FactorPtr &factor,
+                      const Factor::Ptr &factor,
                       ceres::LossFunction *loss = nullptr);
 
 } // namespace cartesian

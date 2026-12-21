@@ -1,10 +1,13 @@
 #pragma once
 
-#include "../core/Core.hpp"
+#include <set>
 
-#include "CalibTargetEvent.hpp"
-#include "CameraEvent.hpp"
-#include "ImuEvent.hpp"
+#include <opencv2/core.hpp>
+
+#include "../calib/CalibTarget.hpp"
+#include "../core/DataType.hpp"
+
+#include "TimelineEvent.hpp"
 
 namespace cartesian {
 
@@ -31,7 +34,7 @@ struct Timeline {
   /** Add calibration target event **/
   void add(const timestamp_t &ts,
            const int camera_id,
-           const CalibTargetPtr &calib_target);
+           const CalibTarget::Ptr &calib_target);
 
   /** Get number of events **/
   int getNumEvents(const timestamp_t &ts);

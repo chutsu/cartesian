@@ -1,5 +1,11 @@
 #include "AprilGridConfig.hpp"
 
+#include <utility>
+
+#include "../../core/LinearAlgebra.hpp"
+#include "../../core/Macros.hpp"
+#include "../../core/Transform.hpp"
+
 #include "AprilGrid.hpp"
 #include "AprilGridDetector.hpp"
 
@@ -24,7 +30,7 @@ AprilGridConfig::AprilGridConfig(const int target_id_,
 
 std::string AprilGridConfig::type() const { return "aprilgrid"; }
 
-CalibTargetConfigPtr AprilGridConfig::clone() const {
+CalibTargetConfig::Ptr AprilGridConfig::clone() const {
   return std::make_shared<AprilGridConfig>(*this);
 }
 
@@ -47,11 +53,11 @@ void AprilGridConfig::parse(const config_t &config, const std::string &prefix) {
   ::cartesian::parse(config, prefix + ".tag_id_offset", tag_id_offset, true);
 }
 
-CalibTargetPtr AprilGridConfig::load(const fs::path &csv_path) const {
+CalibTarget::Ptr AprilGridConfig::load(const fs::path &csv_path) const {
   return AprilGrid::load(csv_path);
 }
 
-std::vector<CalibTargetDetectorPtr> AprilGridConfig::create_detectors(
+std::vector<CalibTargetDetector::Ptr> AprilGridConfig::create_detectors(
     const std::vector<const CalibTargetConfig *> &configs) const {
   // One detector for all the AprilGrids, the tags are found once per image
   std::map<int, AprilGridConfig> aprilgrids;
@@ -62,7 +68,7 @@ std::vector<CalibTargetDetectorPtr> AprilGridConfig::create_detectors(
   auto detector = std::make_shared<AprilGridDetector>(aprilgrids);
   detector->set_refine_corners(configs.front()->refine_corners);
 
-  std::vector<CalibTargetDetectorPtr> detectors;
+  std::vector<CalibTargetDetector::Ptr> detectors;
   detectors.push_back(std::move(detector));
   return detectors;
 }

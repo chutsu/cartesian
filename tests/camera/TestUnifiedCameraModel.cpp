@@ -1,7 +1,13 @@
+#include <algorithm>
+
 #include <gtest/gtest.h>
 
 #include "camera/CameraGeometry.hpp"
 #include "camera/UnifiedCameraModel.hpp"
+#include "core/DataType.hpp"
+#include "core/Geometry.hpp"
+#include "core/LinearAlgebra.hpp"
+#include "core/Statistics.hpp"
 
 namespace cartesian {
 

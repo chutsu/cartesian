@@ -3,7 +3,7 @@
 
 #include <opencv2/objdetect/charuco_detector.hpp>
 
-#include "../../core/Core.hpp"
+#include "../../core/DataType.hpp"
 #include "../CalibTargetDetector.hpp"
 
 #include "Charuco.hpp"
@@ -30,17 +30,17 @@ public:
   virtual ~CharucoDetector() = default;
 
   /** Detect the board, as a one element vector */
-  std::vector<CalibTargetPtr> detect(const timestamp_t ts,
-                                     const int camera_id,
-                                     const cv::Mat &image) override;
+  std::vector<CalibTarget::Ptr> detect(const timestamp_t ts,
+                                       const int camera_id,
+                                       const cv::Mat &image) override;
 
   /**
    * Detect ChArUco board in a grayscale image. The board is returned even if
    * it was not found, check `detected()`.
    */
-  CharucoPtr detect_board(const timestamp_t ts,
-                          const int camera_id,
-                          const cv::Mat &image) const;
+  Charuco::Ptr detect_board(const timestamp_t ts,
+                            const int camera_id,
+                            const cv::Mat &image) const;
 };
 
 } // namespace cartesian

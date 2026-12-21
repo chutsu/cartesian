@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "../camera/CameraGeometry.hpp"
-#include "../core/Core.hpp"
+#include "../core/DataType.hpp"
 
 #include "SimTarget.hpp"
 

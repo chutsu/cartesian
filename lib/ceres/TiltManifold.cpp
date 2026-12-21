@@ -1,5 +1,8 @@
 #include "TiltManifold.hpp"
 
+#include "../core/DataType.hpp"
+#include "../core/Macros.hpp"
+#include "../core/Transform.hpp"
 #include "../factors/ParamBlock.hpp"
 
 namespace cartesian {

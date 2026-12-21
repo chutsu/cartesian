@@ -1,8 +1,14 @@
 #include "Swf.hpp"
 
 #include <algorithm>
+#include <iostream>
 #include <set>
 
+#include "../camera/CameraGeometry.hpp"
+#include "../core/Macros.hpp"
+#include "../core/Transform.hpp"
+#include "../imu/ImuGeometry.hpp"
+#include "../imu/ImuParams.hpp"
 #include "../imu/ImuPreintegrate.hpp"
 
 namespace cartesian {
@@ -244,11 +250,11 @@ void Swf::slide_window() {
   // marginalized too. The visual factors of the points that are still at the
   // initial guess (`init_depth`) are dropped instead, their depth is only a
   // guess.
-  MarginalizationFactorPtr prior;
+  MarginalizationFactor::Ptr prior;
   if (marginalize) {
     set_constant_params();
 
-    FactorPtrs marg_factors;
+    Factor::Ptrs marg_factors;
     std::vector<RobustLoss> losses;
     if (prior_) {
       marg_factors.push_back(prior_);

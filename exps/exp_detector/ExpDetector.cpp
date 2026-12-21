@@ -17,16 +17,22 @@
  *
  * Usage: exp_detector <config.yaml>
  */
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <random>
+#include <utility>
 
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 
 #include "camera/CameraGeometry.hpp"
+#include "core/Config.hpp"
+#include "core/DataType.hpp"
+#include "core/Statistics.hpp"
+#include "core/Transform.hpp"
 #include "sim/SimCamera.hpp"
 #include "sim/SimPoseSampling.hpp"
 #include "sim/SimRenderer.hpp"

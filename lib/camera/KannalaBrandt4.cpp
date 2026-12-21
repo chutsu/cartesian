@@ -1,5 +1,8 @@
 #include "KannalaBrandt4.hpp"
 
+#include "../core/LinearAlgebra.hpp"
+#include "../core/Macros.hpp"
+
 namespace cartesian {
 
 ///////////////////////////////////////////////////////////////////////////////

@@ -1,6 +1,9 @@
 #pragma once
 
+#include <utility>
+
 #include "../ceres/PoseManifold.hpp"
+#include "../core/DataType.hpp"
 #include "../factors/CalibCameraImuFactor.hpp"
 #include "../factors/ImuFactor.hpp"
 
@@ -26,8 +29,8 @@ struct CalibCameraImu : CalibProblem {
   bool readout_time_added_ = false;
 
   // Residuals
-  using CameraResiduals = std::map<int, FactorPtrs>;
-  using ImuResiduals = std::map<int, ImuFactorPtr>;
+  using CameraResiduals = std::map<int, Factor::Ptrs>;
+  using ImuResiduals = std::map<int, ImuFactor::Ptr>;
   using CameraBuffers = std::map<int, CalibTargetMap>;
   std::map<timestamp_t, CameraResiduals> camera_resblocks;
   std::map<timestamp_t, ImuResiduals> imu_resblocks;
@@ -73,18 +76,19 @@ struct CalibCameraImu : CalibProblem {
    * Make the camera error of the target point `point_id`, measured at `z_km1`
    * in the view at `ts_km1` and at `z_k` in the view at `ts_k`
    */
-  virtual FactorPtr create_camera_error(const timestamp_t ts_km1,
-                                        const timestamp_t ts_k,
-                                        const CameraGeometryPtr &camera,
-                                        const ImuGeometryPtr &imu,
-                                        const CalibTargetGeometryPtr &target,
-                                        double *pose_km1,
-                                        double *pose_k,
-                                        double *target_pose,
-                                        double *time_delay,
-                                        const int point_id,
-                                        const Vec2 &z_km1,
-                                        const Vec2 &z_k);
+  virtual Factor::Ptr
+  create_camera_error(const timestamp_t ts_km1,
+                      const timestamp_t ts_k,
+                      const CameraGeometry::Ptr &camera,
+                      const ImuGeometry::Ptr &imu,
+                      const CalibTargetGeometry::Ptr &target,
+                      double *pose_km1,
+                      double *pose_k,
+                      double *target_pose,
+                      double *time_delay,
+                      const int point_id,
+                      const Vec2 &z_km1,
+                      const Vec2 &z_k);
 
   /** Add the imu error between the views at `ts_km1` and `ts_k` */
   virtual void add_imu_error(const timestamp_t ts_km1, const timestamp_t ts_k);
@@ -100,7 +104,7 @@ struct CalibCameraImu : CalibProblem {
   /** Add camera measurement */
   void add_measurement(const timestamp_t ts,
                        const int camera_id,
-                       const CalibTargetPtr &calib_target);
+                       const CalibTarget::Ptr &calib_target);
 
   /** Solve */
   void solve();

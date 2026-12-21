@@ -2,6 +2,8 @@
 #include <map>
 #include <set>
 
+#include "../core/DataType.hpp"
+
 #include "FeatureTrack.hpp"
 #include "GridDetector.hpp"
 

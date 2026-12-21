@@ -1,5 +1,11 @@
 #include "GridDetector.hpp"
 
+#include <algorithm>
+
+#include <opencv2/imgproc.hpp>
+
+#include "../core/OpenCv.hpp"
+
 namespace cartesian {
 
 cv::Ptr<cv::Feature2D> GridDetector::gftt(const double quality_level,

@@ -4,6 +4,8 @@
 #include <opencv2/objdetect/aruco_dictionary.hpp>
 #include <opencv2/objdetect/charuco_detector.hpp>
 
+#include "../../core/Macros.hpp"
+
 namespace cartesian {
 
 /******************************************************************************
@@ -35,7 +37,7 @@ int Charuco::save(const fs::path &save_path) const {
   return CalibTarget::save_corners(save_path, fields);
 }
 
-CharucoPtr Charuco::load(const fs::path &data_path) {
+Charuco::Ptr Charuco::load(const fs::path &data_path) {
   timestamp_t ts = 0;
   int camera_id = 0;
   std::string target_type;

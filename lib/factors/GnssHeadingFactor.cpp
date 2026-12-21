@@ -1,5 +1,11 @@
 #include "GnssHeadingFactor.hpp"
 
+#include <cmath>
+
+#include "../core/Geometry.hpp"
+#include "../core/LinearAlgebra.hpp"
+#include "../core/Transform.hpp"
+
 namespace cartesian {
 
 GnssHeadingFactor::GnssHeadingFactor(
@@ -11,10 +17,10 @@ GnssHeadingFactor::GnssHeadingFactor(
     : Factor{"GnssHeadingFactor", param_ptrs, param_types, 1}, z_{z}, b_B_{b_B},
       covar_{covar}, sqrt_info_{1.0 / std::sqrt(covar)} {}
 
-GnssHeadingFactorPtr GnssHeadingFactor::create(double *T_WB,
-                                               const double z,
-                                               const Vec3 &b_B,
-                                               const double covar) {
+GnssHeadingFactor::Ptr GnssHeadingFactor::create(double *T_WB,
+                                                 const double z,
+                                                 const Vec3 &b_B,
+                                                 const double covar) {
   const std::vector<double *> ptrs{T_WB};
   const std::vector<ParamBlock::Type> types{ParamBlock::POSE};
   return std::make_shared<GnssHeadingFactor>(ptrs, types, z, b_B, covar);

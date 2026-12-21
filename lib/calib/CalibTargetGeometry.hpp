@@ -1,14 +1,15 @@
 #pragma once
-#include "../core/Core.hpp"
+#include <map>
+#include <memory>
+
+#include "../core/DataType.hpp"
 
 namespace cartesian {
 
-// Forward declaration
-struct CalibTargetGeometry;
-using CalibTargetGeometryPtr = std::shared_ptr<CalibTargetGeometry>;
-
 /** Calibration Target Geometry */
 struct CalibTargetGeometry {
+  using Ptr = std::shared_ptr<CalibTargetGeometry>;
+
   int target_id;
   Vec7 extrinsic;
   std::map<int, Vec3> points;

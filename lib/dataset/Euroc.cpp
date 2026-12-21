@@ -1,5 +1,14 @@
 #include "Euroc.hpp"
 
+#include <algorithm>
+#include <iterator>
+
+#include <opencv2/imgcodecs.hpp>
+
+#include "../core/Config.hpp"
+#include "../core/Filesystem.hpp"
+#include "../core/Macros.hpp"
+
 namespace cartesian {
 
 ///////////////////////////////////////////////////////////////////////////////

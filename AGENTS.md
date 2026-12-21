@@ -36,24 +36,28 @@
 
 ## Class type aliases
 
-Classes have aliases for their shared pointers, for example `FactorPtr`,
-`ImuFactorPtr`, `CeresFactorPtr` and `CalibTargetDetectorPtr`, defined as
-`using FooPtr = std::shared_ptr<Foo>;`.
+Classes have an alias for their shared pointer inside the class, for example
+`Factor::Ptr`, `ImuFactor::Ptr`, `CeresFactor::Ptr` and
+`CalibTargetDetector::Ptr`, defined as the first public member of the class:
+
+    struct Foo {
+      using Ptr = std::shared_ptr<Foo>;
+      ...
+    };
 
 - Before writing `std::shared_ptr<Foo>` check if `Foo` has an alias, for
-  example with `grep -rn "using FooPtr" lib`, and use it everywhere: in
-  declarations, definitions, members, containers and return types. Do not
-  write `std::shared_ptr<Foo>` when the alias exists.
-- Double check that the alias is the right one, `Foo` and `FooPtr` must name
-  the same class, and that it is visible where it is used, include the header
-  that defines it.
-- If a class is used through a `std::shared_ptr` and has no alias, add it with
-  the class, as a forward declaration followed by the alias, above the class:
-
-      class Foo;
-      using FooPtr = std::shared_ptr<Foo>;
-
-  and name it `FooPtr`. Do not invent a different name or a second alias for a
-  class that has one.
+  example with `grep -n "using Ptr" lib/.../Foo.hpp`, and use `Foo::Ptr`
+  everywhere: in declarations, definitions, members, containers and return
+  types. Do not write `std::shared_ptr<Foo>` when the alias exists.
+- Double check that the alias is the right one. A derived class without its
+  own alias inherits the one of its base, `Bar::Ptr` of a `Bar` derived from
+  `Foo` without an alias is a `std::shared_ptr<Foo>`. Give the derived class
+  its own alias before using `Bar::Ptr`. The alias needs the class
+  definition, include the header that defines the class where it is used.
+- If a class is used through a `std::shared_ptr` and has no alias, add
+  `using Ptr = std::shared_ptr<Foo>;` as the first public member of the class.
+  Do not add an alias outside the class, or with a different name, and do not
+  add a second alias for a class that has one. A vector of shared pointers may
+  have its alias next to it, `using Ptrs = std::vector<Ptr>;`, as in `Factor`.
 - Use the alias in code you write or change. When you add an alias to a class,
   replace the spelled out `std::shared_ptr<Foo>` in the places that use it.

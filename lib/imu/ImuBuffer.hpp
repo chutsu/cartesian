@@ -1,5 +1,7 @@
 #pragma once
-#include "../core/Core.hpp"
+#include <deque>
+
+#include "../core/DataType.hpp"
 
 namespace cartesian {
 

@@ -1,8 +1,13 @@
 #include "CameraFactor.hpp"
 
+#include "../camera/CameraGeometry.hpp"
+#include "../camera/CameraModel.hpp"
+#include "../core/LinearAlgebra.hpp"
+#include "../core/Transform.hpp"
+
 namespace cartesian {
 
-CameraFactor::CameraFactor(const CameraGeometryPtr &camera_geometry,
+CameraFactor::CameraFactor(const CameraGeometry::Ptr &camera_geometry,
                            const std::vector<double *> &param_ptrs,
                            const std::vector<ParamBlock::Type> &param_types,
                            const Vec2 &z,
@@ -11,11 +16,11 @@ CameraFactor::CameraFactor(const CameraGeometryPtr &camera_geometry,
       camera_geometry_{camera_geometry}, z_{z}, covar_{covar},
       info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {}
 
-CameraFactorPtr CameraFactor::create(const CameraGeometryPtr &camera,
-                                     double *T_WB,
-                                     double *p_W,
-                                     const Vec2 &z,
-                                     const Mat2 &covar) {
+CameraFactor::Ptr CameraFactor::create(const CameraGeometry::Ptr &camera,
+                                       double *T_WB,
+                                       double *p_W,
+                                       const Vec2 &z,
+                                       const Mat2 &covar) {
   std::vector<double *> ptrs;
   ptrs.push_back(T_WB);
   ptrs.push_back(p_W);

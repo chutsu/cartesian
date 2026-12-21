@@ -3,10 +3,12 @@
 #include <map>
 #include <set>
 
+#include "../camera/CameraGeometry.hpp"
 #include "../ceres/CeresBlock.hpp"
 #include "../ceres/CeresFactor.hpp"
 #include "../ceres/PoseManifold.hpp"
 #include "../ceres/TiltManifold.hpp"
+#include "../core/DataType.hpp"
 #include "../factors/CameraFactor.hpp"
 #include "../factors/ImuFactor.hpp"
 #include "../factors/MarginalizationFactor.hpp"
@@ -15,7 +17,6 @@
 #include "../imu/ImuGeometry.hpp"
 #include "../imu/ImuParams.hpp"
 
-#include "camera/CameraGeometry.hpp"
 #include "FeatureTrack.hpp"
 #include "FeatureTracker.hpp"
 
@@ -47,8 +48,8 @@ private:
 
   /** A factor in the problem, and the point it measures if any */
   struct FactorEntry {
-    FactorPtr block;
-    CeresFactorPtr cost; // Kept alive while the block is in problem
+    Factor::Ptr block;
+    CeresFactor::Ptr cost; // Kept alive while the block is in problem
     ceres::ResidualBlockId id;
     int point_id = -1;
   };
@@ -62,9 +63,9 @@ private:
   /** Points at the initial guess, not triangulated */
   std::set<size_t> guessed_points_;
   /** Marginalization of the old frames */
-  MarginalizationFactorPtr prior_;
+  MarginalizationFactor::Ptr prior_;
 
-  CeresFactorPtr prior_cost_;
+  CeresFactor::Ptr prior_cost_;
   ceres::ResidualBlockId prior_id_ = nullptr;
 
   /*****************************************************************************
@@ -144,8 +145,8 @@ public:
   int num_iters = 0;
 
   // Sensors
-  std::map<int, CameraGeometryPtr> camera_geoms;
-  std::map<int, ImuGeometryPtr> imu_geoms;
+  std::map<int, CameraGeometry::Ptr> camera_geoms;
+  std::map<int, ImuGeometry::Ptr> imu_geoms;
 
   // Data
   std::map<size_t, Vec3> points;

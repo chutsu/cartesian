@@ -1,6 +1,14 @@
+#include <algorithm>
+
 #include <gtest/gtest.h>
+#include <opencv2/geometry.hpp>
 
 #include "camera/KannalaBrandt4.hpp"
+#include "core/Algebra.hpp"
+#include "core/DataType.hpp"
+#include "core/Geometry.hpp"
+#include "core/LinearAlgebra.hpp"
+#include "core/Statistics.hpp"
 
 namespace cartesian {
 

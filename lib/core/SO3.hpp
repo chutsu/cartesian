@@ -1,5 +1,7 @@
 #pragma once
-#include "Core.hpp"
+#include <map>
+
+#include "DataType.hpp"
 
 namespace cartesian {
 namespace SO3 {

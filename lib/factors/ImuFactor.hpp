@@ -1,4 +1,7 @@
 #pragma once
+#include "../core/DataType.hpp"
+#include "../core/LinearAlgebra.hpp"
+
 #include "imu/ImuBiases.hpp"
 #include "imu/ImuBuffer.hpp"
 #include "imu/ImuParams.hpp"
@@ -6,10 +9,6 @@
 #include "Factor.hpp"
 
 namespace cartesian {
-
-// Forward declaration
-struct ImuFactor;
-using ImuFactorPtr = std::shared_ptr<ImuFactor>;
 
 /**
  * Imu preintegration factor between two states `i` and `j`.
@@ -46,6 +45,8 @@ using ImuFactorPtr = std::shared_ptr<ImuFactor>;
  * the residual, or what `set_sqrt_info` sets.
  */
 struct ImuFactor : Factor {
+  using Ptr = std::shared_ptr<ImuFactor>;
+
   // Imu parameters and data
   const ImuParams imu_params;
   const ImuBuffer imu_buffer;
@@ -90,14 +91,14 @@ struct ImuFactor : Factor {
   Vec3 get_relative_velocity() const;
 
   /** Create the factor between the states `i` and `j` */
-  static ImuFactorPtr create(const ImuParams &imu_params_,
-                             const ImuBuffer &imu_buffer_,
-                             double *pose_i,
-                             double *vel_i,
-                             double *bias_i,
-                             double *pose_j,
-                             double *vel_j,
-                             double *bias_j);
+  static ImuFactor::Ptr create(const ImuParams &imu_params_,
+                               const ImuBuffer &imu_buffer_,
+                               double *pose_i,
+                               double *vel_i,
+                               double *bias_i,
+                               double *pose_j,
+                               double *vel_j,
+                               double *bias_j);
 
   /** Evaluate the residual and its Jacobians w.r.t. the minimal parameters */
   bool eval(double const *const *params,

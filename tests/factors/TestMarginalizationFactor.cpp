@@ -1,6 +1,10 @@
+#include <algorithm>
+#include <cmath>
+
 #include <gtest/gtest.h>
 
-#include "core/Core.hpp"
+#include "core/Algebra.hpp"
+#include "core/DataType.hpp"
 #include "factors/MarginalizationFactor.hpp"
 
 namespace cartesian {
@@ -49,7 +53,7 @@ TEST(MarginalizationFactor, linear_chain) {
   const Vec3 a{0.5, 0.5, 0.5};
   const Vec3 d{1.0, -1.0, 2.0};
 
-  FactorPtrs factors;
+  Factor::Ptrs factors;
   const std::vector<double *> ptrs0{x0.data()};
   const std::vector<double *> ptrs01{x0.data(), x1.data()};
   factors.push_back(std::make_shared<LinearFactor>(ptrs0, a));
@@ -72,12 +76,10 @@ TEST(MarginalizationFactor, linear_chain) {
   }
 }
 
-// Forward declaration
-struct DenseFactor;
-using DenseFactorPtr = std::shared_ptr<DenseFactor>;
-
 /** Dense linear factor over points, e = sum_k A_k * x_k - c */
 struct DenseFactor : Factor {
+  using Ptr = std::shared_ptr<DenseFactor>;
+
   std::vector<MatX> A;
   VecX c;
 
@@ -122,8 +124,8 @@ TEST(MarginalizationFactor, dense_random_with_pivoting) {
     ptrs.push_back(p.data());
   }
 
-  FactorPtrs factors;
-  std::vector<DenseFactorPtr> dense;
+  Factor::Ptrs factors;
+  std::vector<DenseFactor::Ptr> dense;
   for (int i = 0; i < 12; i++) {
     const int rows = 2 + i % 3;
     std::vector<double *> p;
@@ -223,7 +225,7 @@ TEST(MarginalizationFactor, fixed_params) {
   Vec3 x1{1.0, 2.0, 3.0};
   const Vec3 d{1.0, -1.0, 2.0};
 
-  FactorPtrs factors;
+  Factor::Ptrs factors;
   const std::vector<double *> ptrs01{x0.data(), x1.data()};
   factors.push_back(std::make_shared<LinearFactor>(ptrs01, d));
   auto prior = MarginalizationFactor::create(factors, {}, {x0.data()});
@@ -238,7 +240,7 @@ TEST(MarginalizationFactor, fixed_params) {
 
 TEST(MarginalizationFactor, nothing_remains) {
   Vec3 x0{0.3, -0.2, 0.1};
-  FactorPtrs factors;
+  Factor::Ptrs factors;
   const std::vector<double *> ptrs0{x0.data()};
   factors.push_back(std::make_shared<LinearFactor>(ptrs0, Vec3::Zero()));
   ASSERT_EQ(MarginalizationFactor::create(factors, {x0.data()}), nullptr);

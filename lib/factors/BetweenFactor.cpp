@@ -1,6 +1,8 @@
 #include "BetweenFactor.hpp"
 
+#include "../core/LinearAlgebra.hpp"
 #include "../core/SO3.hpp"
+#include "../core/Transform.hpp"
 
 namespace cartesian {
 
@@ -12,10 +14,10 @@ BetweenFactor::BetweenFactor(const std::vector<double *> &param_ptrs,
       covar_{covar}, info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {
 }
 
-BetweenFactorPtr BetweenFactor::create(double *T_i,
-                                       double *T_j,
-                                       const Mat4 &T_ij,
-                                       const Mat6 &covar) {
+BetweenFactor::Ptr BetweenFactor::create(double *T_i,
+                                         double *T_j,
+                                         const Mat4 &T_ij,
+                                         const Mat6 &covar) {
   const std::vector<double *> param_ptrs{T_i, T_j};
   const auto pose = ParamBlock::POSE;
   const std::vector<ParamBlock::Type> param_types{pose, pose};

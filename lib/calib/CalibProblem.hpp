@@ -1,6 +1,7 @@
 #pragma once
 #include <filesystem>
 #include <memory>
+#include <set>
 
 #include "../calib/CalibInit.hpp"
 #include "../camera/CameraGeometry.hpp"
@@ -8,11 +9,12 @@
 #include "../ceres/CeresFactor.hpp"
 #include "../ceres/PoseManifold.hpp"
 #include "../ceres/TiltManifold.hpp"
-#include "../core/Core.hpp"
+#include "../core/DataType.hpp"
 #include "../factors/CalibCameraFactor.hpp"
 #include "../imu/ImuBiases.hpp"
 #include "../imu/ImuBuffer.hpp"
 #include "../imu/ImuGeometry.hpp"
+#include "../imu/ImuParams.hpp"
 
 #include "aprilgrid/AprilGrid.hpp"
 #include "aprilgrid/AprilGridConfig.hpp"
@@ -21,24 +23,24 @@
 #include "charuco/CharucoDetector.hpp"
 #include "checkerboard/Checkerboard.hpp"
 #include "checkerboard/CheckerboardDetector.hpp"
+#include "CalibTarget.hpp"
 #include "CalibTargetConfig.hpp"
 #include "CalibTargetGeometry.hpp"
 #include "SolvePnp.hpp"
 
 namespace cartesian {
 
-struct CalibProblem;
-using CalibProblemPtr = std::shared_ptr<CalibProblem>;
-
 /** Calibration Problem */
 struct CalibProblem {
+  using Ptr = std::shared_ptr<CalibProblem>;
+
   // Settings
   bool verbose = false;
   fs::path config_path;
   fs::path data_path;
 
   // Calibration Target
-  std::map<int, CalibTargetConfigPtr> target_configs;
+  std::map<int, CalibTargetConfig::Ptr> target_configs;
 
   // Data
   std::set<timestamp_t> timestamps;
@@ -51,14 +53,14 @@ struct CalibProblem {
 
   std::map<int, CalibTargetData> camera_data;
   std::map<int, ImuBuffer> imu_data;
-  std::map<int, CalibTargetGeometryPtr> target_geometries;
-  std::map<int, CameraGeometryPtr> camera_geometries;
-  std::map<int, ImuGeometryPtr> imu_geometries;
+  std::map<int, CalibTargetGeometry::Ptr> target_geometries;
+  std::map<int, CameraGeometry::Ptr> camera_geometries;
+  std::map<int, ImuGeometry::Ptr> imu_geometries;
 
   // Ceres
   ceres::Problem::Options prob_options;
   std::shared_ptr<ceres::Problem> problem;
-  std::map<ceres::ResidualBlockId, CeresFactorPtr> cost_functions_;
+  std::map<ceres::ResidualBlockId, CeresFactor::Ptr> cost_functions_;
   PoseManifold pose_plus;
   TiltManifold tilt_plus;
 
@@ -97,7 +99,7 @@ struct CalibProblem {
   /** Add camera measurement */
   void add_camera_measurement(const timestamp_t ts,
                               const int camera_id,
-                              const CalibTargetPtr &calib_target);
+                              const CalibTarget::Ptr &calib_target);
 
   /** Check if we have a camera measurement already */
   bool has_camera_measurement(const timestamp_t ts,
@@ -114,10 +116,10 @@ struct CalibProblem {
   CalibTargetData &get_camera_data(const int camera_id);
 
   /** Get camera geometries */
-  std::map<int, CameraGeometryPtr> &get_all_camera_geometries();
+  std::map<int, CameraGeometry::Ptr> &get_all_camera_geometries();
 
   /** Get camera geometry */
-  CameraGeometryPtr &get_camera_geometry(const int camera_id);
+  CameraGeometry::Ptr &get_camera_geometry(const int camera_id);
 
   /** Initialize camera intrinsic */
   void initialize_camera_intrinsics();
@@ -144,10 +146,10 @@ struct CalibProblem {
   ImuBuffer &get_imu_data(const int imu_id);
 
   /** Get IMU geometries */
-  std::map<int, ImuGeometryPtr> &get_all_imu_geometries();
+  std::map<int, ImuGeometry::Ptr> &get_all_imu_geometries();
 
   /** Get IMU geometry */
-  ImuGeometryPtr &get_imu_geometry(const int imu_id);
+  ImuGeometry::Ptr &get_imu_geometry(const int imu_id);
 
   /*****************************************************************************
    * CALIBRATION TARGET METHODS
@@ -177,10 +179,10 @@ struct CalibProblem {
   int get_num_targets() const;
 
   /** Get calibration target geometries */
-  std::map<int, CalibTargetGeometryPtr> &get_all_target_geometries();
+  std::map<int, CalibTargetGeometry::Ptr> &get_all_target_geometries();
 
   /** Get calibration target geometry */
-  CalibTargetGeometryPtr &get_target_geometry(const int target_id);
+  CalibTargetGeometry::Ptr &get_target_geometry(const int target_id);
 
   /** Get target point */
   Vec3 &get_target_point(const int target_id, const int point_id);
@@ -230,7 +232,7 @@ struct CalibProblem {
    ****************************************************************************/
 
   /** Add factor, returns its residual block id in the ceres problem */
-  ceres::ResidualBlockId add_residual_block(const FactorPtr &factor);
+  ceres::ResidualBlockId add_residual_block(const Factor::Ptr &factor);
 
   /** Remove the residual block of a factor from the ceres problem */
   void remove_residual_block(const ceres::ResidualBlockId id);

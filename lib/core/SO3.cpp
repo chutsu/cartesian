@@ -1,5 +1,15 @@
 #include "SO3.hpp"
 
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <map>
+
+#include <Eigen/Dense>
+
+#include "LinearAlgebra.hpp"
+#include "Transform.hpp"
+
 namespace cartesian {
 namespace SO3 {
 

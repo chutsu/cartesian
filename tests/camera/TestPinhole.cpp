@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 
 #include "camera/Pinhole.hpp"
+#include "core/Algebra.hpp"
+#include "core/DataType.hpp"
+#include "core/Statistics.hpp"
 
 namespace cartesian {
 

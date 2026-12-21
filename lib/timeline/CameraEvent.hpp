@@ -1,6 +1,10 @@
 #pragma once
 
-#include "../core/Core.hpp"
+#include <string>
+
+#include <opencv2/core.hpp>
+
+#include "../core/DataType.hpp"
 
 #include "TimelineEvent.hpp"
 

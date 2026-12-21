@@ -1,5 +1,12 @@
 #include "AprilGrid.hpp"
 
+#include <opencv2/highgui.hpp>
+#include <opencv2/imgproc.hpp>
+
+#include "../../camera/CameraModel.hpp"
+#include "../../core/Macros.hpp"
+#include "../../core/OpenCv.hpp"
+
 namespace cartesian {
 
 // CONSTRUCTORS ////////////////////////////////////////////////////////////////
@@ -267,7 +274,7 @@ static void aprilgrid_parse_skip_line(FILE *fp) {
   UNUSED(retval);
 }
 
-AprilGridPtr AprilGrid::load(const fs::path &data_path) {
+AprilGrid::Ptr AprilGrid::load(const fs::path &data_path) {
   // Open file for loading
   FILE *fp = fopen(data_path.c_str(), "r");
   if (fp == NULL) {
@@ -316,7 +323,7 @@ AprilGridPtr AprilGrid::load(const fs::path &data_path) {
   return grid;
 }
 
-std::vector<CalibTargetPtr>
+std::vector<CalibTarget::Ptr>
 AprilGrid::load_directory(const fs::path &dir_path) {
   std::vector<fs::path> csv_files;
   for (const auto &csv_file : fs::directory_iterator(dir_path)) {
@@ -324,7 +331,7 @@ AprilGrid::load_directory(const fs::path &dir_path) {
   }
   sort(csv_files.begin(), csv_files.end());
 
-  std::vector<CalibTargetPtr> grids;
+  std::vector<CalibTarget::Ptr> grids;
   for (const auto &grid_csv : csv_files) {
     const auto csv_path = dir_path / grid_csv;
     grids.push_back(AprilGrid::load(grid_csv));

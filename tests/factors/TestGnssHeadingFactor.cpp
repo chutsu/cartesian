@@ -1,6 +1,10 @@
+#include <cmath>
+
 #include <gtest/gtest.h>
 
-#include "core/Core.hpp"
+#include "core/DataType.hpp"
+#include "core/Geometry.hpp"
+#include "core/Transform.hpp"
 #include "factors/GnssHeadingFactor.hpp"
 
 namespace cartesian {

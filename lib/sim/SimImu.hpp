@@ -1,4 +1,9 @@
 #pragma once
+#include <map>
+#include <random>
+
+#include "../core/DataType.hpp"
+#include "../core/LinearAlgebra.hpp"
 #include "../imu/imu.hpp"
 
 #include "SimTrajectory.hpp"

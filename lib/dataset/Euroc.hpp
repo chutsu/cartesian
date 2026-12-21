@@ -4,7 +4,10 @@
 #include <libgen.h>
 #include <string>
 
-#include "../core/Core.hpp"
+#include <opencv2/core.hpp>
+
+#include "../core/DataType.hpp"
+#include "../core/LinearAlgebra.hpp"
 #include "../timeline/timeline.hpp"
 
 namespace cartesian {

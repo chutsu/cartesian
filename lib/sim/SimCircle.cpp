@@ -1,5 +1,8 @@
 #include "SimCircle.hpp"
 
+#include "../core/Macros.hpp"
+#include "../core/Transform.hpp"
+
 namespace cartesian {
 
 double SimCircle::get_duration() const { return time_taken; }

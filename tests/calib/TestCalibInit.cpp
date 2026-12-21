@@ -2,7 +2,12 @@
 
 #include "calib/aprilgrid/AprilGrid.hpp"
 #include "calib/CalibInit.hpp"
+#include "core/DataType.hpp"
+#include "core/Filesystem.hpp"
+#include "core/LinearAlgebra.hpp"
 #include "core/Logger.hpp"
+#include "core/Macros.hpp"
+#include "core/Transform.hpp"
 #include "sim/SimCalib.hpp"
 
 #define TEST_EUROC "/data/euroc/imu_april"
@@ -70,7 +75,7 @@ static ImuParams setup_imu_params() {
   return imu_params;
 }
 
-static CameraGeometryPtr setup_camera_geometry() {
+static CameraGeometry::Ptr setup_camera_geometry() {
   const int cam_id = 0;
   const std::string cam_model = "BrownConrady4";
   const Vec2i &cam_res{752, 480};
@@ -126,7 +131,7 @@ TEST(CalibInit, initialize_intrinsics) {
   const auto &init = init_intrinsic;
   const auto &ext = gt_cam.extrinsic;
   auto cam0_geom = CameraGeometry::create(id, model, res, init, ext);
-  std::map<int, CameraGeometryPtr> cam_geoms;
+  std::map<int, CameraGeometry::Ptr> cam_geoms;
   cam_geoms[0] = cam0_geom;
 
   // Initialize intrinsics
@@ -152,7 +157,7 @@ TEST(CalibInit, initialize_extrinsics) {
   const auto &imu_params = setup_imu_params();
   const auto &cam0_geom = setup_camera_geometry();
 
-  std::map<int, CameraGeometryPtr> cam_geoms;
+  std::map<int, CameraGeometry::Ptr> cam_geoms;
   cam_geoms[0] = cam0_geom;
 
   const auto &tl = timeline;

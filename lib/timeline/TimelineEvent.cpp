@@ -1,5 +1,7 @@
 #include "TimelineEvent.hpp"
 
+#include <string>
+
 namespace cartesian {
 
 TimelineEvent::TimelineEvent() : type{""}, ts{0} {}

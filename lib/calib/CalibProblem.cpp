@@ -1,6 +1,20 @@
 #include "CalibProblem.hpp"
 
+#include <opencv2/imgcodecs.hpp>
+
+#include "../camera/CameraGeometry.hpp"
+#include "../camera/CameraModel.hpp"
+#include "../core/Config.hpp"
+#include "../core/Data.hpp"
+#include "../core/Filesystem.hpp"
+#include "../core/LinearAlgebra.hpp"
+#include "../core/Macros.hpp"
+#include "../core/Transform.hpp"
+#include "../imu/ImuGeometry.hpp"
+
 #include "CalibTargetChain.hpp"
+#include "CalibTargetConfig.hpp"
+#include "CalibTargetGeometry.hpp"
 #include "CameraChain.hpp"
 
 namespace cartesian {
@@ -112,7 +126,7 @@ void CalibProblem::load_camera_data(const int camera_id) {
   for (const auto &[target_id, config] : target_configs) {
     configs[config->type()].push_back(config.get());
   }
-  std::vector<CalibTargetDetectorPtr> detectors;
+  std::vector<CalibTargetDetector::Ptr> detectors;
   for (const auto &[type, same_type] : configs) {
     for (auto &detector : same_type.front()->create_detectors(same_type)) {
       detectors.push_back(std::move(detector));
@@ -288,9 +302,10 @@ void CalibProblem::add_camera(const int camera_id,
   }
 }
 
-void CalibProblem::add_camera_measurement(const timestamp_t ts,
-                                          const int camera_id,
-                                          const CalibTargetPtr &calib_target) {
+void CalibProblem::add_camera_measurement(
+    const timestamp_t ts,
+    const int camera_id,
+    const CalibTarget::Ptr &calib_target) {
   const int target_id = calib_target->target_id;
   camera_data[camera_id][ts][target_id] = calib_target;
 }
@@ -318,11 +333,11 @@ CalibTargetData &CalibProblem::get_camera_data(const int camera_id) {
   return camera_data.at(camera_id);
 }
 
-std::map<int, CameraGeometryPtr> &CalibProblem::get_all_camera_geometries() {
+std::map<int, CameraGeometry::Ptr> &CalibProblem::get_all_camera_geometries() {
   return camera_geometries;
 }
 
-CameraGeometryPtr &CalibProblem::get_camera_geometry(const int camera_id) {
+CameraGeometry::Ptr &CalibProblem::get_camera_geometry(const int camera_id) {
   return camera_geometries.at(camera_id);
 }
 
@@ -394,11 +409,11 @@ ImuBuffer &CalibProblem::get_imu_data(const int imu_id) {
   return imu_data.at(imu_id);
 }
 
-std::map<int, ImuGeometryPtr> &CalibProblem::get_all_imu_geometries() {
+std::map<int, ImuGeometry::Ptr> &CalibProblem::get_all_imu_geometries() {
   return imu_geometries;
 }
 
-ImuGeometryPtr &CalibProblem::get_imu_geometry(const int imu_id) {
+ImuGeometry::Ptr &CalibProblem::get_imu_geometry(const int imu_id) {
   return imu_geometries.at(imu_id);
 }
 
@@ -454,12 +469,13 @@ double *CalibProblem::get_target_pose_ptr() { return target_pose.data(); }
 
 int CalibProblem::get_num_targets() const { return target_geometries.size(); }
 
-std::map<int, CalibTargetGeometryPtr> &
+std::map<int, CalibTargetGeometry::Ptr> &
 CalibProblem::get_all_target_geometries() {
   return target_geometries;
 }
 
-CalibTargetGeometryPtr &CalibProblem::get_target_geometry(const int target_id) {
+CalibTargetGeometry::Ptr &
+CalibProblem::get_target_geometry(const int target_id) {
   return target_geometries.at(target_id);
 }
 
@@ -531,7 +547,7 @@ double *CalibProblem::get_time_delay_ptr() { return &time_delay_; }
  ******************************************************************************/
 
 ceres::ResidualBlockId
-CalibProblem::add_residual_block(const FactorPtr &factor) {
+CalibProblem::add_residual_block(const Factor::Ptr &factor) {
   const auto block = add_factor(*problem, factor);
   cost_functions_[block.id] = block.cost;
   return block.id;

@@ -1,5 +1,5 @@
 #pragma once
-#include "core/Core.hpp"
+#include "core/DataType.hpp"
 #include "factors/Factor.hpp"
 
 namespace cartesian {

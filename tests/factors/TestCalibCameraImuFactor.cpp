@@ -1,7 +1,15 @@
 #include <gtest/gtest.h>
 
 #include "calib/CalibProblem.hpp"
+#include "calib/CalibTargetGeometry.hpp"
+#include "camera/CameraGeometry.hpp"
+#include "camera/CameraModel.hpp"
+#include "core/DataType.hpp"
+#include "core/LinearAlgebra.hpp"
+#include "core/Transform.hpp"
 #include "factors/CalibCameraImuFactor.hpp"
+#include "imu/ImuGeometry.hpp"
+#include "imu/ImuParams.hpp"
 
 namespace cartesian {
 
@@ -82,8 +90,8 @@ static Vec7 setup_imu_extrinsic() {
   return imu_extrinsic;
 }
 
-static ImuGeometryPtr setup_imu_geometry(const int imu_id,
-                                         const Vec7 &extrinsic) {
+static ImuGeometry::Ptr setup_imu_geometry(const int imu_id,
+                                           const Vec7 &extrinsic) {
   ImuParams imu_params;
   imu_params.acc_noise_density = 0.08;
   imu_params.gyr_noise_density = 0.004;
@@ -93,8 +101,8 @@ static ImuGeometryPtr setup_imu_geometry(const int imu_id,
   return std::make_shared<ImuGeometry>(imu_id, imu_params, extrinsic);
 }
 
-static CameraGeometryPtr setup_camera_geometry(const int camera_index,
-                                               const Vec7 &extrinsic) {
+static CameraGeometry::Ptr setup_camera_geometry(const int camera_index,
+                                                 const Vec7 &extrinsic) {
   const Vec2i resolution{752, 480};
   const std::string camera_model = "BrownConrady4";
 
@@ -128,7 +136,7 @@ static AprilGridConfig setup_aprilgrid_config() {
   return config;
 }
 
-static CalibTargetGeometryPtr
+static CalibTargetGeometry::Ptr
 setup_target_geometry(const AprilGridConfig &config, const Vec7 &extrinsic) {
   return std::make_shared<CalibTargetGeometry>(config.target_id,
                                                extrinsic,
@@ -137,8 +145,8 @@ setup_target_geometry(const AprilGridConfig &config, const Vec7 &extrinsic) {
 
 static void
 simulate_camera_measurements(const AprilGridConfig &config,
-                             const CalibTargetGeometryPtr &target_geometry,
-                             const CameraGeometryPtr &camera_geometry,
+                             const CalibTargetGeometry::Ptr &target_geometry,
+                             const CameraGeometry::Ptr &camera_geometry,
                              const Vec7 sensor_pose,
                              const Vec7 target_pose,
                              const Vec7 imu_extrinsic,
@@ -334,7 +342,7 @@ TEST(CalibCameraImuFactor, evaluate_pose_interp) {
 }
 
 /** Evaluate with Jacobian buffers full of ones, true if all are zeroed */
-static void eval_invalid(const CalibCameraImuFactorPtr &factor,
+static void eval_invalid(const CalibCameraImuFactor::Ptr &factor,
                          Vec2 &r,
                          double &jac_norm) {
   const auto ptrs = factor->get_param_ptrs();
@@ -427,9 +435,9 @@ struct RollingShutterSetup {
   Vec7 sensor_pose = setup_sensor_pose();
   Vec7 target_pose = setup_target_pose();
   Vec7 sensor_pose_km1;
-  ImuGeometryPtr imu_geometry;
-  CameraGeometryPtr camera_geometry;
-  CalibTargetGeometryPtr target_geometry;
+  ImuGeometry::Ptr imu_geometry;
+  CameraGeometry::Ptr camera_geometry;
+  CalibTargetGeometry::Ptr target_geometry;
   std::vector<int> point_ids;
   Vec2s keypoints;
   double time_delay = 0.012;
@@ -460,9 +468,9 @@ struct RollingShutterSetup {
     sensor_pose_km1 = tf_vec(tf(tf_rot(T_WS_k) * dC, tf_trans(T_WS_k) + dr));
   }
 
-  CalibCameraImuFactorPtr create(const int index,
-                                 const double td,
-                                 double *readout) {
+  CalibCameraImuFactor::Ptr create(const int index,
+                                   const double td,
+                                   double *readout) {
     time_delay = td;
     return CalibCameraImuFactor::create(CalibCameraImuFactor::POSE_INTERP,
                                         0,

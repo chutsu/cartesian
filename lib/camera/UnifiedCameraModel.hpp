@@ -1,4 +1,6 @@
 #pragma once
+#include "../core/DataType.hpp"
+
 #include "CameraModel.hpp"
 
 namespace cartesian {

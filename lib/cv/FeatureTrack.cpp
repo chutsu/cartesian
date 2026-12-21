@@ -1,5 +1,13 @@
 #include "FeatureTrack.hpp"
 
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+#include "../camera/CameraGeometry.hpp"
+#include "../core/Geometry.hpp"
+#include "../core/Transform.hpp"
+
 namespace cartesian {
 
 bool FeatureTrack::triangulate(const CameraGeometry &camera_geom,

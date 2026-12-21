@@ -1,17 +1,28 @@
 #include <cstdlib>
 
+#include <Eigen/Core>
 #include <gtest/gtest.h>
+#include <opencv2/core/eigen.hpp>
+#include <opencv2/geometry.hpp>
+#include <opencv2/imgcodecs.hpp>
+#include <opencv2/imgproc.hpp>
 
 #include "calib/aprilgrid/AprilGrid.hpp"
 #include "calib/aprilgrid/AprilGridConfig.hpp"
 #include "calib/aprilgrid/AprilGridDetector.hpp"
 #include "calib/SolvePnp.hpp"
 #include "camera/CameraGeometry.hpp"
+#include "core/DataType.hpp"
+#include "core/LinearAlgebra.hpp"
 #include "core/Logger.hpp"
+#include "core/OpenCv.hpp"
 #include "core/SO3.hpp"
+#include "core/Statistics.hpp"
+#include "core/Transform.hpp"
 #include "cv/GridDetector.hpp"
 #include "cv/Swf.hpp"
 #include "dataset/Euroc.hpp"
+#include "imu/ImuGeometry.hpp"
 #include "imu/ImuPreintegrate.hpp"
 
 namespace cartesian {

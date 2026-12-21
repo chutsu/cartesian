@@ -2,9 +2,12 @@
 
 #include <stdexcept>
 
+#include "../core/DataType.hpp"
+#include "../factors/Factor.hpp"
+
 namespace cartesian {
 
-CeresFactor::CeresFactor(const FactorPtr &factor) : factor_{factor} {
+CeresFactor::CeresFactor(const Factor::Ptr &factor) : factor_{factor} {
   set_num_residuals(factor_->num_residuals());
   auto block_sizes = mutable_parameter_block_sizes();
   for (const auto param_type : factor_->get_param_types()) {
@@ -12,11 +15,11 @@ CeresFactor::CeresFactor(const FactorPtr &factor) : factor_{factor} {
   }
 }
 
-CeresFactorPtr CeresFactor::create(const FactorPtr &factor) {
+CeresFactor::Ptr CeresFactor::create(const Factor::Ptr &factor) {
   return std::make_shared<CeresFactor>(factor);
 }
 
-const FactorPtr &CeresFactor::factor() const { return factor_; }
+const Factor::Ptr &CeresFactor::factor() const { return factor_; }
 
 std::vector<double *> CeresFactor::get_param_ptrs() const {
   return factor_->get_param_ptrs();

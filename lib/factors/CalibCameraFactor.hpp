@@ -1,14 +1,12 @@
 #pragma once
 #include "../calib/CalibTargetGeometry.hpp"
 #include "../camera/CameraGeometry.hpp"
+#include "../core/DataType.hpp"
+#include "../core/LinearAlgebra.hpp"
 
 #include "Factor.hpp"
 
 namespace cartesian {
-
-// Forward declaration
-class CalibCameraFactor;
-using CalibCameraFactorPtr = std::shared_ptr<CalibCameraFactor>;
 
 /**
  * Reprojection factor of a calibration target point in a camera calibration.
@@ -31,10 +29,13 @@ using CalibCameraFactorPtr = std::shared_ptr<CalibCameraFactor>;
  * Parameters, in order: T_C0T0, p_Tj, T_T0Tj, T_C0Ci, intrinsic.
  */
 class CalibCameraFactor : public Factor {
+public:
+  using Ptr = std::shared_ptr<CalibCameraFactor>;
+
 private:
   // Geometry
-  CameraGeometryPtr camera_geometry_;
-  CalibTargetGeometryPtr target_geometry_;
+  CameraGeometry::Ptr camera_geometry_;
+  CalibTargetGeometry::Ptr target_geometry_;
 
   // Measurement
   Vec2 z_;
@@ -50,19 +51,19 @@ private:
 
 public:
   /** Constructor */
-  CalibCameraFactor(const CameraGeometryPtr &camera_geometry,
+  CalibCameraFactor(const CameraGeometry::Ptr &camera_geometry,
                     const std::vector<double *> &param_ptrs,
                     const std::vector<ParamBlock::Type> &param_types,
                     const Vec2 &z,
                     const Mat2 &covar = eye(2));
 
   /** Create the factor of target point `point_id`, measured at pixel `z` */
-  static CalibCameraFactorPtr create(const CameraGeometryPtr &camera,
-                                     const CalibTargetGeometryPtr &target,
-                                     const int point_id,
-                                     double *T_C0T0,
-                                     const Vec2 &z,
-                                     const Mat2 &covar = eye(2));
+  static CalibCameraFactor::Ptr create(const CameraGeometry::Ptr &camera,
+                                       const CalibTargetGeometry::Ptr &target,
+                                       const int point_id,
+                                       double *T_C0T0,
+                                       const Vec2 &z,
+                                       const Mat2 &covar = eye(2));
 
   /** Is point reprojection valid? */
   bool valid() const;

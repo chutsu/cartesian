@@ -1,6 +1,6 @@
 #pragma once
 #include "../camera/CameraGeometry.hpp"
-#include "../core/Core.hpp"
+#include "../core/DataType.hpp"
 
 namespace cartesian {
 

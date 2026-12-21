@@ -1,6 +1,11 @@
 #include "SimVio.hpp"
 
 #include "../camera/camera.hpp"
+#include "../core/Data.hpp"
+#include "../core/Geometry.hpp"
+#include "../core/Macros.hpp"
+#include "../core/Statistics.hpp"
+#include "../core/Transform.hpp"
 
 #include "SimImu.hpp"
 

@@ -3,6 +3,12 @@
 #include <cassert>
 #include <cmath>
 
+#include "../core/Time.hpp"
+#include "../core/Transform.hpp"
+
+#include "ImuBuffer.hpp"
+#include "ImuParams.hpp"
+
 namespace cartesian {
 
 ImuPreintegrate::ImuPreintegrate(const ImuParams &imu_params,

@@ -1,10 +1,14 @@
 #include "CameraChain.hpp"
 
+#include <set>
+
+#include "../core/DataType.hpp"
+
 #include "SolvePnp.hpp"
 
 namespace cartesian {
 
-CameraChain::CameraChain(const std::map<int, CameraGeometryPtr> &camera_geoms,
+CameraChain::CameraChain(const std::map<int, CameraGeometry::Ptr> &camera_geoms,
                          const std::map<int, CalibTargetData> &camera_data) {
   using CameraData = std::map<int, CalibTargetData>;
 
@@ -47,7 +51,7 @@ CameraChain::CameraChain(const std::map<int, CameraGeometryPtr> &camera_geoms,
       }
 
       // Get calibration targets
-      std::map<int, CalibTargetPtr> targets;
+      std::map<int, CalibTarget::Ptr> targets;
       for (auto camera_id : camera_ids) {
         const auto &camera_targets = camera_data.at(camera_id);
         targets[camera_id] = camera_targets.at(ts).at(target_id);

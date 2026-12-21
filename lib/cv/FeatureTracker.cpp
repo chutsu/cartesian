@@ -1,5 +1,8 @@
 #include "FeatureTracker.hpp"
 
+#include "../camera/CameraGeometry.hpp"
+#include "../core/OpenCv.hpp"
+
 #include "Ransac.hpp"
 
 namespace cartesian {

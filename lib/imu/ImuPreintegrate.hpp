@@ -1,8 +1,9 @@
 #pragma once
-#include "../core/Core.hpp"
+#include "../core/DataType.hpp"
+#include "../core/LinearAlgebra.hpp"
 
-#include "imu/ImuBuffer.hpp"
-#include "imu/ImuParams.hpp"
+#include "ImuBuffer.hpp"
+#include "ImuParams.hpp"
 
 namespace cartesian {
 

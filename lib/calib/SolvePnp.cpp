@@ -1,8 +1,18 @@
 #include "SolvePnp.hpp"
 
+#include <opencv2/core/eigen.hpp>
+#include <opencv2/geometry.hpp>
+
+#include "../camera/CameraGeometry.hpp"
+#include "../camera/CameraModel.hpp"
+#include "../core/Geometry.hpp"
+#include "../core/Transform.hpp"
+
+#include "CalibTarget.hpp"
+
 namespace cartesian {
 
-SolvePnp::SolvePnp(const CameraGeometryPtr &cam_geom_)
+SolvePnp::SolvePnp(const CameraGeometry::Ptr &cam_geom_)
     : cam_geom{cam_geom_.get()} {}
 
 SolvePnp::SolvePnp(const CameraGeometry &cam_geom_) : cam_geom{&cam_geom_} {}
@@ -82,8 +92,8 @@ int SolvePnp::estimate(const Vec2s &keypoints,
   return 0;
 }
 
-int SolvePnp::estimate(const CameraGeometryPtr &cam_geom,
-                       const CalibTargetPtr &calib_target,
+int SolvePnp::estimate(const CameraGeometry::Ptr &cam_geom,
+                       const CalibTarget::Ptr &calib_target,
                        Mat4 &T_camera_target) {
   // Get calibration target measurements
   std::vector<int> point_ids;

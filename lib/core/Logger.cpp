@@ -3,6 +3,8 @@
 #include <array>
 #include <cstdlib>
 
+#include "Transform.hpp"
+
 namespace cartesian {
 
 Logger::Mode Logger::mode() {

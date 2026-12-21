@@ -1,3 +1,7 @@
+#include <string>
+
+#include "../core/DataType.hpp"
+
 #include "CameraModel.hpp"
 #include "Pinhole.hpp"
 

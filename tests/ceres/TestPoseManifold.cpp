@@ -1,7 +1,8 @@
 #include <gtest/gtest.h>
 
 #include "ceres/PoseManifold.hpp"
-#include "core/Core.hpp"
+#include "core/DataType.hpp"
+#include "core/Transform.hpp"
 
 namespace cartesian {
 

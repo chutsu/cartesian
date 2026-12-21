@@ -1,8 +1,10 @@
 #include "CheckerboardDetector.hpp"
 
 #include <algorithm>
+#include <cmath>
 
-#include <opencv2/calib3d.hpp>
+#include <opencv2/imgproc.hpp>
+#include <opencv2/objdetect.hpp>
 
 namespace cartesian {
 
@@ -10,15 +12,17 @@ CheckerboardDetector::CheckerboardDetector(const CheckerboardConfig &config,
                                            const bool refine_corners)
     : CalibTargetDetector{refine_corners}, config_{config} {}
 
-std::vector<CalibTargetPtr> CheckerboardDetector::detect(const timestamp_t ts,
-                                                         const int camera_id,
-                                                         const cv::Mat &image) {
+std::vector<CalibTarget::Ptr>
+CheckerboardDetector::detect(const timestamp_t ts,
+                             const int camera_id,
+                             const cv::Mat &image) {
   return {detect_board(ts, camera_id, image)};
 }
 
-CheckerboardPtr CheckerboardDetector::detect_board(const timestamp_t ts,
-                                                   const int camera_id,
-                                                   const cv::Mat &image) const {
+Checkerboard::Ptr
+CheckerboardDetector::detect_board(const timestamp_t ts,
+                                   const int camera_id,
+                                   const cv::Mat &image) const {
   assert(image.channels() == 1);
   auto target = std::make_shared<Checkerboard>(ts, camera_id, config_);
 

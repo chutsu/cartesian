@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../core/Core.hpp"
+#include "../../core/DataType.hpp"
 #include "../CalibTargetDetector.hpp"
 
 #include "AprilGrid.hpp"
@@ -69,9 +69,9 @@ public:
   void set_detector(const std::string &detector_type);
 
   /** Detect AprilGrid **/
-  std::vector<CalibTargetPtr> detect(const timestamp_t ts,
-                                     const int camera_id,
-                                     const cv::Mat &image) override;
+  std::vector<CalibTarget::Ptr> detect(const timestamp_t ts,
+                                       const int camera_id,
+                                       const cv::Mat &image) override;
 };
 
 } // namespace cartesian

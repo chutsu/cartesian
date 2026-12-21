@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "core/DataType.hpp"
 #include "imu/ImuBuffer.hpp"
 
 namespace cartesian {

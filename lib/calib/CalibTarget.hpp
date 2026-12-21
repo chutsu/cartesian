@@ -1,15 +1,11 @@
 #pragma once
 #include <map>
+#include <memory>
+#include <string>
 
-#include "../core/Core.hpp"
+#include "../core/DataType.hpp"
 
 namespace cartesian {
-
-// Forward declaration
-struct CalibTarget;
-using CalibTargetPtr = std::shared_ptr<CalibTarget>;
-using CalibTargetMap = std::map<int, CalibTargetPtr>;
-using CalibTargetData = std::map<timestamp_t, CalibTargetMap>;
 
 /**
  * Calibration Target
@@ -20,6 +16,8 @@ using CalibTargetData = std::map<timestamp_t, CalibTargetMap>;
  * image.
  */
 struct CalibTarget {
+  using Ptr = std::shared_ptr<CalibTarget>;
+
   std::string target_type;
   timestamp_t ts = 0;
   int camera_id = 0;
@@ -77,5 +75,8 @@ protected:
                   std::map<std::string, std::string> &config,
                   std::map<int, Vec2> &corners);
 };
+
+using CalibTargetMap = std::map<int, CalibTarget::Ptr>;
+using CalibTargetData = std::map<timestamp_t, CalibTargetMap>;
 
 } // namespace cartesian

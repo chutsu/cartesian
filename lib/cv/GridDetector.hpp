@@ -1,7 +1,7 @@
 #pragma once
-#include <opencv2/opencv.hpp>
 
-#include "core/Core.hpp"
+#include <opencv2/features.hpp>
+
 #include "FeatureGrid.hpp"
 
 namespace cartesian {

@@ -1,6 +1,9 @@
 #include "AprilGridDetector.hpp"
 
 #include <algorithm>
+#include <cmath>
+
+#include "../../core/Macros.hpp"
 
 namespace cartesian {
 
@@ -171,9 +174,9 @@ void AprilGridDetector::set_detector(const std::string &detector_type) {
   detector_type_ = detector_type;
 }
 
-std::vector<CalibTargetPtr> AprilGridDetector::detect(const timestamp_t ts,
-                                                      const int camera_id,
-                                                      const cv::Mat &image) {
+std::vector<CalibTarget::Ptr> AprilGridDetector::detect(const timestamp_t ts,
+                                                        const int camera_id,
+                                                        const cv::Mat &image) {
   // Detect AprilTags
   std::vector<int> tag_ids;
   std::vector<int> corner_indicies;
@@ -204,7 +207,7 @@ std::vector<CalibTargetPtr> AprilGridDetector::detect(const timestamp_t ts,
   }
 
   // Form AprilGrids
-  std::map<int, AprilGridPtr> aprilgrids;
+  std::map<int, AprilGrid::Ptr> aprilgrids;
   for (const auto &[target_id, target_config] : target_configs_) {
     const auto config = target_configs_[target_id];
     aprilgrids[target_id] = std::make_shared<AprilGrid>(ts, camera_id, config);
@@ -223,7 +226,7 @@ std::vector<CalibTargetPtr> AprilGridDetector::detect(const timestamp_t ts,
   }
 
   // Form result
-  std::vector<CalibTargetPtr> result;
+  std::vector<CalibTarget::Ptr> result;
   for (const auto &[target_id, target] : aprilgrids) {
     result.push_back(target);
   }

@@ -1,6 +1,7 @@
 #pragma once
 
-#include "../core/Core.hpp"
+#include "../core/DataType.hpp"
+#include "../core/LinearAlgebra.hpp"
 
 #include "TimelineEvent.hpp"
 

@@ -1,7 +1,11 @@
+#include <cmath>
+
 #include <gtest/gtest.h>
 
 #include "calib/CalibCameraImu.hpp"
+#include "core/DataType.hpp"
 #include "core/SO3.hpp"
+#include "core/Transform.hpp"
 #include "sim/SimCalib.hpp"
 #include "timeline/timeline.hpp"
 

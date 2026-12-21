@@ -1,15 +1,16 @@
 #pragma once
 
-#include "../core/Core.hpp"
+#include <memory>
+#include <string>
+
+#include "../core/DataType.hpp"
 
 namespace cartesian {
 
-// Forward declaration
-struct CameraModel;
-using CameraModelPtr = std::shared_ptr<CameraModel>;
-
 /** Camera Model, the interface of the camera projection models */
 struct CameraModel {
+  using Ptr = std::shared_ptr<CameraModel>;
+
   CameraModel() = default;
   virtual ~CameraModel() = default;
 

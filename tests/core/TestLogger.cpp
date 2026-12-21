@@ -1,6 +1,13 @@
-#include <gtest/gtest.h>
+#include <cstdlib>
 
+#include <gtest/gtest.h>
+#include <opencv2/imgproc.hpp>
+
+#include "core/DataType.hpp"
+#include "core/LinearAlgebra.hpp"
 #include "core/Logger.hpp"
+#include "core/Statistics.hpp"
+#include "core/Transform.hpp"
 
 namespace cartesian {
 

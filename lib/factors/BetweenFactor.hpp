@@ -1,11 +1,9 @@
 #pragma once
+#include "../core/DataType.hpp"
+
 #include "Factor.hpp"
 
 namespace cartesian {
-
-// Forward declaration
-class BetweenFactor;
-using BetweenFactorPtr = std::shared_ptr<BetweenFactor>;
 
 /**
  * Between factor
@@ -23,6 +21,9 @@ using BetweenFactorPtr = std::shared_ptr<BetweenFactor>;
  * order.
  */
 class BetweenFactor : public Factor {
+public:
+  using Ptr = std::shared_ptr<BetweenFactor>;
+
 private:
   // Measurement
   Mat4 T_ij_; // Measured pose of frame `j` relative to frame `i`
@@ -40,7 +41,7 @@ public:
                 const Mat6 &covar);
 
   /** Create the factor between the poses `T_i` and `T_j` */
-  static BetweenFactorPtr
+  static BetweenFactor::Ptr
   create(double *T_i, double *T_j, const Mat4 &T_ij, const Mat6 &covar);
 
   /** Get covariance matrix */

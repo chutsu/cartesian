@@ -2,9 +2,11 @@
 #include <map>
 #include <string>
 
+#include <opencv2/objdetect.hpp>
 #include <opencv2/objdetect/charuco_detector.hpp>
 
-#include "../../core/Core.hpp"
+#include "../../core/Config.hpp"
+#include "../../core/DataType.hpp"
 #include "../CalibTargetConfig.hpp"
 
 namespace cartesian {
@@ -40,7 +42,7 @@ struct CharucoConfig : CalibTargetConfig {
   std::string type() const override;
 
   /** Copy of the config */
-  CalibTargetConfigPtr clone() const override;
+  CalibTargetConfig::Ptr clone() const override;
 
   /** Print the config in the format of the config file */
   void print(FILE *fp) const override;
@@ -49,10 +51,10 @@ struct CharucoConfig : CalibTargetConfig {
   void parse(const config_t &config, const std::string &prefix) override;
 
   /** Load a ChArUco detection saved by `Charuco::save` */
-  CalibTargetPtr load(const fs::path &csv_path) const override;
+  CalibTarget::Ptr load(const fs::path &csv_path) const override;
 
   /** Create one `CharucoDetector` per board in `configs` */
-  std::vector<CalibTargetDetectorPtr> create_detectors(
+  std::vector<CalibTargetDetector::Ptr> create_detectors(
       const std::vector<const CalibTargetConfig *> &configs) const override;
 };
 

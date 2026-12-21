@@ -2,16 +2,12 @@
 #include <memory>
 #include <set>
 
-#include "../core/Core.hpp"
+#include "../core/DataType.hpp"
 
 #include "Factor.hpp"
 #include "ParamBlock.hpp"
 
 namespace cartesian {
-
-// Forward declaration
-class MarginalizationFactor;
-using MarginalizationFactorPtr = std::shared_ptr<MarginalizationFactor>;
 
 /**
  * Marginalization prior factor
@@ -35,6 +31,9 @@ using MarginalizationFactorPtr = std::shared_ptr<MarginalizationFactor>;
  * outlier does not get the full weight of a quadratic in the prior.
  */
 class MarginalizationFactor : public Factor {
+public:
+  using Ptr = std::shared_ptr<MarginalizationFactor>;
+
 private:
   std::vector<int> offsets_; // Offset of each parameter in the tangent space
   std::vector<VecX> x0_;     // Linearization point of the parameters
@@ -56,8 +55,8 @@ public:
    * Marginalize `marg_params` out of `factors`. Returns nullptr if there is
    * nothing left to put a prior on.
    */
-  static MarginalizationFactorPtr
-  create(const FactorPtrs &factors,
+  static MarginalizationFactor::Ptr
+  create(const Factor::Ptrs &factors,
          const std::vector<double *> &marg_params,
          const std::set<double *> &fixed_params = {},
          const std::vector<RobustLoss> &losses = {});

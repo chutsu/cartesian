@@ -1,11 +1,13 @@
-cmake_minimum_required(VERSION 3.0.0)
+cmake_minimum_required(VERSION 3.16)
+
+# The compilers have to be set before project(), which detects them
+set(CMAKE_C_COMPILER "clang")
+set(CMAKE_CXX_COMPILER "clang++")
 project(cartesian)
 
 ###############################################################################
 # COMPILATION SETTINGS
 ###############################################################################
-set(CMAKE_C_COMPILER "clang")
-set(CMAKE_CXX_COMPILER "clang++")
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -30,7 +32,7 @@ find_library(OMP_LIB omp PATHS /usr/lib/llvm-14/lib /usr/lib/x86_64-linux-gnu)
 
 find_package(Eigen3 REQUIRED)
 find_package(Ceres REQUIRED)
-find_package(OpenCV REQUIRED)
+find_package(OpenCV 5 REQUIRED)
 find_package(apriltag REQUIRED)
 find_package(PCL REQUIRED)
 find_package(yaml-cpp REQUIRED)
@@ -102,12 +104,22 @@ add_library(
   lib/ceres/PoseManifold.cpp
   lib/ceres/TiltManifold.cpp
   # core
+  lib/core/Algebra.cpp
   lib/core/Colormap.cpp
-  lib/core/Core.cpp
+  lib/core/Config.cpp
+  lib/core/Data.cpp
+  lib/core/Filesystem.cpp
+  lib/core/Geometry.cpp
+  lib/core/Interpolation.cpp
+  lib/core/LinearAlgebra.cpp
   lib/core/Logger.cpp
+  lib/core/OpenCv.cpp
   lib/core/Plane.cpp
   lib/core/SE3.cpp
   lib/core/SO3.cpp
+  lib/core/Statistics.cpp
+  lib/core/Time.cpp
+  lib/core/Transform.cpp
   lib/core/TransformChain.cpp
   # cv
   lib/cv/FeatureGrid.cpp
@@ -141,6 +153,29 @@ add_library(
   lib/timeline/TimelineEvent.cpp
 )
 target_link_libraries(${PROJECT_NAME} ${DEPS})
+
+# Parse the heavy third party headers once for the whole library. Only the
+# OpenCV headers the library includes, the precompiled header is included in
+# every source and would hide a missing include of the others. A build with
+# -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON checks that every file includes what
+# it uses.
+target_precompile_headers(
+  ${PROJECT_NAME}
+  PRIVATE
+  <Eigen/Core>
+  <Eigen/Dense>
+  <Eigen/Geometry>
+  <ceres/ceres.h>
+  <opencv2/core.hpp>
+  <opencv2/core/eigen.hpp>
+  <opencv2/features.hpp>
+  <opencv2/geometry.hpp>
+  <opencv2/highgui.hpp>
+  <opencv2/imgcodecs.hpp>
+  <opencv2/imgproc.hpp>
+  <opencv2/objdetect.hpp>
+  <opencv2/video/tracking.hpp>
+  <yaml-cpp/yaml.h>)
 
 ###############################################################################
 # BUILD UNIT-TESTS

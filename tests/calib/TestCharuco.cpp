@@ -1,9 +1,12 @@
+#include <algorithm>
+
 #include <gtest/gtest.h>
 #include <opencv2/calib3d.hpp>
 #include <opencv2/imgproc.hpp>
 
 #include "calib/charuco/Charuco.hpp"
 #include "calib/charuco/CharucoDetector.hpp"
+#include "core/DataType.hpp"
 
 namespace cartesian {
 

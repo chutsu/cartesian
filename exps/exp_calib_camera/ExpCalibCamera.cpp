@@ -27,6 +27,12 @@
 #include "calib/CalibCamera.hpp"
 #include "calib/charuco/CharucoDetector.hpp"
 #include "calib/checkerboard/CheckerboardDetector.hpp"
+#include "core/Config.hpp"
+#include "core/DataType.hpp"
+#include "core/Geometry.hpp"
+#include "core/LinearAlgebra.hpp"
+#include "core/Macros.hpp"
+#include "core/Transform.hpp"
 #include "sim/SimCamera.hpp"
 #include "sim/SimPoseSampling.hpp"
 #include "sim/SimRenderer.hpp"
@@ -203,7 +209,7 @@ struct CalibSimTarget {
   SimTarget sim;
 
   /** Detect the target in an image */
-  std::function<CalibTargetPtr(const cv::Mat &, const timestamp_t)> detect;
+  std::function<CalibTarget::Ptr(const cv::Mat &, const timestamp_t)> detect;
 
   /** Add the target to the calibration problem */
   std::function<void(CalibProblem &)> add_to;
@@ -225,7 +231,7 @@ static CalibSimTarget make_calib_sim_target(const std::string &name,
     detector->set_refine_corners(refine.aprilgrid);
     t.sim = SimTarget::aprilgrid(false, detector_type, refine.aprilgrid);
     t.detect = [detector](const cv::Mat &image,
-                          const timestamp_t ts) -> CalibTargetPtr {
+                          const timestamp_t ts) -> CalibTarget::Ptr {
       return detector->detect(ts, 0, image)[0];
     };
     t.add_to = [config](CalibProblem &calib) {
@@ -241,7 +247,7 @@ static CalibSimTarget make_calib_sim_target(const std::string &name,
     auto detector = std::make_shared<CheckerboardDetector>(config, refine_cb);
     t.sim = SimTarget::checkerboard(refine.checkerboard);
     t.detect = [detector](const cv::Mat &image,
-                          const timestamp_t ts) -> CalibTargetPtr {
+                          const timestamp_t ts) -> CalibTarget::Ptr {
       return detector->detect(ts, 0, image)[0];
     };
     t.add_to = [config](CalibProblem &calib) {
@@ -256,7 +262,7 @@ static CalibSimTarget make_calib_sim_target(const std::string &name,
     auto detector = std::make_shared<CharucoDetector>(config, refine.charuco);
     t.sim = SimTarget::charuco(refine.charuco);
     t.detect = [detector](const cv::Mat &image,
-                          const timestamp_t ts) -> CalibTargetPtr {
+                          const timestamp_t ts) -> CalibTarget::Ptr {
       return detector->detect(ts, 0, image)[0];
     };
     t.add_to = [config](CalibProblem &calib) {
@@ -317,7 +323,7 @@ static CaseResult calibrate(CaseResult r,
                             const std::string &init,
                             const std::string &fit_model,
                             const CalibSimTarget &target,
-                            const std::vector<CalibTargetPtr> &views,
+                            const std::vector<CalibTarget::Ptr> &views,
                             const CameraGeometry &gt_camera,
                             const double max_theta) {
   r.init = init;
@@ -422,7 +428,7 @@ run_case(const Settings &s,
     Vec2 keypoint;
   };
   // [target][view]
-  std::vector<std::vector<CalibTargetPtr>> detections(num_targets);
+  std::vector<std::vector<CalibTarget::Ptr>> detections(num_targets);
   std::vector<std::vector<std::vector<Corner>>> corners(num_targets);
   std::vector<std::vector<cv::Mat>> images(num_targets);
   for (size_t t = 0; t < num_targets; ++t) {
@@ -543,7 +549,7 @@ run_case(const Settings &s,
       r.c = c;
       r.target = targets[t].name;
       r.gt = gt_camera.intrinsic;
-      std::vector<CalibTargetPtr> views;
+      std::vector<CalibTarget::Ptr> views;
       for (size_t i = 0; i < num_poses; ++i) {
         if (used[i] == false) {
           continue;

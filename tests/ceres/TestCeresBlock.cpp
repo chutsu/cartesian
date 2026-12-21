@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "ceres/CeresBlock.hpp"
-#include "core/Core.hpp"
+#include "core/DataType.hpp"
 #include "AffineFactor.hpp"
 
 namespace cartesian {

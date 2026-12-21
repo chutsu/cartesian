@@ -1,7 +1,10 @@
 #include <gtest/gtest.h>
 
 #include "camera/BrownConrady4.hpp"
-#include "core/Core.hpp"
+#include "camera/CameraGeometry.hpp"
+#include "core/DataType.hpp"
+#include "core/LinearAlgebra.hpp"
+#include "core/Transform.hpp"
 #include "factors/CameraFactor.hpp"
 
 namespace cartesian {
@@ -22,8 +25,8 @@ static Vec7 setup_camera_extrinsic() {
   return tf_vec(T_BCi);
 }
 
-static CameraGeometryPtr setup_camera_geometry(const int camera_index,
-                                               const Vec7 &extrinsic) {
+static CameraGeometry::Ptr setup_camera_geometry(const int camera_index,
+                                                 const Vec7 &extrinsic) {
   const Vec2i resolution{752, 480};
   const std::string camera_model = "BrownConrady4";
 

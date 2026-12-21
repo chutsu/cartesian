@@ -5,7 +5,7 @@
 #include <opencv2/core.hpp>
 
 #include "../camera/CameraGeometry.hpp"
-#include "../core/Core.hpp"
+#include "../core/DataType.hpp"
 
 namespace cartesian {
 

@@ -1,6 +1,10 @@
 #include <gtest/gtest.h>
+#include <opencv2/geometry.hpp>
 
 #include "camera/BrownConrady4.hpp"
+#include "core/DataType.hpp"
+#include "core/LinearAlgebra.hpp"
+#include "core/Statistics.hpp"
 
 namespace cartesian {
 

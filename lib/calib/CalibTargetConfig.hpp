@@ -5,16 +5,13 @@
 #include <string>
 #include <vector>
 
-#include "../core/Core.hpp"
+#include "../core/Config.hpp"
+#include "../core/DataType.hpp"
 
 #include "CalibTarget.hpp"
 #include "CalibTargetDetector.hpp"
 
 namespace cartesian {
-
-// Forward declaration
-struct CalibTargetConfig;
-using CalibTargetConfigPtr = std::shared_ptr<CalibTargetConfig>;
 
 /**
  * Calibration target config
@@ -25,6 +22,8 @@ using CalibTargetConfigPtr = std::shared_ptr<CalibTargetConfig>;
  * uses this interface, so a new target type is a new subclass.
  */
 struct CalibTargetConfig {
+  using Ptr = std::shared_ptr<CalibTargetConfig>;
+
   int target_id = 0;
 
   /**
@@ -45,7 +44,7 @@ struct CalibTargetConfig {
   virtual std::map<int, Vec3> get_object_points() const = 0;
 
   /** Copy of the config */
-  virtual CalibTargetConfigPtr clone() const = 0;
+  virtual CalibTargetConfig::Ptr clone() const = 0;
 
   /** Print the config in the format of the config file */
   virtual void print(FILE *fp) const = 0;
@@ -54,23 +53,23 @@ struct CalibTargetConfig {
   virtual void parse(const config_t &config, const std::string &prefix) = 0;
 
   /** Load a detection of the target saved by `CalibTarget::save` */
-  virtual CalibTargetPtr load(const fs::path &csv_path) const = 0;
+  virtual CalibTarget::Ptr load(const fs::path &csv_path) const = 0;
 
   /**
    * Create the detectors of `configs`, which are all the configs of this type.
    * Most types need one detector per target, the AprilGrid detector handles all
    * the AprilGrids in an image at once.
    */
-  virtual std::vector<CalibTargetDetectorPtr> create_detectors(
+  virtual std::vector<CalibTargetDetector::Ptr> create_detectors(
       const std::vector<const CalibTargetConfig *> &configs) const = 0;
 
   /**
    * Parse the target config at `prefix` of the config file, its type is
    * `<prefix>.target_type`. Fatal if the type is not supported.
    */
-  static CalibTargetConfigPtr parse(const config_t &config,
-                                    const std::string &prefix,
-                                    const int target_id);
+  static CalibTargetConfig::Ptr parse(const config_t &config,
+                                      const std::string &prefix,
+                                      const int target_id);
 };
 
 } // namespace cartesian

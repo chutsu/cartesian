@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
-#include "core/Core.hpp"
+#include "core/DataType.hpp"
+#include "core/LinearAlgebra.hpp"
 #include "dataset/Euroc.hpp"
 
 namespace cartesian {

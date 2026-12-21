@@ -3,7 +3,10 @@
 #include <deque>
 #include <limits>
 
+#include "LinearAlgebra.hpp"
 #include "SO3.hpp"
+#include "Statistics.hpp"
+#include "Transform.hpp"
 
 namespace cartesian {
 

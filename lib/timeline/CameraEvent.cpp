@@ -1,5 +1,9 @@
 #include "CameraEvent.hpp"
 
+#include <string>
+
+#include <opencv2/core.hpp>
+
 namespace cartesian {
 
 CameraEvent::CameraEvent(const timestamp_t ts_,

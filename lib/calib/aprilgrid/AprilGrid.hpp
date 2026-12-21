@@ -3,8 +3,7 @@
 #include <algorithm>
 #include <string>
 
-#include "../../camera/CameraModel.hpp"
-#include "../../core/Core.hpp"
+#include "../../core/DataType.hpp"
 #include "../CalibTarget.hpp"
 
 #include "AprilGridConfig.hpp"
@@ -22,12 +21,11 @@ extern "C" {
 
 namespace cartesian {
 
-// Forward declaration
-class AprilGrid;
-using AprilGridPtr = std::shared_ptr<AprilGrid>;
-
 /** AprilGrid */
 class AprilGrid : public CalibTarget {
+public:
+  using Ptr = std::shared_ptr<AprilGrid>;
+
 private:
   AprilGridConfig config_;
 
@@ -126,10 +124,10 @@ public:
   int save(const fs::path &save_path) const override;
 
   /** Load AprilGrid **/
-  static AprilGridPtr load(const fs::path &data_path);
+  static AprilGrid::Ptr load(const fs::path &data_path);
 
   /** Load CalibTargets **/
-  static std::vector<CalibTargetPtr> load_directory(const fs::path &dir_path);
+  static std::vector<CalibTarget::Ptr> load_directory(const fs::path &dir_path);
 
   /*****************************************************************************
    * VISUALIZATION

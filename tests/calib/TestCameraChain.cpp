@@ -1,12 +1,14 @@
 #include <gtest/gtest.h>
 
 #include "calib/CameraChain.hpp"
+#include "camera/CameraGeometry.hpp"
+#include "core/DataType.hpp"
 
 #define TEST_CONFIG TEST_DATA "/calib_camera.yaml"
 
 namespace cartesian {
 
-static CameraGeometryPtr setup_euroc_camera0() {
+static CameraGeometry::Ptr setup_euroc_camera0() {
   const int camera_index = 0;
   const Vec2i resolution{752, 480};
   const std::string camera_model = "BrownConrady4";
@@ -32,7 +34,7 @@ static CameraGeometryPtr setup_euroc_camera0() {
   return CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
 }
 
-static CameraGeometryPtr setup_euroc_camera1() {
+static CameraGeometry::Ptr setup_euroc_camera1() {
   const int camera_index = 1;
   const Vec2i resolution{752, 480};
   const std::string camera_model = "BrownConrady4";
@@ -66,7 +68,7 @@ TEST(CameraChain, construct) {
   // Setup camera geometries
   auto camera0 = setup_euroc_camera0();
   auto camera1 = setup_euroc_camera1();
-  std::map<int, CameraGeometryPtr> camera_geometries;
+  std::map<int, CameraGeometry::Ptr> camera_geometries;
   camera_geometries[0] = camera0;
   camera_geometries[1] = camera1;
 

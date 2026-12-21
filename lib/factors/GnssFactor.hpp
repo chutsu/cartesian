@@ -1,11 +1,9 @@
 #pragma once
+#include "../core/DataType.hpp"
+
 #include "Factor.hpp"
 
 namespace cartesian {
-
-// Forward declaration
-class GnssFactor;
-using GnssFactorPtr = std::shared_ptr<GnssFactor>;
 
 /**
  * Gnss position factor
@@ -20,6 +18,9 @@ using GnssFactorPtr = std::shared_ptr<GnssFactor>;
  * in the world frame.
  */
 class GnssFactor : public Factor {
+public:
+  using Ptr = std::shared_ptr<GnssFactor>;
+
 private:
   Vec3 z_W_;       // Measured antenna position in the world frame [m]
   Vec3 r_BA_;      // Antenna position in the body frame (lever arm) [m]
@@ -36,10 +37,10 @@ public:
              const Mat3 &covar);
 
   /** Create the factor of the body pose `T_WB`, the antenna is at `r_BA` */
-  static GnssFactorPtr create(double *T_WB,
-                              const Vec3 &z_W,
-                              const Vec3 &r_BA = Vec3::Zero(),
-                              const Mat3 &covar = Mat3::Identity());
+  static GnssFactor::Ptr create(double *T_WB,
+                                const Vec3 &z_W,
+                                const Vec3 &r_BA = Vec3::Zero(),
+                                const Mat3 &covar = Mat3::Identity());
 
   /** Get covariance matrix */
   Mat3 get_covariance_matrix() const;

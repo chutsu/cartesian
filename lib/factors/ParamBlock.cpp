@@ -1,6 +1,9 @@
 #include "ParamBlock.hpp"
 
+#include "../core/DataType.hpp"
+#include "../core/Macros.hpp"
 #include "../core/SO3.hpp"
+#include "../core/Transform.hpp"
 
 namespace cartesian {
 

@@ -1,7 +1,11 @@
+#include <cmath>
+
 #include <gtest/gtest.h>
 
+#include "core/DataType.hpp"
 #include "core/Logger.hpp"
 #include "core/Plane.hpp"
+#include "core/Statistics.hpp"
 
 namespace cartesian {
 

@@ -1,7 +1,18 @@
 #include "CalibCameraImu.hpp"
 
+#include <iostream>
 #include <optional>
+#include <utility>
 
+#include "../camera/CameraGeometry.hpp"
+#include "../core/Config.hpp"
+#include "../core/LinearAlgebra.hpp"
+#include "../core/Macros.hpp"
+#include "../core/Time.hpp"
+#include "../core/Transform.hpp"
+#include "../imu/ImuGeometry.hpp"
+
+#include "CalibTargetGeometry.hpp"
 #include "SolvePnp.hpp"
 
 namespace cartesian {
@@ -140,7 +151,7 @@ void CalibCameraImu::add_view(const timestamp_t ts, const Mat4 &T_WS) {
 
   // Lambda function - check target overlap between current and previous frame
   auto target_overlap = [](const int camera_id,
-                           const CalibTargetPtr &target,
+                           const CalibTarget::Ptr &target,
                            const CameraBuffers &prev_camera_buffers) {
     if (target->detected() == false) {
       return false;
@@ -159,7 +170,7 @@ void CalibCameraImu::add_view(const timestamp_t ts, const Mat4 &T_WS) {
                                 const timestamp_t ts_k,
                                 const int cam_id,
                                 const int imu_id,
-                                const CalibTargetPtr &target_k) {
+                                const CalibTarget::Ptr &target_k) {
     // Pre-check
     if (target_overlap(cam_id, target_k, prev_camera_buffers) == false) {
       return;
@@ -309,12 +320,12 @@ void CalibCameraImu::print_readout_time(FILE *fp) const {
   fprintf(fp, "\n");
 }
 
-FactorPtr
+Factor::Ptr
 CalibCameraImu::create_camera_error(const timestamp_t ts_km1,
                                     const timestamp_t ts_k,
-                                    const CameraGeometryPtr &camera,
-                                    const ImuGeometryPtr &imu,
-                                    const CalibTargetGeometryPtr &target,
+                                    const CameraGeometry::Ptr &camera,
+                                    const ImuGeometry::Ptr &imu,
+                                    const CalibTargetGeometry::Ptr &target,
                                     double *pose_km1,
                                     double *pose_k,
                                     double *target_pose,
@@ -444,7 +455,7 @@ void CalibCameraImu::add_measurement(const timestamp_t ts,
 
 void CalibCameraImu::add_measurement(const timestamp_t ts,
                                      const int camera_id,
-                                     const CalibTargetPtr &calib_target) {
+                                     const CalibTarget::Ptr &calib_target) {
   // Pre-check
   if (ts != calib_target->ts) {
     FATAL("ts != calib_target->ts");

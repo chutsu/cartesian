@@ -1,9 +1,12 @@
+#include <algorithm>
+
 #include <gtest/gtest.h>
 #include <opencv2/calib3d.hpp>
 #include <opencv2/imgproc.hpp>
 
 #include "calib/checkerboard/Checkerboard.hpp"
 #include "calib/checkerboard/CheckerboardDetector.hpp"
+#include "core/DataType.hpp"
 
 namespace cartesian {
 

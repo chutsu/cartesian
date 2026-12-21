@@ -1,5 +1,7 @@
 #include "ImuFactor.hpp"
 
+#include "../core/Transform.hpp"
+
 namespace cartesian {
 
 void ImuFactor::propagate() {
@@ -54,14 +56,14 @@ Vec3 ImuFactor::get_relative_position() const { return dr_; }
 
 Vec3 ImuFactor::get_relative_velocity() const { return dv_; }
 
-ImuFactorPtr ImuFactor::create(const ImuParams &imu_params_,
-                               const ImuBuffer &imu_buffer_,
-                               double *pose_i,
-                               double *vel_i,
-                               double *bias_i,
-                               double *pose_j,
-                               double *vel_j,
-                               double *bias_j) {
+ImuFactor::Ptr ImuFactor::create(const ImuParams &imu_params_,
+                                 const ImuBuffer &imu_buffer_,
+                                 double *pose_i,
+                                 double *vel_i,
+                                 double *bias_i,
+                                 double *pose_j,
+                                 double *vel_j,
+                                 double *bias_j) {
   std::vector<double *> ptrs{pose_i, vel_i, bias_i, pose_j, vel_j, bias_j};
 
   const auto pose = ParamBlock::POSE;

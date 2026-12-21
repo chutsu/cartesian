@@ -1,4 +1,7 @@
+#include <string>
+
 #include <gtest/gtest.h>
+#include <opencv2/imgcodecs.hpp>
 
 #include "cv/GridDetector.hpp"
 

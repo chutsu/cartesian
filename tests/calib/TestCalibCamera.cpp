@@ -2,15 +2,21 @@
 #include <random>
 
 #include <gtest/gtest.h>
+#include <opencv2/geometry.hpp>
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 
 #include "calib/CalibCamera.hpp"
+#include "core/DataType.hpp"
+#include "core/Geometry.hpp"
+#include "core/LinearAlgebra.hpp"
+#include "core/Statistics.hpp"
+#include "core/Transform.hpp"
 #include "sim/SimCalib.hpp"
 
 namespace cartesian {
 
-static void perturb_camera_intrinsic(CameraGeometryPtr &camera) {
+static void perturb_camera_intrinsic(CameraGeometry::Ptr &camera) {
   auto intrinsic = camera->intrinsic.data();
   intrinsic[0] += randf(0, 100);
   intrinsic[1] += randf(0, 100);
@@ -22,7 +28,7 @@ static void perturb_camera_intrinsic(CameraGeometryPtr &camera) {
   intrinsic[7] = 0.0;
 }
 
-static void perturb_camera_extrinsic(CameraGeometryPtr &camera) {
+static void perturb_camera_extrinsic(CameraGeometry::Ptr &camera) {
   const auto phi = randf(-1.0, 1.0);
   const auto theta = randf(-1.0, 1.0);
   const auto psi = randf(-1.0, 1.0);
@@ -38,7 +44,7 @@ static void perturb_camera_extrinsic(CameraGeometryPtr &camera) {
   extrinsic[6] = quat.w();
 }
 
-static void perturb_camera(CameraGeometryPtr &camera) {
+static void perturb_camera(CameraGeometry::Ptr &camera) {
   perturb_camera_intrinsic(camera);
   if (camera->camera_id != 0) {
     perturb_camera_extrinsic(camera);

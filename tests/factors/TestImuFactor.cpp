@@ -1,9 +1,16 @@
+#include <array>
+#include <iostream>
+
 #include <gtest/gtest.h>
 
 #include "ceres/CeresBlock.hpp"
 #include "ceres/CeresFactor.hpp"
 #include "ceres/PoseManifold.hpp"
+#include "core/DataType.hpp"
+#include "core/LinearAlgebra.hpp"
 #include "core/Logger.hpp"
+#include "core/Time.hpp"
+#include "core/Transform.hpp"
 #include "factors/ImuFactor.hpp"
 #include "imu/ImuBiases.hpp"
 #include "sim/SimCircle.hpp"
@@ -11,21 +18,19 @@
 
 namespace cartesian {
 
-// Forward declaration
-struct TestState;
-using TestStatePtr = std::shared_ptr<TestState>;
-
 /** Pose, velocity and imu biases of a node, as ImuFactor expects */
 struct TestState {
+  using Ptr = std::shared_ptr<TestState>;
+
   VecX pose;
   Vec3 velocity;
   ImuBiases biases;
 
   TestState(const VecX &pose_, const Vec3 &vel) : pose{pose_}, velocity{vel} {}
 
-  static TestStatePtr create(const timestamp_t,
-                             const VecX &pose,
-                             const Vec3 &vel) {
+  static TestState::Ptr create(const timestamp_t,
+                               const VecX &pose,
+                               const Vec3 &vel) {
     return std::make_shared<TestState>(pose, vel);
   }
 
@@ -182,17 +187,17 @@ TEST(ImuFactor, solve) {
 
   // Setup problem
   std::vector<timestamp_t> state_timestamps;
-  std::map<timestamp_t, TestStatePtr> states_gnd;
-  std::map<timestamp_t, TestStatePtr> states_init;
-  std::map<timestamp_t, TestStatePtr> states_est;
-  std::vector<FactorPtr> resblocks;
+  std::map<timestamp_t, TestState::Ptr> states_gnd;
+  std::map<timestamp_t, TestState::Ptr> states_init;
+  std::map<timestamp_t, TestState::Ptr> states_est;
+  std::vector<Factor::Ptr> resblocks;
 
   ceres::Problem::Options prob_options;
   prob_options.manifold_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   prob_options.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   prob_options.loss_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   ceres::Problem problem{prob_options};
-  std::vector<CeresFactorPtr> costs; // Kept alive for ceres
+  std::vector<CeresFactor::Ptr> costs; // Kept alive for ceres
   PoseManifold pose_plus;
 
   const int N = sim.get_num_measurements();

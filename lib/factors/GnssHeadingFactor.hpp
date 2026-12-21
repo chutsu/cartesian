@@ -1,11 +1,9 @@
 #pragma once
+#include "../core/DataType.hpp"
+
 #include "Factor.hpp"
 
 namespace cartesian {
-
-// Forward declaration
-class GnssHeadingFactor;
-using GnssHeadingFactorPtr = std::shared_ptr<GnssHeadingFactor>;
 
 /**
  * Gnss heading factor
@@ -23,6 +21,9 @@ using GnssHeadingFactorPtr = std::shared_ptr<GnssHeadingFactor>;
  * defined for a vertical baseline, `eval` returns false then.
  */
 class GnssHeadingFactor : public Factor {
+public:
+  using Ptr = std::shared_ptr<GnssHeadingFactor>;
+
 private:
   double z_;         // Measured heading in the world frame [rad]
   Vec3 b_B_;         // Baseline direction in the body frame
@@ -38,10 +39,10 @@ public:
                     const double covar);
 
   /** Create the factor of the body pose `T_WB`, the baseline is along `b_B` */
-  static GnssHeadingFactorPtr create(double *T_WB,
-                                     const double z,
-                                     const Vec3 &b_B = Vec3{1.0, 0.0, 0.0},
-                                     const double covar = 1.0);
+  static GnssHeadingFactor::Ptr create(double *T_WB,
+                                       const double z,
+                                       const Vec3 &b_B = Vec3{1.0, 0.0, 0.0},
+                                       const double covar = 1.0);
 
   /** Get covariance */
   double get_covariance() const;

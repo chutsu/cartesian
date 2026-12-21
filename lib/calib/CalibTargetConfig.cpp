@@ -1,18 +1,22 @@
 #include "CalibTargetConfig.hpp"
 
+#include "../core/Macros.hpp"
+
 #include "aprilgrid/AprilGridConfig.hpp"
 #include "charuco/CharucoConfig.hpp"
 #include "checkerboard/CheckerboardConfig.hpp"
+#include "CalibTarget.hpp"
+#include "CalibTargetDetector.hpp"
 
 namespace cartesian {
 
-CalibTargetConfigPtr CalibTargetConfig::parse(const config_t &config,
-                                              const std::string &prefix,
-                                              const int target_id) {
+CalibTargetConfig::Ptr CalibTargetConfig::parse(const config_t &config,
+                                                const std::string &prefix,
+                                                const int target_id) {
   std::string target_type;
   ::cartesian::parse(config, prefix + ".target_type", target_type);
 
-  CalibTargetConfigPtr target_config;
+  CalibTargetConfig::Ptr target_config;
   if (target_type == "aprilgrid") {
     target_config = std::make_shared<AprilGridConfig>();
   } else if (target_type == "checkerboard") {

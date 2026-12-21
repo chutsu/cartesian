@@ -1,8 +1,16 @@
 #include "CalibCamera.hpp"
 
 #include <algorithm>
+#include <iostream>
+#include <utility>
 
+#include "../camera/CameraGeometry.hpp"
+#include "../core/Macros.hpp"
+#include "../core/Transform.hpp"
+#include "../timeline/CalibTargetEvent.hpp"
 #include "../timeline/Timeline.hpp"
+
+#include "CalibTargetGeometry.hpp"
 
 namespace cartesian {
 

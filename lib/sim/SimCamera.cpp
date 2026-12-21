@@ -1,5 +1,10 @@
 #include "SimCamera.hpp"
 
+#include <algorithm>
+
+#include "../core/Geometry.hpp"
+#include "../core/LinearAlgebra.hpp"
+
 namespace cartesian {
 
 /** Radial distortion `thd(th)` of the Kannala-Brandt model */

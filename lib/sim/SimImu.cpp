@@ -1,5 +1,10 @@
 #include "SimImu.hpp"
 
+#include "../core/Macros.hpp"
+#include "../core/Statistics.hpp"
+#include "../core/Time.hpp"
+#include "../core/Transform.hpp"
+
 namespace cartesian {
 
 SimImu::SimImu(const SimTrajectory &trajectory,

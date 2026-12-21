@@ -4,16 +4,9 @@
 #include <string>
 #include <vector>
 
-#include "../core/Core.hpp"
-
 #include "ParamBlock.hpp"
 
 namespace cartesian {
-
-// Forward declaration
-class Factor;
-using FactorPtr = std::shared_ptr<Factor>;
-using FactorPtrs = std::vector<FactorPtr>;
 
 /**
  * Robust loss as the weight it gives to a residual, rho'(s) where s is the
@@ -30,6 +23,10 @@ using RobustLoss = std::function<double(const double)>;
  * in a Ceres problem.
  */
 class Factor {
+public:
+  using Ptr = std::shared_ptr<Factor>;
+  using Ptrs = std::vector<Ptr>;
+
 protected:
   // Data
   std::string type_;

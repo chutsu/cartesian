@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "core/Core.hpp"
+#include "core/DataType.hpp"
 #include "dataset/Kitti.hpp"
 
 namespace cartesian {

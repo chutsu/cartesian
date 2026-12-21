@@ -1,4 +1,7 @@
+#include <array>
+#include <cmath>
 #include <fstream>
+#include <iostream>
 
 #include <gtest/gtest.h>
 #include <pcl/filters/extract_indices.h>
@@ -8,6 +11,7 @@
 #include <pcl/segmentation/sac_segmentation.h>
 
 #include "core/core.hpp"
+#include "core/DataType.hpp"
 
 // Types
 using PointT = pcl::PointXYZI;

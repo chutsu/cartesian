@@ -1,5 +1,13 @@
 #include "Timeline.hpp"
 
+#include <iterator>
+
+#include "../calib/CalibTarget.hpp"
+
+#include "CalibTargetEvent.hpp"
+#include "CameraEvent.hpp"
+#include "ImuEvent.hpp"
+
 namespace cartesian {
 
 Timeline::~Timeline() {
@@ -29,7 +37,7 @@ void Timeline::add(const timestamp_t &ts, const Vec3 &acc, const Vec3 &gyr) {
 
 void Timeline::add(const timestamp_t &ts,
                    const int camera_id,
-                   const CalibTargetPtr &calib_target) {
+                   const CalibTarget::Ptr &calib_target) {
   const int target_id = calib_target->target_id;
   timestamps.insert(ts);
   const auto &target = calib_target;

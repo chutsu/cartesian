@@ -1,6 +1,11 @@
 #include <gtest/gtest.h>
 
+#include "core/DataType.hpp"
+#include "timeline/CalibTargetEvent.hpp"
+#include "timeline/CameraEvent.hpp"
+#include "timeline/ImuEvent.hpp"
 #include "timeline/Timeline.hpp"
+#include "timeline/TimelineEvent.hpp"
 
 namespace cartesian {
 
@@ -28,7 +33,7 @@ TEST(Timeline, CalibTargetEvent) {
   const timestamp_t ts = 0;
   const int camera_id = 0;
   const int target_id = 0;
-  const CalibTargetPtr calib_target;
+  const CalibTarget::Ptr calib_target;
   CalibTargetEvent event(ts, camera_id, target_id, calib_target);
 }
 

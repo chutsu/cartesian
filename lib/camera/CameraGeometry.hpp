@@ -1,19 +1,22 @@
 #pragma once
+#include <memory>
+
+#include "../core/DataType.hpp"
+#include "../core/Transform.hpp"
+
 #include "CameraModel.hpp"
 
 namespace cartesian {
 
-// Forward declaration
-struct CameraGeometry;
-using CameraGeometryPtr = std::shared_ptr<CameraGeometry>;
-
 /** Camera Geometry */
 struct CameraGeometry {
-  int camera_id;               // Camera id
-  CameraModelPtr camera_model; // Projection and distortion
-  Vec2i resolution;            // Image size [px]
-  VecX intrinsic;              // Parameters of the model
-  VecX extrinsic;              // Pose T_C0Ci (x y z qx qy qz qw)
+  using Ptr = std::shared_ptr<CameraGeometry>;
+
+  int camera_id;                 // Camera id
+  CameraModel::Ptr camera_model; // Projection and distortion
+  Vec2i resolution;              // Image size [px]
+  VecX intrinsic;                // Parameters of the model
+  VecX extrinsic;                // Pose T_C0Ci (x y z qx qy qz qw)
 
   CameraGeometry() = delete;
   CameraGeometry(const int camera_id_,
@@ -24,11 +27,11 @@ struct CameraGeometry {
   virtual ~CameraGeometry() = default;
 
   /** Create camera geometry */
-  static CameraGeometryPtr create(const int camera_id,
-                                  const std::string &camera_model,
-                                  const Vec2i &resolution,
-                                  const VecX &intrinsic,
-                                  const VecX &extrinsic = tf_vec());
+  static CameraGeometry::Ptr create(const int camera_id,
+                                    const std::string &camera_model,
+                                    const Vec2i &resolution,
+                                    const VecX &intrinsic,
+                                    const VecX &extrinsic = tf_vec());
 
   /** Set Extrinsic */
   void set_extrinsic(const Mat4 &transform);

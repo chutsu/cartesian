@@ -3,7 +3,9 @@
 #include "ceres/CeresBlock.hpp"
 #include "ceres/CeresFactor.hpp"
 #include "ceres/PoseManifold.hpp"
-#include "core/Core.hpp"
+#include "core/DataType.hpp"
+#include "core/Macros.hpp"
+#include "core/Transform.hpp"
 #include "factors/BetweenFactor.hpp"
 #include "AffineFactor.hpp"
 

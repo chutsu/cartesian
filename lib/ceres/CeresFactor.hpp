@@ -9,10 +9,6 @@
 
 namespace cartesian {
 
-// Forward declaration
-class CeresFactor;
-using CeresFactorPtr = std::shared_ptr<CeresFactor>;
-
 /**
  * Ceres cost function of a `Factor`
  *
@@ -26,18 +22,21 @@ using CeresFactorPtr = std::shared_ptr<CeresFactor>;
  * the problem.
  */
 class CeresFactor : public ceres::CostFunction {
+public:
+  using Ptr = std::shared_ptr<CeresFactor>;
+
 private:
-  FactorPtr factor_;
+  Factor::Ptr factor_;
 
 public:
   /** Constructor */
-  explicit CeresFactor(const FactorPtr &factor);
+  explicit CeresFactor(const Factor::Ptr &factor);
 
   /** Create the cost function of `factor` */
-  static CeresFactorPtr create(const FactorPtr &factor);
+  static CeresFactor::Ptr create(const Factor::Ptr &factor);
 
   /** Get the factor */
-  const FactorPtr &factor() const;
+  const Factor::Ptr &factor() const;
 
   /** Get parameter block pointers of the factor */
   std::vector<double *> get_param_ptrs() const;

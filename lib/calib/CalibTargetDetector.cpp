@@ -2,6 +2,8 @@
 
 #include <opencv2/imgproc.hpp>
 
+#include "CalibTarget.hpp"
+
 namespace cartesian {
 
 CalibTargetDetector::CalibTargetDetector(const bool refine_corners)
