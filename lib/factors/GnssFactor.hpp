@@ -17,18 +17,15 @@ namespace cartesian {
  * The residual is 3D, in meters. `covar` is the covariance of the measurement
  * in the world frame.
  */
-class GnssFactor : public Factor {
-public:
+struct GnssFactor : Factor {
   using Ptr = std::shared_ptr<GnssFactor>;
 
-private:
-  Vec3 z_W_;       // Measured antenna position in the world frame [m]
-  Vec3 r_BA_;      // Antenna position in the body frame (lever arm) [m]
-  Mat3 covar_;     // Measurement covariance in the world frame
-  Mat3 info_;      // Information matrix (inverse of covariance)
-  Mat3 sqrt_info_; // Square root of the information matrix (weights residual)
+  Vec3 z_W;       // Measured antenna position in the world frame [m]
+  Vec3 r_BA;      // Antenna position in the body frame (lever arm) [m]
+  Mat3 covar;     // Measurement covariance in the world frame
+  Mat3 info;      // Information matrix (inverse of covariance)
+  Mat3 sqrt_info; // Square root of the information matrix (weights residual)
 
-public:
   /** Constructor */
   GnssFactor(const std::vector<double *> &param_ptrs,
              const std::vector<ParamBlock::Type> &param_types,

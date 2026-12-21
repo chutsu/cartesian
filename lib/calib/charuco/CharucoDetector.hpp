@@ -11,13 +11,11 @@
 namespace cartesian {
 
 /** ChArUco Detector */
-class CharucoDetector : public CalibTargetDetector {
-private:
-  CharucoConfig config_;
-  cv::aruco::CharucoBoard board_;
-  std::unique_ptr<cv::aruco::CharucoDetector> detector_;
+struct CharucoDetector : CalibTargetDetector {
+  CharucoConfig config;
+  cv::aruco::CharucoBoard board;
+  std::unique_ptr<cv::aruco::CharucoDetector> detector;
 
-public:
   CharucoDetector() = delete;
 
   /**

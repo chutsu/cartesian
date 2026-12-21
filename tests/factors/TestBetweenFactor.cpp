@@ -24,7 +24,7 @@ TEST(BetweenFactor, sizes) {
   const Mat4 T_ij = relative_pose(i, j);
   const Mat6 covar = Mat6::Identity();
   const auto factor = BetweenFactor::create(i.data(), j.data(), T_ij, covar);
-  ASSERT_EQ(factor->num_residuals(), 6);
+  ASSERT_EQ(factor->num_residuals, 6);
   ASSERT_EQ(factor->get_num_params(), 2);
 }
 

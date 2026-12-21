@@ -22,19 +22,16 @@ using RobustLoss = std::function<double(const double)>;
  * parameters, so that any solver can use it. See `CeresFactor` to use a factor
  * in a Ceres problem.
  */
-class Factor {
-public:
+struct Factor {
   using Ptr = std::shared_ptr<Factor>;
   using Ptrs = std::vector<Ptr>;
 
-protected:
   // Data
-  std::string type_;
-  std::vector<double *> param_ptrs_;
-  std::vector<ParamBlock::Type> param_types_;
-  int num_residuals_;
+  std::string type;
+  std::vector<double *> param_ptrs;
+  std::vector<ParamBlock::Type> param_types;
+  int num_residuals;
 
-public:
   /** Constructor */
   Factor() = delete;
   Factor(const std::string &type,
@@ -47,9 +44,6 @@ public:
 
   /** Get type */
   std::string get_type() const;
-
-  /** Get number of residuals */
-  int num_residuals() const;
 
   /** Get number of parameter blocks */
   int get_num_params() const;

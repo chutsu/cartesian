@@ -10,7 +10,7 @@ namespace cartesian {
 
 CheckerboardDetector::CheckerboardDetector(const CheckerboardConfig &config,
                                            const bool refine_corners)
-    : CalibTargetDetector{refine_corners}, config_{config} {}
+    : CalibTargetDetector{refine_corners}, config{config} {}
 
 std::vector<CalibTarget::Ptr>
 CheckerboardDetector::detect(const timestamp_t ts,
@@ -24,10 +24,10 @@ CheckerboardDetector::detect_board(const timestamp_t ts,
                                    const int camera_id,
                                    const cv::Mat &image) const {
   assert(image.channels() == 1);
-  auto target = std::make_shared<Checkerboard>(ts, camera_id, config_);
+  auto target = std::make_shared<Checkerboard>(ts, camera_id, config);
 
   // Detect inner corners, row major
-  const cv::Size pattern{config_.get_inner_cols(), config_.get_inner_rows()};
+  const cv::Size pattern{config.get_inner_cols(), config.get_inner_rows()};
   const int flags = cv::CALIB_CB_EXHAUSTIVE | cv::CALIB_CB_ACCURACY;
   std::vector<cv::Point2f> corners;
   if (cv::findChessboardCornersSB(image, pattern, corners, flags) == false) {
@@ -41,9 +41,9 @@ CheckerboardDetector::detect_board(const timestamp_t ts,
 
   // Refine the corners, in a window of less than half the distance to the
   // nearest neighbouring corner (squares can be small, or foreshortened)
-  if (refine_corners_ && points.size() > 1) {
-    const int rows = config_.get_inner_rows();
-    const int cols = config_.get_inner_cols();
+  if (refine_corners && points.size() > 1) {
+    const int rows = config.get_inner_rows();
+    const int cols = config.get_inner_cols();
     const double ratio = 0.4;
     std::vector<int> half_windows;
     for (int r = 0; r < rows; ++r) {

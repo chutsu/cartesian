@@ -72,8 +72,8 @@ static ExpResult run_calibration(const double gt_time_delay,
 
   // Form result
   ExpResult result;
-  result.estimated_delay = calib.time_delay_;
-  result.abs_error = std::abs(calib.time_delay_ - gt_time_delay);
+  result.estimated_delay = calib.time_delay;
+  result.abs_error = std::abs(calib.time_delay - gt_time_delay);
   result.final_cost = calib.final_cost;
   result.num_iterations = calib.num_iters;
 

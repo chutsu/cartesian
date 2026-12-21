@@ -30,15 +30,13 @@ namespace cartesian {
  * iteratively reweighted least squares, at the linearization point, so that an
  * outlier does not get the full weight of a quadratic in the prior.
  */
-class MarginalizationFactor : public Factor {
-public:
+struct MarginalizationFactor : Factor {
   using Ptr = std::shared_ptr<MarginalizationFactor>;
 
-private:
-  std::vector<int> offsets_; // Offset of each parameter in the tangent space
-  std::vector<VecX> x0_;     // Linearization point of the parameters
-  VecX r0_;                  // Linearized residuals at x0
-  MatX J0_;                  // Linearized jacobians at x0
+  std::vector<int> offsets; // Offset of each parameter in the tangent space
+  std::vector<VecX> x0;     // Linearization point of the parameters
+  VecX r0;                  // Linearized residuals at x0
+  MatX J0;                  // Linearized jacobians at x0
 
   MarginalizationFactor(const std::vector<double *> &param_ptrs,
                         const std::vector<ParamBlock::Type> &param_types,
@@ -50,7 +48,6 @@ private:
   /** Difference of the parameters from the linearization point */
   VecX delta_chi(double const *const *params) const;
 
-public:
   /**
    * Marginalize `marg_params` out of `factors`. Returns nullptr if there is
    * nothing left to put a prior on.
@@ -62,7 +59,7 @@ public:
          const std::vector<RobustLoss> &losses = {});
 
   /** Size of the prior, the dimension of the tangent space of the parameters */
-  int size() const { return static_cast<int>(r0_.size()); }
+  int size() const { return static_cast<int>(r0.size()); }
 
   /** Evaluate the prior and its jacobians w.r.t. the minimal parameters */
   bool eval(double const *const *params,

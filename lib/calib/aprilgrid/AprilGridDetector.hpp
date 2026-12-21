@@ -27,20 +27,19 @@ namespace cartesian {
  * whole tag edges, which are more accurate than a local search around the
  * corner.
  */
-class AprilGridDetector : public CalibTargetDetector {
-private:
+struct AprilGridDetector : CalibTargetDetector {
   // Settings
-  int min_border_dist_ = 5;
-  std::string detector_type_ = "kaess";
-  std::map<int, AprilGridConfig> target_configs_;
-  std::map<int, int> target_lut_; // tag_id, target_id
+  int min_border_dist = 5;
+  std::string detector_type = "kaess";
+  std::map<int, AprilGridConfig> target_configs;
+  std::map<int, int> target_lut; // tag_id, target_id
 
   // Form target lut
   void form_target_lut();
 
   // Ed Olsen's AprilTag detector
-  apriltag_family_t *olsen_tf_ = nullptr;
-  apriltag_detector_t *olsen_detector_ = nullptr;
+  apriltag_family_t *olsen_tf = nullptr;
+  apriltag_detector_t *olsen_detector = nullptr;
 
   void olsen_setup();
   void olsen_cleanup();
@@ -50,7 +49,7 @@ private:
                     std::vector<Vec2> &keypoints);
 
   // Michale Kaess's AprilTag detector
-  std::unique_ptr<ethz_apriltag::TagDetector> kaess_detector_;
+  std::unique_ptr<ethz_apriltag::TagDetector> kaess_detector;
 
   void kaess_setup();
   void kaess_detect(const cv::Mat &image,
@@ -58,7 +57,6 @@ private:
                     std::vector<int> &corner_indicies,
                     std::vector<Vec2> &keypoints);
 
-public:
   /** Constructor / Destructor **/
   AprilGridDetector() = delete;
   AprilGridDetector(const AprilGridConfig &target_config);

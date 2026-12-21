@@ -87,7 +87,7 @@ TEST(ImuFactor, evaluate) {
 
   // Check residual size and parameter block sizes
   auto block_sizes = residual_block->get_param_sizes();
-  ASSERT_EQ(residual_block->num_residuals(), 15);
+  ASSERT_EQ(residual_block->num_residuals, 15);
   ASSERT_EQ(residual_block->get_num_params(), 6);
   ASSERT_EQ(block_sizes[0], 7);
   ASSERT_EQ(block_sizes[1], 3);
@@ -359,7 +359,7 @@ TEST(ImuFactor, sqrt_info_matches_residual_order) {
   }
 
   // sqrt_info' * sqrt_info is the inverse of the covariance of the residual
-  const MatX U = block->sqrt_info_;
+  const MatX U = block->sqrt_info;
   const MatX should_be_identity = P_res * (U.transpose() * U);
   ASSERT_LT((should_be_identity - eye(15)).norm(), 1e-6);
 

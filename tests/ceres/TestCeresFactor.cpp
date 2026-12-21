@@ -199,8 +199,7 @@ TEST(CeresRobustLoss, huber_weight) {
 }
 
 /** Factor that always fails to evaluate */
-class FailingFactor : public Factor {
-public:
+struct FailingFactor : Factor {
   explicit FailingFactor(double *v)
       : Factor{"FailingFactor", {v}, {ParamBlock::VELOCITY}, 2} {}
 

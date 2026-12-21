@@ -15,8 +15,8 @@ CalibCameraFactor::CalibCameraFactor(
     const Vec2 &z,
     const Mat2 &covar)
     : Factor{"CalibCameraFactor", param_ptrs, param_types, 2},
-      camera_geometry_{camera_geometry}, z_{z}, covar_{covar},
-      info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {}
+      camera_geometry{camera_geometry}, z{z}, covar{covar},
+      info{covar.inverse()}, sqrt_info{info.llt().matrixU()} {}
 
 CalibCameraFactor::Ptr
 CalibCameraFactor::create(const CameraGeometry::Ptr &camera,
@@ -52,18 +52,16 @@ CalibCameraFactor::create(const CameraGeometry::Ptr &camera,
   return std::make_shared<CalibCameraFactor>(camera, ptrs, types, z, covar);
 }
 
-bool CalibCameraFactor::valid() const { return valid_; }
-
-Mat2 CalibCameraFactor::get_covariance_matrix() const { return covar_; }
+Mat2 CalibCameraFactor::get_covariance_matrix() const { return covar; }
 
 bool CalibCameraFactor::get_residuals(Vec2 &r) const {
-  r = residuals_;
-  return valid_;
+  r = residuals;
+  return valid;
 }
 
 bool CalibCameraFactor::get_reproj_error(double *error) const {
-  *error = residuals_.norm();
-  return valid_;
+  *error = residuals.norm();
+  return valid;
 }
 
 bool CalibCameraFactor::eval(double const *const *params,
@@ -74,37 +72,37 @@ bool CalibCameraFactor::eval(double const *const *params,
   const Eigen::Map<const Vec3> p_Tj(params[1], 3);
   const Mat4 T_T0Tj = tf(params[2]);
   const Mat4 T_C0Ci = tf(params[3]);
-  const int intrinsic_size = camera_geometry_->intrinsic.size();
+  const int intrinsic_size = camera_geometry->intrinsic.size();
   const Eigen::Map<const VecX> intrinsic(params[4], intrinsic_size);
 
   // Transform and project point to image plane
-  valid_ = true;
+  valid = true;
   // -- Transform point from fiducial frame to camera-n
   const Mat4 T_CiC0 = tf_inv(T_C0Ci);
   const Mat4 T_CiTj = T_CiC0 * T_C0T0 * T_T0Tj;
   const Vec3 p_Ci = tf_point(T_CiTj, p_Tj);
   // -- Project point from camera frame to image plane
-  const auto camera_model = camera_geometry_->camera_model;
-  const Vec2i resolution = camera_geometry_->resolution;
+  const auto camera_model = camera_geometry->camera_model;
+  const Vec2i resolution = camera_geometry->resolution;
   Vec2 z_hat;
   if (camera_model->project(resolution, intrinsic, p_Ci, z_hat) != 0) {
-    valid_ = false;
+    valid = false;
   }
 
   // Residual, zero if the point does not project into the image
   Eigen::Map<Vec2> r(res);
-  if (valid_) {
-    r = sqrt_info_ * (z_ - z_hat);
-    residuals_ = z_ - z_hat;
+  if (valid) {
+    r = sqrt_info * (z - z_hat);
+    residuals = z - z_hat;
   } else {
     r.setZero();
-    residuals_.setZero();
+    residuals.setZero();
   }
 
   // Jacobians
   MatX Jhw;
-  if (valid_) {
-    Jhw = -1.0 * sqrt_info_ * camera_model->project_jacobian(intrinsic, p_Ci);
+  if (valid) {
+    Jhw = -1.0 * sqrt_info * camera_model->project_jacobian(intrinsic, p_Ci);
   }
   if (jacs == nullptr) {
     return true;
@@ -115,7 +113,7 @@ bool CalibCameraFactor::eval(double const *const *params,
     Eigen::Map<Mat<2, 6, Eigen::RowMajor>> J(jacs[0]);
     J.setZero();
 
-    if (valid_) {
+    if (valid) {
       const Mat3 C_CiC0 = tf_rot(T_CiC0);
       const Mat3 C_C0T0 = tf_rot(T_C0T0);
       const Vec3 p_T0 = tf_point(T_T0Tj, p_Tj);
@@ -129,7 +127,7 @@ bool CalibCameraFactor::eval(double const *const *params,
     Eigen::Map<Mat<2, 3, Eigen::RowMajor>> J(jacs[1]);
     J.setZero();
 
-    if (valid_) {
+    if (valid) {
       const Mat3 C_CiTj = tf_rot(T_CiTj);
       J = Jhw * C_CiTj;
     }
@@ -140,7 +138,7 @@ bool CalibCameraFactor::eval(double const *const *params,
     Eigen::Map<Mat<2, 6, Eigen::RowMajor>> J(jacs[2]);
     J.setZero();
 
-    if (valid_) {
+    if (valid) {
       const Mat3 C_CiT0 = tf_rot(T_CiC0 * T_C0T0);
       const Mat3 C_T0Tj = tf_rot(T_T0Tj);
       J.block(0, 0, 2, 3) = Jhw * C_CiT0;
@@ -153,7 +151,7 @@ bool CalibCameraFactor::eval(double const *const *params,
     Eigen::Map<Mat<2, 6, Eigen::RowMajor>> J(jacs[3]);
     J.setZero();
 
-    if (valid_) {
+    if (valid) {
       const Mat3 C_CiC0 = tf_rot(T_CiC0);
       const Mat3 C_C0Ci = C_CiC0.transpose();
       const Vec3 p_C0 = tf_point(T_C0T0 * T_T0Tj, p_Tj);
@@ -169,8 +167,8 @@ bool CalibCameraFactor::eval(double const *const *params,
     Eigen::Map<MatXRowMajor> J(jacs[4], 2, intrinsic_size);
     J.setZero();
 
-    if (valid_) {
-      J = -1 * sqrt_info_ * camera_model->params_jacobian(intrinsic, p_Ci);
+    if (valid) {
+      J = -1 * sqrt_info * camera_model->params_jacobian(intrinsic, p_Ci);
     }
   }
 

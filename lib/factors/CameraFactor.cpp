@@ -13,8 +13,8 @@ CameraFactor::CameraFactor(const CameraGeometry::Ptr &camera_geometry,
                            const Vec2 &z,
                            const Mat2 &covar)
     : Factor{"CameraFactor", param_ptrs, param_types, 2},
-      camera_geometry_{camera_geometry}, z_{z}, covar_{covar},
-      info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {}
+      camera_geometry{camera_geometry}, z{z}, covar{covar},
+      info{covar.inverse()}, sqrt_info{info.llt().matrixU()} {}
 
 CameraFactor::Ptr CameraFactor::create(const CameraGeometry::Ptr &camera,
                                        double *T_WB,
@@ -36,18 +36,16 @@ CameraFactor::Ptr CameraFactor::create(const CameraGeometry::Ptr &camera,
   return std::make_shared<CameraFactor>(camera, ptrs, types, z, covar);
 }
 
-bool CameraFactor::valid() const { return valid_; }
-
-Mat2 CameraFactor::get_covariance_matrix() const { return covar_; }
+Mat2 CameraFactor::get_covariance_matrix() const { return covar; }
 
 bool CameraFactor::get_residuals(Vec2 &r) const {
-  r = residuals_;
-  return valid_;
+  r = residuals;
+  return valid;
 }
 
 bool CameraFactor::get_reproj_error(double *error) const {
-  *error = residuals_.norm();
-  return valid_;
+  *error = residuals.norm();
+  return valid;
 }
 
 bool CameraFactor::eval(double const *const *params,
@@ -60,32 +58,32 @@ bool CameraFactor::eval(double const *const *params,
   Eigen::Map<const VecX> intrinsic(params[3], 8);           // Camera parameters
 
   // Transform and project point to image plane
-  valid_ = true;
+  valid = true;
   // -- Transform point from world frame to camera
   const Mat4 T_CiW = T_BCi.inverse() * T_WB.inverse();
   const Vec3 p_Ci = tf_point(T_CiW, p_W);
   // -- Project point from camera frame to image plane
-  const auto camera_model = camera_geometry_->camera_model;
-  const Vec2i resolution = camera_geometry_->resolution;
+  const auto camera_model = camera_geometry->camera_model;
+  const Vec2i resolution = camera_geometry->resolution;
   Vec2 z_hat;
   if (camera_model->project(resolution, intrinsic, p_Ci, z_hat) != 0) {
-    valid_ = false;
+    valid = false;
   }
 
   // Residual, zero if the point does not project into the image
   Eigen::Map<Vec2> r(res);
-  if (valid_) {
-    r = sqrt_info_ * (z_ - z_hat);
-    residuals_ = z_ - z_hat;
+  if (valid) {
+    r = sqrt_info * (z - z_hat);
+    residuals = z - z_hat;
   } else {
     r.setZero();
-    residuals_.setZero();
+    residuals.setZero();
   }
 
   // Jacobians
   MatX Jhw;
-  if (valid_) {
-    Jhw = -1.0 * sqrt_info_ * camera_model->project_jacobian(intrinsic, p_Ci);
+  if (valid) {
+    Jhw = -1.0 * sqrt_info * camera_model->project_jacobian(intrinsic, p_Ci);
   }
   if (jacs == nullptr) {
     return true;
@@ -96,7 +94,7 @@ bool CameraFactor::eval(double const *const *params,
     Eigen::Map<Mat<2, 6, Eigen::RowMajor>> J(jacs[0]);
     J.setZero();
 
-    if (valid_) {
+    if (valid) {
       const Mat3 C_WB = tf_rot(T_WB);
       const Mat3 C_CiW = tf_rot(T_BCi.inverse() * T_WB.inverse());
       const Vec3 r_WB = tf_trans(T_WB);
@@ -110,7 +108,7 @@ bool CameraFactor::eval(double const *const *params,
     Eigen::Map<Mat<2, 3, Eigen::RowMajor>> J(jacs[1]);
     J.setZero();
 
-    if (valid_) {
+    if (valid) {
       const Mat3 C_CiW = tf_rot(T_BCi.inverse() * T_WB.inverse());
       J = Jhw * C_CiW;
     }
@@ -121,7 +119,7 @@ bool CameraFactor::eval(double const *const *params,
     Eigen::Map<Mat<2, 6, Eigen::RowMajor>> J(jacs[2]);
     J.setZero();
 
-    if (valid_) {
+    if (valid) {
       const Mat4 T_CiB = T_BCi.inverse();
       const Mat3 C_CiB = tf_rot(T_CiB);
       const Mat3 C_BCi = tf_rot(T_BCi);
@@ -135,8 +133,8 @@ bool CameraFactor::eval(double const *const *params,
     Eigen::Map<Mat<2, 8, Eigen::RowMajor>> J(jacs[3]);
     J.setZero();
 
-    if (valid_) {
-      J = -1.0 * sqrt_info_ * camera_model->params_jacobian(intrinsic, p_Ci);
+    if (valid) {
+      J = -1.0 * sqrt_info * camera_model->params_jacobian(intrinsic, p_Ci);
     }
   }
 

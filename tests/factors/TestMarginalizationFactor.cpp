@@ -24,19 +24,19 @@ struct LinearFactor : Factor {
             double *res,
             double **jacs) const override {
     Eigen::Map<Vec3> e(res);
-    const Eigen::Map<const Vec3> x_last(params[param_ptrs_.size() - 1]);
+    const Eigen::Map<const Vec3> x_last(params[param_ptrs.size() - 1]);
     e = x_last - d;
-    if (param_ptrs_.size() == 2) {
+    if (param_ptrs.size() == 2) {
       e -= Eigen::Map<const Vec3>(params[0]);
     }
     if (jacs) {
       const auto sign = [](const int i, const int n) {
         return (i == n - 1) ? 1.0 : -1.0;
       };
-      for (size_t i = 0; i < param_ptrs_.size(); i++) {
+      for (size_t i = 0; i < param_ptrs.size(); i++) {
         if (jacs[i]) {
           Eigen::Map<Eigen::Matrix<double, 3, 3, Eigen::RowMajor>> J(jacs[i]);
-          J = sign(i, param_ptrs_.size()) * Mat3::Identity();
+          J = sign(i, param_ptrs.size()) * Mat3::Identity();
         }
       }
     }
@@ -84,13 +84,13 @@ struct DenseFactor : Factor {
   VecX c;
 
   DenseFactor(const std::vector<double *> &ptrs,
-              const std::vector<MatX> &A_,
+              const std::vector<MatX> &A,
               const VecX &c_)
       : Factor{"DenseFactor",
                ptrs,
                std::vector<ParamBlock::Type>(ptrs.size(), ParamBlock::POINT),
                static_cast<int>(c_.size())},
-        A{A_}, c{c_} {}
+        A{A}, c{c_} {}
 
   bool eval(double const *const *params,
             double *res,

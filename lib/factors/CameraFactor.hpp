@@ -17,34 +17,31 @@ namespace cartesian {
  *
  * where `T_BCi` is the camera extrinsic, the pose of the camera in the body
  * frame. The residual is 2D, in pixels, weighted by the square root
- * information of the pixel covariance. `valid()` is false if `p_Ci` does not
+ * information of the pixel covariance. `valid` is false if `p_Ci` does not
  * project into the image, and the residual and Jacobians are zero then. The
  * camera extrinsic and intrinsic are parameters of the factor, they can be
  * held constant.
  *
  * Parameters, in order: T_WB, p_W, T_BCi, intrinsic.
  */
-class CameraFactor : public Factor {
-public:
+struct CameraFactor : Factor {
   using Ptr = std::shared_ptr<CameraFactor>;
 
-private:
   // Config
-  CameraGeometry::Ptr camera_geometry_;
+  CameraGeometry::Ptr camera_geometry;
 
   // Measurement
-  Vec2 z_;
+  Vec2 z;
 
   // Noise model
-  Mat2 covar_;
-  Mat2 info_;
-  Mat2 sqrt_info_;
+  Mat2 covar;
+  Mat2 info;
+  Mat2 sqrt_info;
 
   // Evaluation
-  mutable bool valid_ = true;
-  mutable Vec2 residuals_;
+  mutable bool valid = true;
+  mutable Vec2 residuals;
 
-public:
   /** Constructor */
   CameraFactor(const CameraGeometry::Ptr &camera_geometry,
                const std::vector<double *> &param_ptrs,
@@ -58,9 +55,6 @@ public:
                                   double *p_W,
                                   const Vec2 &z,
                                   const Mat2 &covar);
-
-  /** Is point reprojection valid? */
-  bool valid() const;
 
   /** Get covariance matrix */
   Mat2 get_covariance_matrix() const;

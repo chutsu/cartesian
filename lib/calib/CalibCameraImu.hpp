@@ -22,11 +22,11 @@ struct CalibCameraImu : CalibProblem {
   double final_cost = 0.0;
 
   // Rolling shutter readout time [s], the pixel on row `v` of an image with
-  // `height` rows is captured `readout_time_ * v / height` after the first row.
+  // `height` rows is captured `readout_time * v / height` after the first row.
   // It is the initial estimate if `estimate_readout_time`, otherwise it is the
   // known readout time and held constant, 0 for a global shutter
-  double readout_time_ = 0.0;
-  bool readout_time_added_ = false;
+  double readout_time = 0.0;
+  bool readout_time_added = false;
 
   // Residuals
   using CameraResiduals = std::map<int, Factor::Ptrs>;
@@ -38,7 +38,7 @@ struct CalibCameraImu : CalibProblem {
   // State
   bool imu_started = false;
   bool camera_started = false;
-  timestamp_t camera_ts_ = 0; // Time of the latest camera measurement
+  timestamp_t camera_ts = 0; // Time of the latest camera measurement
   bool initialized = false;
 
   // Buffers

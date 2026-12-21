@@ -11,14 +11,11 @@
 namespace cartesian {
 
 /** Calibration target detector */
-class CalibTargetDetector {
-public:
+struct CalibTargetDetector {
   using Ptr = std::shared_ptr<CalibTargetDetector>;
 
-protected:
-  bool refine_corners_ = true; // Refine the detected corners to sub-pixel
+  bool refine_corners = true; // Refine the detected corners to sub-pixel
 
-public:
   /** Constructors / Destructors */
   CalibTargetDetector(const bool refine_corners = true);
   virtual ~CalibTargetDetector() = default;

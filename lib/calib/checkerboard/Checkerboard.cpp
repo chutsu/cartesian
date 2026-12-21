@@ -14,13 +14,13 @@ namespace cartesian {
 
 Checkerboard::Checkerboard(const timestamp_t &ts,
                            const int camera_id,
-                           const CheckerboardConfig &config_)
+                           const CheckerboardConfig &config)
     : CalibTarget{"checkerboard",
                   ts,
                   camera_id,
-                  config_.target_id,
-                  config_.get_object_points()},
-      config{config_} {}
+                  config.target_id,
+                  config.get_object_points()},
+      config{config} {}
 
 int Checkerboard::save(const fs::path &save_path) const {
   return CalibTarget::save_corners(save_path,

@@ -198,7 +198,7 @@ TEST(CalibCameraFactor, evaluate) {
 
   // Check residual size and parameter block sizes
   auto block_sizes = resblock->get_param_sizes();
-  ASSERT_EQ(resblock->num_residuals(), 2);
+  ASSERT_EQ(resblock->num_residuals, 2);
   ASSERT_EQ(block_sizes[0], 7); // Relative camera pose T_C0T0
   ASSERT_EQ(block_sizes[1], 3); // Target point p_Tj
   ASSERT_EQ(block_sizes[2], 7); // Target extrinsic T_T0Tj

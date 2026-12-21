@@ -20,17 +20,14 @@ namespace cartesian {
  * [rad^2]. Only the rotation of the pose is constrained. The heading is not
  * defined for a vertical baseline, `eval` returns false then.
  */
-class GnssHeadingFactor : public Factor {
-public:
+struct GnssHeadingFactor : Factor {
   using Ptr = std::shared_ptr<GnssHeadingFactor>;
 
-private:
-  double z_;         // Measured heading in the world frame [rad]
-  Vec3 b_B_;         // Baseline direction in the body frame
-  double covar_;     // Measurement variance [rad^2]
-  double sqrt_info_; // Square root of the information (weights residual)
+  double z;         // Measured heading in the world frame [rad]
+  Vec3 b_B;         // Baseline direction in the body frame
+  double covar;     // Measurement variance [rad^2]
+  double sqrt_info; // Square root of the information (weights residual)
 
-public:
   /** Constructor */
   GnssHeadingFactor(const std::vector<double *> &param_ptrs,
                     const std::vector<ParamBlock::Type> &param_types,

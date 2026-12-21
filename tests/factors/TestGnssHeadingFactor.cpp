@@ -22,7 +22,7 @@ static double heading(const Vec7 &pose, const Vec3 &b_B) {
 TEST(GnssHeadingFactor, sizes) {
   Vec7 pose = setup_pose();
   const auto factor = GnssHeadingFactor::create(pose.data(), 0.5);
-  ASSERT_EQ(factor->num_residuals(), 1);
+  ASSERT_EQ(factor->num_residuals, 1);
   ASSERT_EQ(factor->get_num_params(), 1);
   ASSERT_EQ(factor->get_param_sizes()[0], 7);
 }

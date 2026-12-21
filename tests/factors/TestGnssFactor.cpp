@@ -13,7 +13,7 @@ static Vec7 setup_pose() {
 TEST(GnssFactor, sizes) {
   Vec7 pose = setup_pose();
   const auto factor = GnssFactor::create(pose.data(), Vec3{1.0, 2.0, 3.0});
-  ASSERT_EQ(factor->num_residuals(), 3);
+  ASSERT_EQ(factor->num_residuals, 3);
   ASSERT_EQ(factor->get_num_params(), 1);
   ASSERT_EQ(factor->get_param_sizes()[0], 7);
 }

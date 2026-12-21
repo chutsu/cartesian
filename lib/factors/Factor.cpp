@@ -66,26 +66,24 @@ Factor::Factor(const std::string &type,
                const std::vector<double *> &param_ptrs,
                const std::vector<ParamBlock::Type> &param_types,
                const int num_residuals)
-    : type_{type}, param_ptrs_{param_ptrs}, param_types_{param_types},
-      num_residuals_{num_residuals} {}
+    : type{type}, param_ptrs{param_ptrs}, param_types{param_types},
+      num_residuals{num_residuals} {}
 
-int Factor::num_residuals() const { return num_residuals_; }
-
-int Factor::get_num_params() const { return param_ptrs_.size(); }
+int Factor::get_num_params() const { return param_ptrs.size(); }
 
 const std::vector<ParamBlock::Type> &Factor::get_param_types() const {
-  return param_types_;
+  return param_types;
 }
 
 std::vector<int> Factor::get_param_sizes() const {
   std::vector<int> sizes;
-  for (const auto type : param_types_) {
-    sizes.push_back(ParamBlock::get_param_size(type));
+  for (const auto param_type : param_types) {
+    sizes.push_back(ParamBlock::get_param_size(param_type));
   }
   return sizes;
 }
 
-std::vector<double *> Factor::get_param_ptrs() const { return param_ptrs_; }
+std::vector<double *> Factor::get_param_ptrs() const { return param_ptrs; }
 
 bool Factor::check_jacobian(const int param_idx,
                             const std::string &jac_name,
@@ -93,30 +91,30 @@ bool Factor::check_jacobian(const int param_idx,
                             const double tol,
                             const bool verbose) const {
   // Setup
-  const int r_size = num_residuals();
-  const size_t num_params = param_ptrs_.size();
+  const int r_size = num_residuals;
+  const size_t num_params = param_ptrs.size();
 
   // Jacobians
   double **jac_ptrs = (double **) calloc(num_params, sizeof(double *));
   for (size_t i = 0; i < num_params; i++) {
-    const int local_size = ParamBlock::get_local_size(param_types_[i]);
+    const int local_size = ParamBlock::get_local_size(param_types[i]);
     const auto jac_size = r_size * local_size;
     jac_ptrs[i] = (double *) calloc(jac_size, sizeof(double));
   }
 
   // Base-line
   VecX r = zeros(r_size, 1);
-  eval(param_ptrs_.data(), r.data(), jac_ptrs);
+  eval(param_ptrs.data(), r.data(), jac_ptrs);
 
   // Finite difference
-  double *param = param_ptrs_[param_idx];
-  const auto param_type = param_types_[param_idx];
+  double *param = param_ptrs[param_idx];
+  const auto param_type = param_types[param_idx];
   const int param_local_size = ParamBlock::get_local_size(param_type);
   MatX fdiff = zeros(r_size, param_local_size);
   VecX r_fd = zeros(r_size, 1);
   for (int i = 0; i < param_local_size; i++) {
     ParamBlock::perturb(param_type, i, step, param);
-    eval(param_ptrs_.data(), r_fd.data(), nullptr);
+    eval(param_ptrs.data(), r_fd.data(), nullptr);
     fdiff.col(i) = (r_fd - r) / step;
     ParamBlock::perturb(param_type, i, -step, param);
   }

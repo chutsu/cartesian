@@ -25,9 +25,9 @@ CalibCameraImu::CalibCameraImu(const std::string &config_file)
   config_t config{config_file};
   const bool has_readout_time = yaml_has_key(config, "readout_time");
   if (has_readout_time) {
-    parse(config, "readout_time", readout_time_);
-    if (readout_time_ < 0.0 || readout_time_ > 0.1) {
-      const double t = readout_time_;
+    parse(config, "readout_time", readout_time);
+    if (readout_time < 0.0 || readout_time > 0.1) {
+      const double t = readout_time;
       const char *f = config_file.c_str();
       FATAL("Invalid readout_time [%f] in [%s], expected [0, 0.1] s!", t, f);
     }
@@ -275,10 +275,10 @@ void CalibCameraImu::add_view(const timestamp_t ts, const Mat4 &T_WS) {
   const auto [ts_km1, ts_k] = last_two_keys(poses);
 
   // Add time delay and readout time parameters
-  if (time_delay_added_ == false) {
+  if (time_delay_added == false) {
     add_time_delay();
   }
-  if (use_readout_time() && readout_time_added_ == false) {
+  if (use_readout_time() && readout_time_added == false) {
     add_readout_time();
   }
 
@@ -298,25 +298,25 @@ void CalibCameraImu::add_view(const timestamp_t ts, const Mat4 &T_WS) {
 }
 
 void CalibCameraImu::add_readout_time() {
-  if (readout_time_added_) {
+  if (readout_time_added) {
     return;
   }
 
   // The readout time of a camera is positive and below 100 ms
-  problem->AddParameterBlock(&readout_time_, 1);
-  problem->SetParameterLowerBound(&readout_time_, 0, 0.0);
-  problem->SetParameterUpperBound(&readout_time_, 0, 0.1);
+  problem->AddParameterBlock(&readout_time, 1);
+  problem->SetParameterLowerBound(&readout_time, 0, 0.0);
+  problem->SetParameterUpperBound(&readout_time, 0, 0.1);
 
-  readout_time_added_ = true;
+  readout_time_added = true;
 }
 
 bool CalibCameraImu::use_readout_time() const {
-  return estimate_readout_time || readout_time_ != 0.0;
+  return estimate_readout_time || readout_time != 0.0;
 }
 
 void CalibCameraImu::print_readout_time(FILE *fp) const {
   fprintf(fp, "readout_time:\n");
-  fprintf(fp, "  data: %f  # [s]\n", readout_time_);
+  fprintf(fp, "  data: %f  # [s]\n", readout_time);
   fprintf(fp, "\n");
 }
 
@@ -343,7 +343,7 @@ CalibCameraImu::create_camera_error(const timestamp_t ts_km1,
     mode = CalibCameraImuFactor::POSE_INTERP;
   }
 
-  double *readout_time = use_readout_time() ? &readout_time_ : nullptr;
+  double *readout_ptr = use_readout_time() ? &readout_time : nullptr;
   return CalibCameraImuFactor::create(mode,
                                       ts_km1,
                                       ts_k,
@@ -357,7 +357,7 @@ CalibCameraImu::create_camera_error(const timestamp_t ts_km1,
                                       point_id,
                                       z_k,
                                       eye(2),
-                                      readout_time);
+                                      readout_ptr);
 }
 
 void CalibCameraImu::add_imu_error(const timestamp_t ts_km1,
@@ -438,7 +438,7 @@ void CalibCameraImu::add_measurement(const timestamp_t ts,
   // The view is added with this imu measurement, which is the first one at or
   // after the images. Stamp it with the time of the images, not the imu
   // measurement, otherwise the views are late by up to one imu period.
-  const timestamp_t view_ts = camera_ts_;
+  const timestamp_t view_ts = camera_ts;
 
   // Add view
   if (initialized == false) {
@@ -469,7 +469,7 @@ void CalibCameraImu::add_measurement(const timestamp_t ts,
   // Add to camera buffer
   const auto target_id = calib_target->target_id;
   camera_buffers[camera_id][target_id] = calib_target;
-  camera_ts_ = ts;
+  camera_ts = ts;
   camera_started = true;
 
   return;
@@ -488,8 +488,8 @@ void CalibCameraImu::solve() {
   for (auto &[target_id, target] : target_geometries) {
     problem->SetParameterBlockConstant(target->extrinsic.data());
   }
-  if (readout_time_added_ && estimate_readout_time == false) {
-    problem->SetParameterBlockConstant(&readout_time_);
+  if (readout_time_added && estimate_readout_time == false) {
+    problem->SetParameterBlockConstant(&readout_time);
   }
 
   if (verbose) {

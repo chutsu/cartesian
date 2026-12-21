@@ -528,19 +528,19 @@ double *CalibProblem::get_imu_biases_ptr(const timestamp_t ts) {
  ****************************************************************************/
 
 void CalibProblem::add_time_delay() {
-  if (time_delay_added_) {
+  if (time_delay_added) {
     return;
   }
 
-  problem->AddParameterBlock(&time_delay_, 1);
-  problem->SetParameterLowerBound(&time_delay_, 0, -0.1);
-  problem->SetParameterUpperBound(&time_delay_, 0, 0.1);
-  // problem->SetParameterBlockConstant(&time_delay_);
+  problem->AddParameterBlock(&time_delay, 1);
+  problem->SetParameterLowerBound(&time_delay, 0, -0.1);
+  problem->SetParameterUpperBound(&time_delay, 0, 0.1);
+  // problem->SetParameterBlockConstant(&time_delay);
 
-  time_delay_added_ = true;
+  time_delay_added = true;
 }
 
-double *CalibProblem::get_time_delay_ptr() { return &time_delay_; }
+double *CalibProblem::get_time_delay_ptr() { return &time_delay; }
 
 /*******************************************************************************
  * CERES
@@ -549,13 +549,13 @@ double *CalibProblem::get_time_delay_ptr() { return &time_delay_; }
 ceres::ResidualBlockId
 CalibProblem::add_residual_block(const Factor::Ptr &factor) {
   const auto block = add_factor(*problem, factor);
-  cost_functions_[block.id] = block.cost;
+  cost_functions[block.id] = block.cost;
   return block.id;
 }
 
 void CalibProblem::remove_residual_block(const ceres::ResidualBlockId id) {
   problem->RemoveResidualBlock(id);
-  cost_functions_.erase(id);
+  cost_functions.erase(id);
 }
 
 /*******************************************************************************
@@ -626,7 +626,7 @@ void CalibProblem::print_imu_geometries(FILE *fp, const bool max_digits) const {
 }
 void CalibProblem::print_time_delay(FILE *fp) const {
   fprintf(fp, "time_delay:\n");
-  fprintf(fp, "  data: %f  # [s]\n", time_delay_);
+  fprintf(fp, "  data: %f  # [s]\n", time_delay);
   fprintf(fp, "\n");
 }
 

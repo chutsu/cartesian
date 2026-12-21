@@ -20,7 +20,7 @@ MarginalizationFactor::MarginalizationFactor(
              param_ptrs,
              param_types,
              static_cast<int>(r0.size())},
-      offsets_{offsets}, x0_{x0}, r0_{r0}, J0_{J0} {}
+      offsets{offsets}, x0{x0}, r0{r0}, J0{J0} {}
 
 MarginalizationFactor::Ptr
 MarginalizationFactor::create(const Factor::Ptrs &factors,
@@ -69,7 +69,7 @@ MarginalizationFactor::create(const Factor::Ptrs &factors,
     const auto &factor = factors[k];
     const auto ptrs = factor->get_param_ptrs();
     const auto &param_types = factor->get_param_types();
-    const int r_size = factor->num_residuals();
+    const int r_size = factor->num_residuals;
 
     std::vector<MatXRowMajor> jacs;
     std::vector<double *> jac_ptrs;
@@ -172,10 +172,10 @@ MarginalizationFactor::create(const Factor::Ptrs &factors,
 }
 
 VecX MarginalizationFactor::delta_chi(double const *const *params) const {
-  VecX dx = VecX::Zero(r0_.size());
-  for (size_t i = 0; i < param_ptrs_.size(); i++) {
-    double *dx_i = dx.data() + offsets_[i];
-    ParamBlock::minus(param_types_[i], params[i], x0_[i].data(), dx_i);
+  VecX dx = VecX::Zero(r0.size());
+  for (size_t i = 0; i < param_ptrs.size(); i++) {
+    double *dx_i = dx.data() + offsets[i];
+    ParamBlock::minus(param_types[i], params[i], x0[i].data(), dx_i);
   }
   return dx;
 }
@@ -183,18 +183,18 @@ VecX MarginalizationFactor::delta_chi(double const *const *params) const {
 bool MarginalizationFactor::eval(double const *const *params,
                                  double *res,
                                  double **jacs) const {
-  Eigen::Map<VecX> e(res, r0_.size());
-  e = r0_ + J0_ * delta_chi(params);
+  Eigen::Map<VecX> e(res, r0.size());
+  e = r0 + J0 * delta_chi(params);
 
   // First estimate jacobians
   if (jacs != nullptr) {
-    for (size_t i = 0; i < param_ptrs_.size(); i++) {
+    for (size_t i = 0; i < param_ptrs.size(); i++) {
       if (jacs[i] == nullptr) {
         continue;
       }
-      const int local_size = ParamBlock::get_local_size(param_types_[i]);
-      Eigen::Map<MatXRowMajor> J(jacs[i], r0_.size(), local_size);
-      J = J0_.middleCols(offsets_[i], local_size);
+      const int local_size = ParamBlock::get_local_size(param_types[i]);
+      Eigen::Map<MatXRowMajor> J(jacs[i], r0.size(), local_size);
+      J = J0.middleCols(offsets[i], local_size);
     }
   }
 

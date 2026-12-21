@@ -9,11 +9,9 @@
 namespace cartesian {
 
 /** Checkerboard Detector */
-class CheckerboardDetector : public CalibTargetDetector {
-private:
-  CheckerboardConfig config_;
+struct CheckerboardDetector : CalibTargetDetector {
+  CheckerboardConfig config;
 
-public:
   CheckerboardDetector() = delete;
 
   /**

@@ -20,10 +20,9 @@ CalibCameraImuFactor::CalibCameraImuFactor(
     const std::vector<ParamBlock::Type> &param_types,
     const Vec2 &z_k,
     const Mat2 &covar)
-    : Factor{"CalibCameraImuFactor", param_ptrs, param_types, 2}, mode_{mode},
-      camera_geometry_{camera_geometry}, ts_km1_{ts_km1}, ts_k_{ts_k},
-      z_k_{z_k}, covar_{covar}, info_{covar.inverse()},
-      sqrt_info_{info_.llt().matrixU()} {}
+    : Factor{"CalibCameraImuFactor", param_ptrs, param_types, 2}, mode{mode},
+      camera_geometry{camera_geometry}, ts_km1{ts_km1}, ts_k{ts_k}, z_k{z_k},
+      covar{covar}, info{covar.inverse()}, sqrt_info{info.llt().matrixU()} {}
 
 CalibCameraImuFactor::Ptr
 CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,
@@ -120,21 +119,19 @@ void CalibCameraImuFactor::zero_jacobians(double **jacs) const {
     return;
   }
 
-  for (size_t i = 0; i < param_types_.size(); i++) {
+  for (size_t i = 0; i < param_types.size(); i++) {
     if (jacs[i] != nullptr) {
-      const int local_size = ParamBlock::get_local_size(param_types_[i]);
-      Eigen::Map<MatXRowMajor>(jacs[i], num_residuals_, local_size).setZero();
+      const int local_size = ParamBlock::get_local_size(param_types[i]);
+      Eigen::Map<MatXRowMajor>(jacs[i], num_residuals, local_size).setZero();
     }
   }
 }
 
-bool CalibCameraImuFactor::valid() const { return valid_; }
-
-Mat2 CalibCameraImuFactor::get_covariance_matrix() const { return covar_; }
+Mat2 CalibCameraImuFactor::get_covariance_matrix() const { return covar; }
 
 bool CalibCameraImuFactor::get_residuals(Vec2 &r) const {
-  r = residuals_;
-  return valid_;
+  r = residuals;
+  return valid;
 }
 
 bool CalibCameraImuFactor::eval_std(double const *const *params,
@@ -156,28 +153,28 @@ bool CalibCameraImuFactor::eval_std(double const *const *params,
   const Mat4 T_CiTj = T_CiC0 * T_C0S * T_SW * T_WT0 * T_T0Tj;
   const Vec3 p_Ci = tf_point(T_CiTj, p_Tj);
   // -- Project point from camera frame to image plane
-  valid_ = true;
-  const auto camera_model = camera_geometry_->camera_model;
-  const Vec2i resolution = camera_geometry_->resolution;
+  valid = true;
+  const auto camera_model = camera_geometry->camera_model;
+  const Vec2i resolution = camera_geometry->resolution;
   Vec2 z_hat;
   if (camera_model->project(resolution, intrinsic, p_Ci, z_hat) != 0) {
-    valid_ = false;
+    valid = false;
     Eigen::Map<Vec2> r(res);
     r.setZero();
-    residuals_.setZero();
+    residuals.setZero();
     zero_jacobians(jacs);
     return true;
   }
 
   // Residual
   Eigen::Map<Vec2> r(res);
-  r = sqrt_info_ * (z_k_ - z_hat);
-  residuals_ = z_k_ - z_hat;
+  r = sqrt_info * (z_k - z_hat);
+  residuals = z_k - z_hat;
 
   // Jacobians
   const MatX Jh = camera_model->project_jacobian(intrinsic, p_Ci);
-  const MatX Jhw = -1.0 * sqrt_info_ * Jh;
-  if (jacs == nullptr || !valid_) {
+  const MatX Jhw = -1.0 * sqrt_info * Jh;
+  if (jacs == nullptr || !valid) {
     return true;
   }
 
@@ -192,7 +189,7 @@ bool CalibCameraImuFactor::eval_std(double const *const *params,
 
     Eigen::Map<Mat<2, 6, Eigen::RowMajor>> J(jacs[0]);
     J.setZero();
-    if (valid_) {
+    if (valid) {
       J.block<2, 3>(0, 0) = Jhw * -C_CiW;
       J.block<2, 3>(0, 3) = Jhw * -C_CiW * skew(p_W - r_WS) * -C_WS;
     }
@@ -207,7 +204,7 @@ bool CalibCameraImuFactor::eval_std(double const *const *params,
 
     Eigen::Map<Mat<2, 6, Eigen::RowMajor>> J(jacs[1]);
     J.setZero();
-    if (valid_) {
+    if (valid) {
       J.block<2, 3>(0, 0) = Jhw * C_CiW;
       J.block<2, 3>(0, 3) = Jhw * C_CiW * -C_WT0 * skew(p_T0);
     }
@@ -218,7 +215,7 @@ bool CalibCameraImuFactor::eval_std(double const *const *params,
     Eigen::Map<Mat<2, 3, Eigen::RowMajor>> J(jacs[2]);
     J.setZero();
 
-    if (valid_) {
+    if (valid) {
       const Mat3 C_CiTj = tf_rot(T_CiTj);
       J = Jhw * C_CiTj;
     }
@@ -232,7 +229,7 @@ bool CalibCameraImuFactor::eval_std(double const *const *params,
 
     Eigen::Map<Mat<2, 6, Eigen::RowMajor>> J(jacs[3]);
     J.setZero();
-    if (valid_) {
+    if (valid) {
       J.block<2, 3>(0, 0) = Jhw * C_CiT0;
       J.block<2, 3>(0, 3) = Jhw * C_CiT0 * -C_T0Tj * skew(p_Tj);
     }
@@ -246,7 +243,7 @@ bool CalibCameraImuFactor::eval_std(double const *const *params,
 
     Eigen::Map<Mat<2, 6, Eigen::RowMajor>> J(jacs[4]);
     J.setZero();
-    if (valid_) {
+    if (valid) {
       J.block<2, 3>(0, 0) = Jhw * C_CiC0;
       J.block<2, 3>(0, 3) = Jhw * C_CiC0 * -C_C0S * skew(p_S);
     }
@@ -261,7 +258,7 @@ bool CalibCameraImuFactor::eval_std(double const *const *params,
 
     Eigen::Map<Mat<2, 6, Eigen::RowMajor>> J(jacs[5]);
     J.setZero();
-    if (valid_) {
+    if (valid) {
       J.block<2, 3>(0, 0) = Jhw * -C_CiC0;
       J.block<2, 3>(0, 3) = Jhw * -C_CiC0 * skew(p_C0 - r_C0Ci) * -C_C0Ci;
     }
@@ -271,8 +268,8 @@ bool CalibCameraImuFactor::eval_std(double const *const *params,
   if (jacs[6]) {
     Eigen::Map<Mat<2, 8, Eigen::RowMajor>> J(jacs[6]);
     J.setZero();
-    if (valid_) {
-      J = -1.0 * sqrt_info_ * camera_model->params_jacobian(intrinsic, p_Ci);
+    if (valid) {
+      J = -1.0 * sqrt_info * camera_model->params_jacobian(intrinsic, p_Ci);
     }
   }
 
@@ -296,8 +293,8 @@ bool CalibCameraImuFactor::eval_pi(double const *const *params,
   // Rolling shutter, the pixel row v of the measurement is captured at
   // ts_k + td + readout * v / height. The row is the measured one, not the
   // projected one, so that the delay does not depend on the state
-  const bool rolling_shutter = param_types_.size() > 9;
-  const double row_ratio = z_k_.y() / camera_geometry_->resolution.y();
+  const bool rolling_shutter = param_types.size() > 9;
+  const double row_ratio = z_k.y() / camera_geometry->resolution.y();
   const double readout = rolling_shutter ? params[9][0] : 0.0;
   const double delay = time_delay + readout * row_ratio;
 
@@ -309,7 +306,7 @@ bool CalibCameraImuFactor::eval_pi(double const *const *params,
   //
   // where alpha = delay / dt, and w the rotation from k-1 to k in the
   // sensor frame
-  const double dt = ts2sec(ts_k_ - ts_km1_);
+  const double dt = ts2sec(ts_k - ts_km1);
   const double alpha = delay / dt;
   const Vec3 r_km1 = tf_trans(T_WS_km1);
   const Vec3 r_k = tf_trans(T_WS_k);
@@ -323,27 +320,27 @@ bool CalibCameraImuFactor::eval_pi(double const *const *params,
   const Mat4 T_WS_delayed = tf(C_delayed, r_delayed);
 
   // Transform and project point to image plane
-  valid_ = true;
+  valid = true;
   const Mat4 T_CiC0 = tf_inv(T_C0Ci);
   const Mat4 T_SW = tf_inv(T_WS_delayed);
   const Mat4 T_CiTj = T_CiC0 * T_C0S * T_SW * T_WT0 * T_T0Tj;
   const Vec3 p_Ci = tf_point(T_CiTj, p_Tj);
-  const auto camera_model = camera_geometry_->camera_model;
-  const Vec2i resolution = camera_geometry_->resolution;
+  const auto camera_model = camera_geometry->camera_model;
+  const Vec2i resolution = camera_geometry->resolution;
   Vec2 z_hat;
   if (camera_model->project(resolution, intrinsic, p_Ci, z_hat) != 0) {
-    valid_ = false;
+    valid = false;
     Eigen::Map<Vec2> r(res);
     r.setZero();
-    residuals_.setZero();
+    residuals.setZero();
     zero_jacobians(jacs);
     return true;
   }
 
   // Residuals
   Eigen::Map<Vec2> r(res);
-  r = sqrt_info_ * (z_k_ - z_hat);
-  residuals_ = z_k_ - z_hat;
+  r = sqrt_info * (z_k - z_hat);
+  residuals = z_k - z_hat;
 
   // Jacobians
   const Mat4 T_CiS = T_CiC0 * T_C0S;
@@ -351,12 +348,12 @@ bool CalibCameraImuFactor::eval_pi(double const *const *params,
   const Mat3 C_CiW = tf_rot(T_CiW);
   const Vec3 p_W = tf_point(T_WT0 * T_T0Tj, p_Tj);
   const MatX Jh = camera_model->project_jacobian(intrinsic, p_Ci);
-  const MatX Jhw = -1.0 * sqrt_info_ * Jh;
+  const MatX Jhw = -1.0 * sqrt_info * Jh;
   // Evaluate now: `auto` would keep an expression that refers to the temporary
   // matrix of skew(), which is gone after this statement
   const Mat<2, 3> J_std_trans = Jhw * -C_CiW;
   const Mat<2, 3> J_std_rot = Jhw * -C_CiW * skew(p_W - r_delayed) * -C_delayed;
-  if (jacs == nullptr || !valid_) {
+  if (jacs == nullptr || !valid) {
     return true;
   }
 
@@ -438,7 +435,7 @@ bool CalibCameraImuFactor::eval_pi(double const *const *params,
   if (jacs[6]) {
     Eigen::Map<Mat<2, 8, Eigen::RowMajor>> J(jacs[6]);
     J.setZero();
-    J = -1.0 * sqrt_info_ * camera_model->params_jacobian(intrinsic, p_Ci);
+    J = -1.0 * sqrt_info * camera_model->params_jacobian(intrinsic, p_Ci);
   }
 
   // -- Time-delay Jacobian
@@ -472,7 +469,7 @@ bool CalibCameraImuFactor::eval_pi(double const *const *params,
 bool CalibCameraImuFactor::eval(double const *const *params,
                                 double *res,
                                 double **jacs) const {
-  switch (mode_) {
+  switch (mode) {
     case STANDARD: return eval_std(params, res, jacs);
     case POSE_INTERP: return eval_pi(params, res, jacs);
     default: throw std::runtime_error("Invalid mode!");

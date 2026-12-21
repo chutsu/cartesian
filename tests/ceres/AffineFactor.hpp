@@ -5,24 +5,22 @@
 namespace cartesian {
 
 /** Residual `A * v - b` of a velocity, its jacobian is `A` */
-class AffineFactor : public Factor {
-private:
-  Eigen::Matrix<double, 2, 3> A_;
-  Vec2 b_;
+struct AffineFactor : Factor {
+  Eigen::Matrix<double, 2, 3> A;
+  Vec2 b;
 
-public:
   AffineFactor(double *v, const Eigen::Matrix<double, 2, 3> &A, const Vec2 &b)
-      : Factor{"AffineFactor", {v}, {ParamBlock::VELOCITY}, 2}, A_{A}, b_{b} {}
+      : Factor{"AffineFactor", {v}, {ParamBlock::VELOCITY}, 2}, A{A}, b{b} {}
 
   bool eval(double const *const *params,
             double *res,
             double **jacs = nullptr) const override {
     const Eigen::Map<const Vec3> v(params[0]);
     Eigen::Map<Vec2> r(res);
-    r = A_ * v - b_;
+    r = A * v - b;
     if (jacs != nullptr && jacs[0] != nullptr) {
       Eigen::Map<Eigen::Matrix<double, 2, 3, Eigen::RowMajor>> J(jacs[0]);
-      J = A_;
+      J = A;
     }
     return true;
   }

@@ -238,7 +238,7 @@ TEST(CalibCameraImuFactor, evaluate) {
 
   // Check residual size and parameter block sizes
   auto block_sizes = res->get_param_sizes();
-  ASSERT_EQ(res->num_residuals(), 2);
+  ASSERT_EQ(res->num_residuals, 2);
   ASSERT_EQ(block_sizes[0], 7); // Sensor pose
   ASSERT_EQ(block_sizes[1], 7); // Target pose
   ASSERT_EQ(block_sizes[2], 3); // Target point
@@ -323,7 +323,7 @@ TEST(CalibCameraImuFactor, evaluate_pose_interp) {
                                           z_k,
                                           covar);
 
-  ASSERT_EQ(res->num_residuals(), 2);
+  ASSERT_EQ(res->num_residuals, 2);
   ASSERT_EQ(res->get_num_params(), 9);
 
   // Check Jacobians of every parameter block
@@ -411,7 +411,7 @@ TEST(CalibCameraImuFactor, invalid_projection_has_zero_residual_and_jacobians) {
     Vec2 r;
     double jac_norm = 0.0;
     eval_invalid(factor, r, jac_norm);
-    ASSERT_TRUE(factor->valid());
+    ASSERT_TRUE(factor->valid);
     ASSERT_GT(r.norm(), 1e-3);
     ASSERT_GT(jac_norm, 1e-3);
 
@@ -419,14 +419,14 @@ TEST(CalibCameraImuFactor, invalid_projection_has_zero_residual_and_jacobians) {
     pose_k = tf_vec(tf(euler321(Vec3{0.0, M_PI, 0.0}), Vec3{0.0, 0.0, 0.0}));
     pose_km1 = pose_k;
     eval_invalid(factor, r, jac_norm);
-    ASSERT_FALSE(factor->valid());
+    ASSERT_FALSE(factor->valid);
     ASSERT_NEAR(r.norm(), 0.0, 1e-12);
     ASSERT_NEAR(jac_norm, 0.0, 1e-12);
 
     // No Jacobians asked for is fine
     const auto ptrs = factor->get_param_ptrs();
     ASSERT_TRUE(factor->eval(ptrs.data(), r.data(), nullptr));
-    ASSERT_FALSE(factor->valid());
+    ASSERT_FALSE(factor->valid);
   }
 }
 

@@ -105,7 +105,7 @@ TEST(CameraFactor, invalid_projection_has_zero_residual_and_recovers) {
 
   // In front of the camera
   ASSERT_TRUE(factor->eval(ptrs.data(), r.data(), jacs));
-  ASSERT_TRUE(factor->valid());
+  ASSERT_TRUE(factor->valid);
   ASSERT_NEAR(r.norm(), Vec2(5.0, -3.0).norm(), 1e-6);
 
   // Behind the camera, the residual and Jacobians are zero
@@ -113,14 +113,14 @@ TEST(CameraFactor, invalid_projection_has_zero_residual_and_recovers) {
   point = -point_valid;
   J.setConstant(1.0);
   ASSERT_TRUE(factor->eval(ptrs.data(), r.data(), jacs));
-  ASSERT_FALSE(factor->valid());
+  ASSERT_FALSE(factor->valid);
   ASSERT_NEAR(r.norm(), 0.0, 1e-12);
   ASSERT_NEAR(J.norm(), 0.0, 1e-12);
 
   // Back in front of the camera, the factor is valid again
   point = point_valid;
   ASSERT_TRUE(factor->eval(ptrs.data(), r.data(), jacs));
-  ASSERT_TRUE(factor->valid());
+  ASSERT_TRUE(factor->valid);
   ASSERT_NEAR(r.norm(), Vec2(5.0, -3.0).norm(), 1e-6);
 }
 

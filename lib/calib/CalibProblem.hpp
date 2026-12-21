@@ -48,8 +48,8 @@ struct CalibProblem {
   std::map<timestamp_t, Vec3> velocities;
   std::map<timestamp_t, ImuBiases> imu_biases;
   Vec7 target_pose;
-  double time_delay_ = 0.0;
-  bool time_delay_added_ = false;
+  double time_delay = 0.0;
+  bool time_delay_added = false;
 
   std::map<int, CalibTargetData> camera_data;
   std::map<int, ImuBuffer> imu_data;
@@ -60,7 +60,7 @@ struct CalibProblem {
   // Ceres
   ceres::Problem::Options prob_options;
   std::shared_ptr<ceres::Problem> problem;
-  std::map<ceres::ResidualBlockId, CeresFactor::Ptr> cost_functions_;
+  std::map<ceres::ResidualBlockId, CeresFactor::Ptr> cost_functions;
   PoseManifold pose_plus;
   TiltManifold tilt_plus;
 

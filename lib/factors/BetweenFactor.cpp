@@ -10,9 +10,8 @@ BetweenFactor::BetweenFactor(const std::vector<double *> &param_ptrs,
                              const std::vector<ParamBlock::Type> &param_types,
                              const Mat4 &T_ij,
                              const Mat6 &covar)
-    : Factor{"BetweenFactor", param_ptrs, param_types, 6}, T_ij_{T_ij},
-      covar_{covar}, info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {
-}
+    : Factor{"BetweenFactor", param_ptrs, param_types, 6}, T_ij{T_ij},
+      covar{covar}, info{covar.inverse()}, sqrt_info{info.llt().matrixU()} {}
 
 BetweenFactor::Ptr BetweenFactor::create(double *T_i,
                                          double *T_j,
@@ -25,7 +24,7 @@ BetweenFactor::Ptr BetweenFactor::create(double *T_i,
   return std::make_shared<BetweenFactor>(param_ptrs, param_types, T_ij, covar);
 }
 
-Mat6 BetweenFactor::get_covariance_matrix() const { return covar_; }
+Mat6 BetweenFactor::get_covariance_matrix() const { return covar; }
 
 bool BetweenFactor::eval(double const *const *params,
                          double *res,
@@ -35,8 +34,8 @@ bool BetweenFactor::eval(double const *const *params,
   const Mat4 T_j = tf(params[1]);
   const Mat3 C_i = tf_rot(T_i);
   const Mat3 C_j = tf_rot(T_j);
-  const Mat3 C_ij = tf_rot(T_ij_);
-  const Vec3 r_ij = tf_trans(T_ij_);
+  const Mat3 C_ij = tf_rot(T_ij);
+  const Vec3 r_ij = tf_trans(T_ij);
 
   // Residual
   const Vec3 r_pred = C_i.transpose() * (tf_trans(T_j) - tf_trans(T_i));
@@ -45,7 +44,7 @@ bool BetweenFactor::eval(double const *const *params,
   Vec6 e;
   e << e_r, e_C;
   Eigen::Map<Vec6> r(res);
-  r = sqrt_info_ * e;
+  r = sqrt_info * e;
 
   // Jacobians w.r.t. [dr, dalpha] of the poses, with C * exp(dalpha)
   if (jacs != nullptr) {
@@ -55,13 +54,13 @@ bool BetweenFactor::eval(double const *const *params,
       J.block<3, 3>(0, 0) = -C_i.transpose();
       J.block<3, 3>(0, 3) = skew(r_pred);
       J.block<3, 3>(3, 3) = -Jr_inv * C_j.transpose() * C_i;
-      Eigen::Map<MatXRowMajor>(jacs[0], 6, 6) = sqrt_info_ * J;
+      Eigen::Map<MatXRowMajor>(jacs[0], 6, 6) = sqrt_info * J;
     }
     if (jacs[1] != nullptr) {
       Mat6 J = Mat6::Zero();
       J.block<3, 3>(0, 0) = C_i.transpose();
       J.block<3, 3>(3, 3) = Jr_inv;
-      Eigen::Map<MatXRowMajor>(jacs[1], 6, 6) = sqrt_info_ * J;
+      Eigen::Map<MatXRowMajor>(jacs[1], 6, 6) = sqrt_info * J;
     }
   }
 

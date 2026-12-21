@@ -8,7 +8,7 @@
 namespace cartesian {
 
 CeresFactor::CeresFactor(const Factor::Ptr &factor) : factor_{factor} {
-  set_num_residuals(factor_->num_residuals());
+  set_num_residuals(factor_->num_residuals);
   auto block_sizes = mutable_parameter_block_sizes();
   for (const auto param_type : factor_->get_param_types()) {
     block_sizes->push_back(ParamBlock::get_param_size(param_type));
@@ -28,7 +28,7 @@ std::vector<double *> CeresFactor::get_param_ptrs() const {
 bool CeresFactor::Evaluate(double const *const *params,
                            double *res,
                            double **jacs) const {
-  const int r_size = factor_->num_residuals();
+  const int r_size = factor_->num_residuals;
   const int num_params = factor_->get_num_params();
   const auto &param_types = factor_->get_param_types();
 

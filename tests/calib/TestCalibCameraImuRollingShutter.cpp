@@ -102,7 +102,7 @@ static ReadoutResult run_calibration(const double gt_readout,
   calib.verbose = false;
   calib.estimate_time_delay = true;
   calib.estimate_readout_time = estimate_readout_time;
-  calib.readout_time_ = initial_readout;
+  calib.readout_time = initial_readout;
 
   calib.add_target(sim.target_configs[0], sim.targets.at(0).extrinsic);
   const auto &camera = sim.cameras.at(0);
@@ -141,7 +141,7 @@ static ReadoutResult run_calibration(const double gt_readout,
   calib.solve();
 
   const double cost = calib.final_cost;
-  return ReadoutResult{calib.readout_time_, calib.time_delay_, cost};
+  return ReadoutResult{calib.readout_time, calib.time_delay, cost};
 }
 
 TEST(CalibCameraImu, readout_time_is_not_estimated_by_default) {
@@ -259,14 +259,14 @@ static std::string write_config(const std::string &name,
 TEST(CalibCameraImu, readout_time_from_config) {
   CalibCameraImu calib{write_config("with", "readout_time: 0.02")};
   ASSERT_TRUE(calib.estimate_readout_time);
-  ASSERT_NEAR(calib.readout_time_, 0.02, 1e-12);
+  ASSERT_NEAR(calib.readout_time, 0.02, 1e-12);
 }
 
 TEST(CalibCameraImu, known_readout_time_from_config) {
   const char *lines = "readout_time: 0.02\nestimate_readout_time: false";
   CalibCameraImu calib{write_config("known", lines)};
   ASSERT_FALSE(calib.estimate_readout_time);
-  ASSERT_NEAR(calib.readout_time_, 0.02, 1e-12);
+  ASSERT_NEAR(calib.readout_time, 0.02, 1e-12);
   ASSERT_TRUE(calib.use_readout_time());
 }
 
@@ -274,19 +274,19 @@ TEST(CalibCameraImu, estimate_readout_time_from_config) {
   const char *lines = "readout_time: 0.02\nestimate_readout_time: true";
   CalibCameraImu estimated{write_config("estimate", lines)};
   ASSERT_TRUE(estimated.estimate_readout_time);
-  ASSERT_NEAR(estimated.readout_time_, 0.02, 1e-12);
+  ASSERT_NEAR(estimated.readout_time, 0.02, 1e-12);
 
   // Without an initial value it starts at 0
   const char *line = "estimate_readout_time: true";
   CalibCameraImu from_zero{write_config("from_zero", line)};
   ASSERT_TRUE(from_zero.estimate_readout_time);
-  ASSERT_EQ(from_zero.readout_time_, 0.0);
+  ASSERT_EQ(from_zero.readout_time, 0.0);
 }
 
 TEST(CalibCameraImu, no_readout_time_in_config_is_a_global_shutter) {
   CalibCameraImu calib{write_config("without", "")};
   ASSERT_FALSE(calib.estimate_readout_time);
-  ASSERT_EQ(calib.readout_time_, 0.0);
+  ASSERT_EQ(calib.readout_time, 0.0);
   ASSERT_FALSE(calib.use_readout_time());
 }
 

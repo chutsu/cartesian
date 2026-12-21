@@ -22,14 +22,11 @@ extern "C" {
 namespace cartesian {
 
 /** AprilGrid */
-class AprilGrid : public CalibTarget {
-public:
+struct AprilGrid : CalibTarget {
   using Ptr = std::shared_ptr<AprilGrid>;
 
-private:
-  AprilGridConfig config_;
+  AprilGridConfig config;
 
-public:
   /*****************************************************************************
    * CONSTRUCTORS
    ***************************************************************************/

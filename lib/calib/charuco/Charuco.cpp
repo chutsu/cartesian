@@ -14,13 +14,13 @@ namespace cartesian {
 
 Charuco::Charuco(const timestamp_t &ts,
                  const int camera_id,
-                 const CharucoConfig &config_)
+                 const CharucoConfig &config)
     : CalibTarget{"charuco",
                   ts,
                   camera_id,
-                  config_.target_id,
-                  config_.get_object_points()},
-      config{config_} {}
+                  config.target_id,
+                  config.get_object_points()},
+      config{config} {}
 
 int Charuco::save(const fs::path &save_path) const {
   const auto rows = std::to_string(config.rows);

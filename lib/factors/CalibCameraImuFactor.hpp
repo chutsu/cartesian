@@ -25,7 +25,7 @@ namespace cartesian {
  * extrinsic and `T_C0Ci` the camera extrinsic, both w.r.t. camera 0. The
  * residual is 2D, in pixels, weighted by the square root information of the
  * pixel covariance. The residual and the Jacobians are zero if `p_Ci` does not
- * project into the image (see `valid()`).
+ * project into the image (see `valid`).
  *
  * The mode selects the sensor pose `T_WS`:
  *
@@ -50,8 +50,7 @@ namespace cartesian {
  * Parameters, in order: T_WS_k, T_WT0, p_Tj, T_T0Tj, T_C0S, T_C0Ci, intrinsic,
  * and for POSE_INTERP also td, T_WS_km1 and, for a rolling shutter, readout.
  */
-class CalibCameraImuFactor : public Factor {
-public:
+struct CalibCameraImuFactor : Factor {
   using Ptr = std::shared_ptr<CalibCameraImuFactor>;
 
   /** Factor mode, selects how the reprojection error is computed */
@@ -60,29 +59,27 @@ public:
     POSE_INTERP // Interpolated pose
   };
 
-private:
   // Config
-  Mode mode_ = STANDARD;                // Factor mode
-  CameraGeometry::Ptr camera_geometry_; // Camera geometry
+  Mode mode = STANDARD;                // Factor mode
+  CameraGeometry::Ptr camera_geometry; // Camera geometry
 
   // Measurement
-  timestamp_t ts_km1_; // Previous timestamp
-  timestamp_t ts_k_;   // Current timestamp
-  Vec2 z_k_;           // Measured pixel
+  timestamp_t ts_km1; // Previous timestamp
+  timestamp_t ts_k;   // Current timestamp
+  Vec2 z_k;           // Measured pixel
 
   // Noise model
-  Mat2 covar_;     // Covariance
-  Mat2 info_;      // Information
-  Mat2 sqrt_info_; // Sqrt information
+  Mat2 covar;     // Covariance
+  Mat2 info;      // Information
+  Mat2 sqrt_info; // Sqrt information
 
   // Evaluation
-  mutable bool valid_ = true; // Last eval validity
-  mutable Vec2 residuals_;    // Last residuals
+  mutable bool valid = true; // Last eval validity
+  mutable Vec2 residuals;    // Last residuals
 
   /** Zero the Jacobians that are asked for, the point is not valid */
   void zero_jacobians(double **jacs) const;
 
-public:
   /** Constructor, `z_k` is the measured pixel and `covar` its covariance */
   CalibCameraImuFactor(const Mode mode,
                        const timestamp_t ts_km1,
@@ -113,9 +110,6 @@ public:
          const Vec2 &z_k,
          const Mat2 &covar = eye(2),
          double *readout_time = nullptr);
-
-  /** True if the point projected into the camera in the last evaluation */
-  bool valid() const;
 
   /** Get the covariance of the pixel measurement */
   Mat2 get_covariance_matrix() const;

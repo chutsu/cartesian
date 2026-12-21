@@ -16,10 +16,10 @@ make_detector_params(const bool refine_corners) {
 
 CharucoDetector::CharucoDetector(const CharucoConfig &config,
                                  const bool refine_corners)
-    : CalibTargetDetector{refine_corners}, config_{config},
-      board_{charuco_board(config)},
-      detector_{std::make_unique<
-          cv::aruco::CharucoDetector>(board_,
+    : CalibTargetDetector{refine_corners}, config{config}, board{charuco_board(
+                                                               config)},
+      detector{std::make_unique<
+          cv::aruco::CharucoDetector>(board,
                                       cv::aruco::CharucoParameters{},
                                       make_detector_params(refine_corners))} {}
 
@@ -33,11 +33,11 @@ Charuco::Ptr CharucoDetector::detect_board(const timestamp_t ts,
                                            const int camera_id,
                                            const cv::Mat &image) const {
   assert(image.channels() == 1);
-  auto target = std::make_shared<Charuco>(ts, camera_id, config_);
+  auto target = std::make_shared<Charuco>(ts, camera_id, config);
 
   std::vector<cv::Point2f> corners;
   std::vector<int> ids;
-  detector_->detectBoard(image, corners, ids);
+  detector->detectBoard(image, corners, ids);
 
   // OpenCV's ChArUco corners are half a pixel off in x and y, with respect to
   // the convention where the center of pixel (0, 0) is at (0, 0) (measured on
@@ -51,12 +51,12 @@ Charuco::Ptr CharucoDetector::detect_board(const timestamp_t ts,
   // nearest neighbouring corner. The markers inside the squares are close to
   // the corners, so the window has to be small: the error is lowest with 0.2
   // and grows quickly beyond 0.3.
-  if (refine_corners_ && points.size() > 1) {
+  if (refine_corners && points.size() > 1) {
     std::map<int, size_t> index; // corner id -> index
     for (size_t i = 0; i < ids.size(); ++i) {
       index[ids[i]] = i;
     }
-    const int row_corners = config_.cols - 1;
+    const int row_corners = config.cols - 1;
     const double ratio = 0.2;
     std::vector<int> half_windows(points.size(), 0);
     for (const auto &[id, i] : index) {

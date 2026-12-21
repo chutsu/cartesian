@@ -20,20 +20,17 @@ namespace cartesian {
  * root information. `covar` is the covariance of the measurement in the same
  * order.
  */
-class BetweenFactor : public Factor {
-public:
+struct BetweenFactor : Factor {
   using Ptr = std::shared_ptr<BetweenFactor>;
 
-private:
   // Measurement
-  Mat4 T_ij_; // Measured pose of frame `j` relative to frame `i`
+  Mat4 T_ij; // Measured pose of frame `j` relative to frame `i`
 
   // Noise model
-  Mat6 covar_;     // Covariance of the measurement, [r, C] order
-  Mat6 info_;      // Information matrix, inverse of the covariance
-  Mat6 sqrt_info_; // Square root information, used to weight the residual
+  Mat6 covar;     // Covariance of the measurement, [r, C] order
+  Mat6 info;      // Information matrix, inverse of the covariance
+  Mat6 sqrt_info; // Square root information, used to weight the residual
 
-public:
   /** Constructor */
   BetweenFactor(const std::vector<double *> &param_ptrs,
                 const std::vector<ParamBlock::Type> &param_types,

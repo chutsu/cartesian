@@ -55,7 +55,6 @@ struct CalibTarget {
   /** Save target */
   virtual int save(const fs::path &save_path) const = 0;
 
-protected:
   /**
    * Save target to file, `config` are the lines (without the trailing newline)
    * describing the target configuration, e.g. "rows 8"

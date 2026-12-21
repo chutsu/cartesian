@@ -10,9 +10,8 @@ GnssFactor::GnssFactor(const std::vector<double *> &param_ptrs,
                        const Vec3 &z_W,
                        const Vec3 &r_BA,
                        const Mat3 &covar)
-    : Factor{"GnssFactor", param_ptrs, param_types, 3}, z_W_{z_W}, r_BA_{r_BA},
-      covar_{covar}, info_{covar.inverse()}, sqrt_info_{info_.llt().matrixU()} {
-}
+    : Factor{"GnssFactor", param_ptrs, param_types, 3}, z_W{z_W}, r_BA{r_BA},
+      covar{covar}, info{covar.inverse()}, sqrt_info{info.llt().matrixU()} {}
 
 GnssFactor::Ptr GnssFactor::create(double *T_WB,
                                    const Vec3 &z_W,
@@ -23,7 +22,7 @@ GnssFactor::Ptr GnssFactor::create(double *T_WB,
   return std::make_shared<GnssFactor>(ptrs, types, z_W, r_BA, covar);
 }
 
-Mat3 GnssFactor::get_covariance_matrix() const { return covar_; }
+Mat3 GnssFactor::get_covariance_matrix() const { return covar; }
 
 bool GnssFactor::eval(double const *const *params,
                       double *res,
@@ -32,18 +31,18 @@ bool GnssFactor::eval(double const *const *params,
   const Mat4 T_WB = tf(params[0]);
   const Mat3 C_WB = tf_rot(T_WB);
   const Vec3 r_WB = tf_trans(T_WB);
-  const Vec3 r_WA = r_WB + C_WB * r_BA_;
+  const Vec3 r_WA = r_WB + C_WB * r_BA;
 
   // Residual
   Eigen::Map<Vec3> r(res);
-  r = sqrt_info_ * (r_WA - z_W_);
+  r = sqrt_info * (r_WA - z_W);
 
   // Jacobian w.r.t. [dr, dalpha] of the pose, with C_WB * exp(dalpha)
   if (jacs != nullptr && jacs[0] != nullptr) {
     Eigen::Map<MatXRowMajor> J(jacs[0], 3, 6);
     J.setZero();
-    J.block<3, 3>(0, 0) = sqrt_info_ * Mat3::Identity();
-    J.block<3, 3>(0, 3) = sqrt_info_ * -C_WB * skew(r_BA_);
+    J.block<3, 3>(0, 0) = sqrt_info * Mat3::Identity();
+    J.block<3, 3>(0, 3) = sqrt_info * -C_WB * skew(r_BA);
   }
 
   return true;

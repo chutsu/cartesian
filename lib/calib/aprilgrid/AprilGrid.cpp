@@ -19,21 +19,21 @@ AprilGrid::AprilGrid(const timestamp_t &ts,
                   camera_id,
                   config.target_id,
                   config.get_object_points()},
-      config_{config} {}
+      config{config} {}
 
 // CONFIG //////////////////////////////////////////////////////////////////////
 
-AprilGridConfig AprilGrid::get_config() const { return config_; }
+AprilGridConfig AprilGrid::get_config() const { return config; }
 
-int AprilGrid::get_tag_rows() const { return config_.tag_rows; }
+int AprilGrid::get_tag_rows() const { return config.tag_rows; }
 
-int AprilGrid::get_tag_cols() const { return config_.tag_cols; }
+int AprilGrid::get_tag_cols() const { return config.tag_cols; }
 
-double AprilGrid::get_tag_size() const { return config_.tag_size; }
+double AprilGrid::get_tag_size() const { return config.tag_size; }
 
-double AprilGrid::get_tag_spacing() const { return config_.tag_spacing; }
+double AprilGrid::get_tag_spacing() const { return config.tag_spacing; }
 
-int AprilGrid::get_tag_id_offset() const { return config_.tag_id_offset; }
+int AprilGrid::get_tag_id_offset() const { return config.tag_id_offset; }
 
 // GEOMETRY ////////////////////////////////////////////////////////////////////
 
