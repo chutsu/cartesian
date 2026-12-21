@@ -15,12 +15,12 @@ namespace cartesian {
  *
  * Preintegrates the imu measurements in `imu_buffer` between the two
  * timestamps (see `propagate`) and constrains the state of `j` w.r.t. `i`.
- * The state is three parameter blocks, the pose `T_WS` (`POSE`), the velocity
- * `v_WS` (`VELOCITY`) and the biases [acc, gyr] (`IMU_BIASES`, see
- * `ImuBiases`), so the parameters are: pose i, velocity i, biases i, pose j,
- * velocity j, biases j.
+ * The state is four parameter blocks, the pose `T_WS` (`POSE`), the velocity
+ * `v_WS` (`VELOCITY`), the accelerometer bias `ba` (`BIAS_ACC`) and the
+ * gyroscope bias `bg` (`BIAS_GYR`, see `ImuBiases`), so the parameters are:
+ * pose i, velocity i, ba i, bg i, pose j, velocity j, ba j, bg j.
  *
- * With the states `T_i = (r_i, q_i)`, `v_i`, `b_i = (ba_i, bg_i)` and the same
+ * With the states `T_i = (r_i, q_i)`, `v_i`, `ba_i`, `bg_i` and the same
  * for `j`, the gravity `g` and the preintegration time `Dt`, the residual is
  *
  *   e_r     = C_i' * (r_j - r_i - v_i * Dt + 0.5 * g * Dt^2) - dr_c
@@ -95,10 +95,12 @@ struct ImuFactor : Factor {
                                const ImuBuffer &imu_buffer,
                                double *pose_i,
                                double *vel_i,
-                               double *bias_i,
+                               double *ba_i,
+                               double *bg_i,
                                double *pose_j,
                                double *vel_j,
-                               double *bias_j);
+                               double *ba_j,
+                               double *bg_j);
 
   /** Evaluate the residual and its Jacobians w.r.t. the minimal parameters */
   bool eval(double const *const *params,

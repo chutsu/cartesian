@@ -450,10 +450,12 @@ struct ImuFactorTimeDelay : Factor {
                                         const timestamp_t ts_j,
                                         double *pose_i,
                                         double *vel_i,
-                                        double *bias_i,
+                                        double *ba_i,
+                                        double *bg_i,
                                         double *pose_j,
                                         double *vel_j,
-                                        double *bias_j,
+                                        double *ba_j,
+                                        double *bg_j,
                                         double *time_delay);
 
   /** Manually set square root information */
@@ -608,20 +610,23 @@ ImuFactorTimeDelay::Ptr ImuFactorTimeDelay::create(const ImuParams &imu_params,
                                                    const timestamp_t ts_j,
                                                    double *pose_i,
                                                    double *vel_i,
-                                                   double *bias_i,
+                                                   double *ba_i,
+                                                   double *bg_i,
                                                    double *pose_j,
                                                    double *vel_j,
-                                                   double *bias_j,
+                                                   double *ba_j,
+                                                   double *bg_j,
                                                    double *time_delay) {
-  std::vector<double *> param_ptrs =
-      {pose_i, vel_i, bias_i, pose_j, vel_j, bias_j, time_delay};
-  std::vector<ParamBlock::Type> param_types = {ParamBlock::POSE,
-                                               ParamBlock::VELOCITY,
-                                               ParamBlock::IMU_BIASES,
-                                               ParamBlock::POSE,
-                                               ParamBlock::VELOCITY,
-                                               ParamBlock::IMU_BIASES,
-                                               ParamBlock::TIME_DELAY};
+  std::vector<double *> param_ptrs{pose_i, vel_i, ba_i, bg_i};
+  param_ptrs.insert(param_ptrs.end(), {pose_j, vel_j, ba_j, bg_j, time_delay});
+
+  const auto pose = ParamBlock::POSE;
+  const auto vel = ParamBlock::VELOCITY;
+  const auto ba = ParamBlock::BIAS_ACC;
+  const auto bg = ParamBlock::BIAS_GYR;
+  const auto td = ParamBlock::TIME_DELAY;
+  std::vector<ParamBlock::Type> param_types{pose, vel, ba, bg};
+  param_types.insert(param_types.end(), {pose, vel, ba, bg, td});
   return std::make_shared<ImuFactorTimeDelay>(param_ptrs,
                                               param_types,
                                               imu_params,
@@ -637,9 +642,8 @@ void ImuFactorTimeDelay::set_sqrt_info(const MatX &sqrt_info) {
 void ImuFactorTimeDelay::propagate() {
   // Pre-integrate around the biases of the first state, with the measurements
   // of the window of the poses
-  Eigen::Map<const Vec6> bias_i(param_ptrs[2]);
-  const Vec3 ba_i = bias_i.head<3>();
-  const Vec3 bg_i = bias_i.tail<3>();
+  const Vec3 ba_i = Eigen::Map<const Vec3>(param_ptrs[2]);
+  const Vec3 bg_i = Eigen::Map<const Vec3>(param_ptrs[3]);
 
   const Window w = make_window(imu_buffer, ts_i, 0.0, ts2sec(ts_j - ts_i));
   ImuBuffer window_buffer;
@@ -714,26 +718,24 @@ bool ImuFactorTimeDelay::eval(double const *const *params,
   // Map parameters out
   const Mat4 T_i = tf(params[0]);
   Eigen::Map<const Vec3> v_i(params[1]);
-  Eigen::Map<const Vec6> bias_i(params[2]);
-  const Mat4 T_j = tf(params[3]);
-  Eigen::Map<const Vec3> v_j(params[4]);
-  Eigen::Map<const Vec6> bias_j(params[5]);
+  Eigen::Map<const Vec3> ba_i(params[2]);
+  Eigen::Map<const Vec3> bg_i(params[3]);
+  const Mat4 T_j = tf(params[4]);
+  Eigen::Map<const Vec3> v_j(params[5]);
+  Eigen::Map<const Vec3> ba_j(params[6]);
+  Eigen::Map<const Vec3> bg_j(params[7]);
 
   const Quat &q_i = tf_quat(T_i);
   const Mat3 &C_i = tf_rot(T_i);
   const Vec3 &r_i = tf_trans(T_i);
-  const Vec3 ba_i = bias_i.head<3>();
-  const Vec3 bg_i = bias_i.tail<3>();
 
   const Quat &q_j = tf_quat(T_j);
   const Mat3 &C_j = tf_rot(T_j);
   const Vec3 &r_j = tf_trans(T_j);
-  const Vec3 ba_j = bias_j.head<3>();
-  const Vec3 bg_j = bias_j.tail<3>();
 
   // Relative rotation, position and velocity of the window, shifted by the time
   // delay
-  const double td = params[6][0];
+  const double td = params[8][0];
   Quat dq_u;
   Vec3 dr_u;
   Vec3 dv_u;
@@ -812,29 +814,36 @@ bool ImuFactorTimeDelay::eval(double const *const *params,
     J = sqrt_info * J;
   }
 
-  // Jacobian w.r.t imu biases i, [ba, bg]
+  // Jacobian w.r.t accelerometer bias i
   if (jacs[2]) {
+    Eigen::Map<Mat<15, 3, Eigen::RowMajor>> J(jacs[2]);
+    J.setZero();
+    J.block<3, 3>(0, 0) = -dr_dba; // dr w.r.t ba
+    J.block<3, 3>(3, 0) = -dv_dba; // dv w.r.t ba
+    J.block<3, 3>(9, 0) = -eye(3);
+    J = sqrt_info * J;
+  }
+
+  // Jacobian w.r.t gyroscope bias i
+  if (jacs[3]) {
     const Quat dq_ji{C_j.transpose() * C_i * dq.toRotationMatrix()};
     const Mat3 dQ_left_xyz = quat_left(dq_ji).block<3, 3>(1, 1);
 
-    Eigen::Map<Mat<15, 6, Eigen::RowMajor>> J(jacs[2]);
+    Eigen::Map<Mat<15, 3, Eigen::RowMajor>> J(jacs[3]);
     J.setZero();
-    J.block<3, 3>(0, 0) = -dr_dba;               // dr w.r.t ba
-    J.block<3, 3>(0, 3) = -dr_dbg;               // dr w.r.t bg
-    J.block<3, 3>(3, 0) = -dv_dba;               // dv w.r.t ba
-    J.block<3, 3>(3, 3) = -dv_dbg;               // dv w.r.t bg
-    J.block<3, 3>(6, 3) = -dQ_left_xyz * dq_dbg; // dtheta w.r.t bg
-    J.block<3, 3>(9, 0) = -eye(3);
-    J.block<3, 3>(12, 3) = -eye(3);
+    J.block<3, 3>(0, 0) = -dr_dbg;               // dr w.r.t bg
+    J.block<3, 3>(3, 0) = -dv_dbg;               // dv w.r.t bg
+    J.block<3, 3>(6, 0) = -dQ_left_xyz * dq_dbg; // dtheta w.r.t bg
+    J.block<3, 3>(12, 0) = -eye(3);
     J = sqrt_info * J;
   }
 
   // Jacobian w.r.t. pose j
-  if (jacs[3]) {
+  if (jacs[4]) {
     const Quat error_rot = dq.inverse() * (q_i.inverse() * q_j);
     const Mat3 dtheta_dCj = quat_left(error_rot).block<3, 3>(1, 1);
 
-    Eigen::Map<Mat<15, 6, Eigen::RowMajor>> J(jacs[3]);
+    Eigen::Map<Mat<15, 6, Eigen::RowMajor>> J(jacs[4]);
     J.setZero();
     J.block<3, 3>(0, 0) = C_i.transpose(); // dr w.r.t r_j
     J.block<3, 3>(6, 3) = dtheta_dCj;      // dtheta w.r.t C_j
@@ -842,19 +851,26 @@ bool ImuFactorTimeDelay::eval(double const *const *params,
   }
 
   // Jacobian w.r.t. velocity j
-  if (jacs[4]) {
-    Eigen::Map<Mat<15, 3, Eigen::RowMajor>> J(jacs[4]);
+  if (jacs[5]) {
+    Eigen::Map<Mat<15, 3, Eigen::RowMajor>> J(jacs[5]);
     J.setZero();
     J.block<3, 3>(3, 0) = C_i.transpose(); // dv w.r.t v_j
     J = sqrt_info * J;
   }
 
-  // Jacobian w.r.t. imu biases j, [ba, bg]
-  if (jacs[5]) {
-    Eigen::Map<Mat<15, 6, Eigen::RowMajor>> J(jacs[5]);
+  // Jacobian w.r.t. accelerometer bias j
+  if (jacs[6]) {
+    Eigen::Map<Mat<15, 3, Eigen::RowMajor>> J(jacs[6]);
     J.setZero();
     J.block<3, 3>(9, 0) = eye(3);
-    J.block<3, 3>(12, 3) = eye(3);
+    J = sqrt_info * J;
+  }
+
+  // Jacobian w.r.t. gyroscope bias j
+  if (jacs[7]) {
+    Eigen::Map<Mat<15, 3, Eigen::RowMajor>> J(jacs[7]);
+    J.setZero();
+    J.block<3, 3>(12, 0) = eye(3);
     J = sqrt_info * J;
   }
 
@@ -867,7 +883,7 @@ bool ImuFactorTimeDelay::eval(double const *const *params,
   //   dq(td + h) = Exp(-w_start h) dq(td) Exp(w_end h)
   //   dv(td + h) = Exp(-w_start h) (dv(td) + h (dC a_end - a_start))
   //   dr(td + h) = Exp(-w_start h) (dr(td) + h (dv(td) - a_start Dt))
-  if (jacs[6]) {
+  if (jacs[8]) {
     const Mat3 dC = dq_u.toRotationMatrix();
     const Vec3 dr_td = dv_u - a_start * Dt - w_start.cross(dr_u);
     const Vec3 dv_td = dC * a_end - a_start - w_start.cross(dv_u);
@@ -879,7 +895,7 @@ bool ImuFactorTimeDelay::eval(double const *const *params,
     const Quat q_e = dq.inverse() * (q_i.inverse() * q_j);
     const Mat3 derr_deps = -quat_right(q_e).block<3, 3>(1, 1);
 
-    Eigen::Map<Mat<15, 1>> J(jacs[6]);
+    Eigen::Map<Mat<15, 1>> J(jacs[8]);
     J.setZero();
     J.segment<3>(0) = -dr_td;          // dr w.r.t time delay
     J.segment<3>(3) = -dv_td;          // dv w.r.t time delay
@@ -921,10 +937,12 @@ struct ExpCalibCameraImu : CalibCameraImu {
     timestamp_t ts_k;
     double *pose_km1;
     double *vel_km1;
-    double *bias_km1;
+    double *ba_km1;
+    double *bg_km1;
     double *pose_k;
     double *vel_k;
-    double *bias_k;
+    double *ba_k;
+    double *bg_k;
   };
   std::deque<Pending> pending;
   ImuBuffer imu_history; // Measurements the windows are made of
@@ -1002,10 +1020,12 @@ struct ExpCalibCameraImu : CalibCameraImu {
     p.ts_k = ts_k;
     p.pose_km1 = get_pose_ptr(ts_km1);
     p.vel_km1 = get_velocity_ptr(ts_km1);
-    p.bias_km1 = get_imu_biases_ptr(ts_km1);
+    p.ba_km1 = get_bias_acc_ptr(ts_km1);
+    p.bg_km1 = get_bias_gyr_ptr(ts_km1);
     p.pose_k = get_pose_ptr(ts_k);
     p.vel_k = get_velocity_ptr(ts_k);
-    p.bias_k = get_imu_biases_ptr(ts_k);
+    p.ba_k = get_bias_acc_ptr(ts_k);
+    p.bg_k = get_bias_gyr_ptr(ts_k);
     pending.push_back(p);
   }
 
@@ -1039,10 +1059,12 @@ struct ExpCalibCameraImu : CalibCameraImu {
                                                  p.ts_k,
                                                  p.pose_km1,
                                                  p.vel_km1,
-                                                 p.bias_km1,
+                                                 p.ba_km1,
+                                                 p.bg_km1,
                                                  p.pose_k,
                                                  p.vel_k,
-                                                 p.bias_k,
+                                                 p.ba_k,
+                                                 p.bg_k,
                                                  get_time_delay_ptr());
       imu_errors.push_back(resblock);
       add_residual_block(resblock);

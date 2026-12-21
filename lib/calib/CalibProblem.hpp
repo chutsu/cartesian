@@ -214,8 +214,11 @@ struct CalibProblem {
   void add_imu_biases(const timestamp_t ts,
                       const ImuBiases &biases = ImuBiases());
 
-  /** Get imu biases pointer */
-  double *get_imu_biases_ptr(const timestamp_t ts);
+  /** Get the accelerometer bias pointer */
+  double *get_bias_acc_ptr(const timestamp_t ts);
+
+  /** Get the gyroscope bias pointer */
+  double *get_bias_gyr_ptr(const timestamp_t ts);
 
   /*****************************************************************************
    * TIME-DELAY METHODS

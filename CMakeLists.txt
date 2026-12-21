@@ -132,7 +132,6 @@ add_library(
   lib/dataset/Euroc.cpp
   lib/dataset/Kitti.cpp
   # imu
-  lib/imu/ImuBiases.cpp
   lib/imu/ImuBuffer.cpp
   lib/imu/ImuGeometry.cpp
   lib/imu/ImuPreintegrate.cpp

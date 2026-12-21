@@ -516,11 +516,16 @@ double *CalibProblem::get_velocity_ptr(const timestamp_t ts) {
 void CalibProblem::add_imu_biases(const timestamp_t ts,
                                   const ImuBiases &biases) {
   imu_biases[ts] = biases;
-  problem->AddParameterBlock(imu_biases.at(ts).data(), 6);
+  problem->AddParameterBlock(imu_biases.at(ts).bias_acc.data(), 3);
+  problem->AddParameterBlock(imu_biases.at(ts).bias_gyr.data(), 3);
 }
 
-double *CalibProblem::get_imu_biases_ptr(const timestamp_t ts) {
-  return imu_biases.at(ts).data();
+double *CalibProblem::get_bias_acc_ptr(const timestamp_t ts) {
+  return imu_biases.at(ts).bias_acc.data();
+}
+
+double *CalibProblem::get_bias_gyr_ptr(const timestamp_t ts) {
+  return imu_biases.at(ts).bias_gyr.data();
 }
 
 /*****************************************************************************

@@ -12,9 +12,10 @@ struct ParamBlock {
     FIDUCIAL,  ///< Calibration target pose, tangent space as `POSE` (6)
 
     // Vectors, tangent space is the vector space `x + delta`
-    POINT,      ///< 3D point (3)
-    VELOCITY,   ///< 3D velocity (3)
-    IMU_BIASES, ///< Accel and gyro biases [acc, gyr] (6)
+    POINT,    ///< 3D point (3)
+    VELOCITY, ///< 3D velocity (3)
+    BIAS_ACC, ///< Accelerometer bias (3)
+    BIAS_GYR, ///< Gyroscope bias (3)
 
     // Scalars
     TIME_DELAY, ///< Time delay of the camera w.r.t. the imu (1)

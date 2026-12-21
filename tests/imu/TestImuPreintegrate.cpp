@@ -65,10 +65,12 @@ TEST(ImuPreintegrate, agrees_with_imu_error) {
                                        imu_buffer,
                                        pose.data(),
                                        vel.data(),
-                                       bias.data(),
+                                       bias.bias_acc.data(),
+                                       bias.bias_gyr.data(),
                                        pose.data(),
                                        vel.data(),
-                                       bias.data());
+                                       bias.bias_acc.data(),
+                                       bias.bias_gyr.data());
 
   const Quat dq = block->get_relative_rotation();
   ASSERT_LT((pint.dq.coeffs() - dq.coeffs()).norm(), 1e-12);
@@ -142,21 +144,18 @@ TEST(ImuPreintegrate, predict_zeroes_imu_error) {
                                        imu_buffer,
                                        pose_i.data(),
                                        vel_i.data(),
-                                       bias_i.data(),
+                                       bias_i.bias_acc.data(),
+                                       bias_i.bias_gyr.data(),
                                        pose_j.data(),
                                        vel_j.data(),
-                                       bias_j.data());
+                                       bias_j.bias_acc.data(),
+                                       bias_j.bias_gyr.data());
 
   // Without whitening, the residual is the error of the prediction
   block->set_sqrt_info(eye(15));
   Eigen::Vector<double, 15> r;
-  const double *params[6] = {pose_i.data(),
-                             vel_i.data(),
-                             bias_i.data(),
-                             pose_j.data(),
-                             vel_j.data(),
-                             bias_j.data()};
-  ASSERT_TRUE(block->eval(params, r.data(), nullptr));
+  const auto params = block->get_param_ptrs();
+  ASSERT_TRUE(block->eval(params.data(), r.data(), nullptr));
   ASSERT_LT(r.norm(), 1e-9);
 }
 

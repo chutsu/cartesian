@@ -368,8 +368,10 @@ void CalibCameraImu::add_imu_error(const timestamp_t ts_km1,
   double *pose_k = get_pose_ptr(ts_k);
   double *vel_km1 = get_velocity_ptr(ts_km1);
   double *vel_k = get_velocity_ptr(ts_k);
-  double *bias_km1 = get_imu_biases_ptr(ts_km1);
-  double *bias_k = get_imu_biases_ptr(ts_k);
+  double *ba_km1 = get_bias_acc_ptr(ts_km1);
+  double *bg_km1 = get_bias_gyr_ptr(ts_km1);
+  double *ba_k = get_bias_acc_ptr(ts_k);
+  double *bg_k = get_bias_gyr_ptr(ts_k);
   auto imu_data = imu_buffer.extract(ts_km1, ts_k);
   imu_buffer.trim_before(ts_k);
 
@@ -377,10 +379,12 @@ void CalibCameraImu::add_imu_error(const timestamp_t ts_km1,
                                     imu_data,
                                     pose_km1,
                                     vel_km1,
-                                    bias_km1,
+                                    ba_km1,
+                                    bg_km1,
                                     pose_k,
                                     vel_k,
-                                    bias_k);
+                                    ba_k,
+                                    bg_k);
   imu_resblocks[ts_km1][imu_id] = resblock;
   add_residual_block(resblock);
 }

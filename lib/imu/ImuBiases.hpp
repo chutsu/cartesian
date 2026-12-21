@@ -6,29 +6,12 @@ namespace cartesian {
 /**
  * Imu biases
  *
- * The accelerometer and gyroscope biases, stored contiguously as [acc, gyr] so
- * that `data()` is a parameter block of type `ParamBlock::IMU_BIASES`.
+ * The accelerometer and gyroscope biases, two parameter blocks of type
+ * `ParamBlock::BIAS_ACC` and `ParamBlock::BIAS_GYR`.
  */
 struct ImuBiases {
-  Vec6 biases = Vec6::Zero();
-
-  /** Zero biases */
-  ImuBiases() = default;
-
-  /** Constructor, `acc` is the accelerometer and `gyr` the gyroscope bias */
-  ImuBiases(const Vec3 &acc, const Vec3 &gyr);
-
-  /** Accelerometer bias [m/s^2] */
-  Eigen::VectorBlock<Vec6, 3> acc();
-  Eigen::VectorBlock<const Vec6, 3> acc() const;
-
-  /** Gyroscope bias [rad/s] */
-  Eigen::VectorBlock<Vec6, 3> gyr();
-  Eigen::VectorBlock<const Vec6, 3> gyr() const;
-
-  /** Pointer to the 6 values [acc, gyr], the parameter block */
-  double *data();
-  const double *data() const;
+  Vec3 bias_acc = Vec3::Zero(); // Accelerometer bias [m/s^2]
+  Vec3 bias_gyr = Vec3::Zero(); // Gyroscope bias [rad/s]
 };
 
 } // namespace cartesian

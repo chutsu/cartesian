@@ -36,7 +36,8 @@ struct TestState {
 
   double *pose_ptr() { return pose.data(); }
   double *vel_ptr() { return velocity.data(); }
-  double *bias_ptr() { return biases.data(); }
+  double *ba_ptr() { return biases.bias_acc.data(); }
+  double *bg_ptr() { return biases.bias_gyr.data(); }
 };
 
 TEST(ImuFactor, evaluate) {
@@ -80,30 +81,36 @@ TEST(ImuFactor, evaluate) {
                                           imu_buffer,
                                           pose_i.data(),
                                           vel_i.data(),
-                                          bias_i.data(),
+                                          bias_i.bias_acc.data(),
+                                          bias_i.bias_gyr.data(),
                                           pose_j.data(),
                                           vel_j.data(),
-                                          bias_j.data());
+                                          bias_j.bias_acc.data(),
+                                          bias_j.bias_gyr.data());
 
   // Check residual size and parameter block sizes
   auto block_sizes = residual_block->get_param_sizes();
   ASSERT_EQ(residual_block->num_residuals, 15);
-  ASSERT_EQ(residual_block->get_num_params(), 6);
+  ASSERT_EQ(residual_block->get_num_params(), 8);
   ASSERT_EQ(block_sizes[0], 7);
   ASSERT_EQ(block_sizes[1], 3);
-  ASSERT_EQ(block_sizes[2], 6);
-  ASSERT_EQ(block_sizes[3], 7);
-  ASSERT_EQ(block_sizes[4], 3);
-  ASSERT_EQ(block_sizes[5], 6);
+  ASSERT_EQ(block_sizes[2], 3);
+  ASSERT_EQ(block_sizes[3], 3);
+  ASSERT_EQ(block_sizes[4], 7);
+  ASSERT_EQ(block_sizes[5], 3);
+  ASSERT_EQ(block_sizes[6], 3);
+  ASSERT_EQ(block_sizes[7], 3);
 
   // Check param pointers
   auto param_ptrs = residual_block->get_param_ptrs();
   ASSERT_EQ(param_ptrs[0], pose_i.data());
   ASSERT_EQ(param_ptrs[1], vel_i.data());
-  ASSERT_EQ(param_ptrs[2], bias_i.data());
-  ASSERT_EQ(param_ptrs[3], pose_j.data());
-  ASSERT_EQ(param_ptrs[4], vel_j.data());
-  ASSERT_EQ(param_ptrs[5], bias_j.data());
+  ASSERT_EQ(param_ptrs[2], bias_i.bias_acc.data());
+  ASSERT_EQ(param_ptrs[3], bias_i.bias_gyr.data());
+  ASSERT_EQ(param_ptrs[4], pose_j.data());
+  ASSERT_EQ(param_ptrs[5], vel_j.data());
+  ASSERT_EQ(param_ptrs[6], bias_j.bias_acc.data());
+  ASSERT_EQ(param_ptrs[7], bias_j.bias_gyr.data());
 
   Eigen::Vector<double, 15> r;
   residual_block->eval(param_ptrs.data(), r.data(), nullptr);
@@ -115,10 +122,12 @@ TEST(ImuFactor, evaluate) {
   residual_block->set_sqrt_info(eye(15));
   ASSERT_TRUE(residual_block->check_jacobian(0, "J_pose_i", h, tol, verbose));
   ASSERT_TRUE(residual_block->check_jacobian(1, "J_vel_i", h, tol, verbose));
-  ASSERT_TRUE(residual_block->check_jacobian(2, "J_bias_i", h, tol, verbose));
-  ASSERT_TRUE(residual_block->check_jacobian(3, "J_pose_j", h, tol, verbose));
-  ASSERT_TRUE(residual_block->check_jacobian(4, "J_vel_j", h, tol, verbose));
-  ASSERT_TRUE(residual_block->check_jacobian(5, "J_bias_j", h, tol, verbose));
+  ASSERT_TRUE(residual_block->check_jacobian(2, "J_ba_i", h, tol, verbose));
+  ASSERT_TRUE(residual_block->check_jacobian(3, "J_bg_i", h, tol, verbose));
+  ASSERT_TRUE(residual_block->check_jacobian(4, "J_pose_j", h, tol, verbose));
+  ASSERT_TRUE(residual_block->check_jacobian(5, "J_vel_j", h, tol, verbose));
+  ASSERT_TRUE(residual_block->check_jacobian(6, "J_ba_j", h, tol, verbose));
+  ASSERT_TRUE(residual_block->check_jacobian(7, "J_bg_j", h, tol, verbose));
 }
 
 TEST(ImuFactor, propagation) {
@@ -153,18 +162,22 @@ TEST(ImuFactor, propagation) {
   // Form residual block
   double *pose_i = state_i->pose_ptr();
   double *vel_i = state_i->vel_ptr();
-  double *bias_i = state_i->bias_ptr();
+  double *ba_i = state_i->ba_ptr();
+  double *bg_i = state_i->bg_ptr();
   double *pose_j = state_j->pose_ptr();
   double *vel_j = state_j->vel_ptr();
-  double *bias_j = state_j->bias_ptr();
+  double *ba_j = state_j->ba_ptr();
+  double *bg_j = state_j->bg_ptr();
   auto resblock = ImuFactor::create(imu_params,
                                     imu_buffer,
                                     pose_i,
                                     vel_i,
-                                    bias_i,
+                                    ba_i,
+                                    bg_i,
                                     pose_j,
                                     vel_j,
-                                    bias_j);
+                                    ba_j,
+                                    bg_j);
 
   // Evaluate residual block
   auto param_ptrs = resblock->get_param_ptrs();
@@ -240,27 +253,33 @@ TEST(ImuFactor, solve) {
     // Form Imu Error
     double *pose_i = states_est[ts_i]->pose_ptr();
     double *vel_i = states_est[ts_i]->vel_ptr();
-    double *bias_i = states_est[ts_i]->bias_ptr();
+    double *ba_i = states_est[ts_i]->ba_ptr();
+    double *bg_i = states_est[ts_i]->bg_ptr();
     double *pose_j = states_est[ts_j]->pose_ptr();
     double *vel_j = states_est[ts_j]->vel_ptr();
-    double *bias_j = states_est[ts_j]->bias_ptr();
+    double *ba_j = states_est[ts_j]->ba_ptr();
+    double *bg_j = states_est[ts_j]->bg_ptr();
     auto resblock = ImuFactor::create(imu_params,
                                       imu_buffer,
                                       pose_i,
                                       vel_i,
-                                      bias_i,
+                                      ba_i,
+                                      bg_i,
                                       pose_j,
                                       vel_j,
-                                      bias_j);
+                                      ba_j,
+                                      bg_j);
     resblocks.push_back(resblock);
 
     // Add to problem
     problem.AddParameterBlock(pose_i, 7);
     problem.AddParameterBlock(pose_j, 7);
     problem.AddParameterBlock(vel_i, 3);
-    problem.AddParameterBlock(bias_i, 6);
+    problem.AddParameterBlock(ba_i, 3);
+    problem.AddParameterBlock(bg_i, 3);
     problem.AddParameterBlock(vel_j, 3);
-    problem.AddParameterBlock(bias_j, 6);
+    problem.AddParameterBlock(ba_j, 3);
+    problem.AddParameterBlock(bg_j, 3);
     problem.SetManifold(pose_i, &pose_plus);
     problem.SetManifold(pose_j, &pose_plus);
     costs.push_back(add_factor(problem, resblock).cost);
@@ -340,10 +359,12 @@ TEST(ImuFactor, sqrt_info_matches_residual_order) {
                                  imu_buffer,
                                  pose.data(),
                                  vel.data(),
-                                 bias.data(),
+                                 bias.bias_acc.data(),
+                                 bias.bias_gyr.data(),
                                  pose_j.data(),
                                  vel_j.data(),
-                                 bias_j.data());
+                                 bias_j.bias_acc.data(),
+                                 bias_j.bias_gyr.data());
 
   // The covariance is ordered (r, theta, v, ba, bg), the residual (r, v, theta,
   // ba, bg). Swap the blocks of the covariance to the order of the residual
@@ -405,10 +426,12 @@ TEST(ImuFactor, covariance_does_not_depend_on_imu_rate) {
                                    imu_buffer,
                                    pose.data(),
                                    vel.data(),
-                                   bias.data(),
+                                   bias.bias_acc.data(),
+                                   bias.bias_gyr.data(),
                                    pose.data(),
                                    vel.data(),
-                                   bias.data());
+                                   bias.bias_acc.data(),
+                                   bias.bias_gyr.data());
     return block->get_matrix_p();
   };
 
@@ -442,10 +465,12 @@ TEST(ImuFactor, relative_rotation_stays_normalized) {
                                  imu_buffer,
                                  pose.data(),
                                  vel.data(),
-                                 bias.data(),
+                                 bias.bias_acc.data(),
+                                 bias.bias_gyr.data(),
                                  pose.data(),
                                  vel.data(),
-                                 bias.data());
+                                 bias.bias_acc.data(),
+                                 bias.bias_gyr.data());
 
   const Quat dq = block->get_relative_rotation();
   ASSERT_NEAR(dq.norm(), 1.0, 1e-12);

@@ -459,16 +459,19 @@ TEST(Swf, add_sensors_and_data) {
   ASSERT_EQ(swf.velocities.size(), 1u);
   ASSERT_EQ(swf.imu_biases.size(), 1u);
   ASSERT_TRUE(swf.problem->HasParameterBlock(swf.velocities.at(10).data()));
-  ASSERT_TRUE(swf.problem->HasParameterBlock(swf.imu_biases.at(10).data()));
+  const auto &biases = swf.imu_biases.at(10);
+  ASSERT_TRUE(swf.problem->HasParameterBlock(biases.bias_acc.data()));
+  ASSERT_TRUE(swf.problem->HasParameterBlock(biases.bias_gyr.data()));
   ASSERT_NEAR((swf.velocities.at(10) - v_WS).norm(), 0.0, 1e-12);
-  ASSERT_NEAR((swf.imu_biases.at(10).acc() - ba).norm(), 0.0, 1e-12);
-  ASSERT_NEAR((swf.imu_biases.at(10).gyr() - bg).norm(), 0.0, 1e-12);
+  ASSERT_NEAR((biases.bias_acc - ba).norm(), 0.0, 1e-12);
+  ASSERT_NEAR((biases.bias_gyr - bg).norm(), 0.0, 1e-12);
 
   // The biases are zero by default
   swf.add_velocity(20, v_WS);
   swf.add_imu_biases(20);
   ASSERT_NEAR((swf.velocities.at(20) - v_WS).norm(), 0.0, 1e-12);
-  ASSERT_NEAR(swf.imu_biases.at(20).biases.norm(), 0.0, 1e-12);
+  ASSERT_NEAR(swf.imu_biases.at(20).bias_acc.norm(), 0.0, 1e-12);
+  ASSERT_NEAR(swf.imu_biases.at(20).bias_gyr.norm(), 0.0, 1e-12);
 }
 
 using Positions = std::map<timestamp_t, Vec3>;
@@ -874,8 +877,8 @@ static void test_euroc_vio(const std::string &default_sequence,
     for (const auto ts : swf.timestamps) {
       const Vec3 p = tf_trans(swf.get_camera_pose(ts, 0));
       const Vec3 v = swf.velocities.at(ts);
-      const Vec3 ba = swf.imu_biases.at(ts).acc();
-      const Vec3 bg = swf.imu_biases.at(ts).gyr();
+      const Vec3 ba = swf.imu_biases.at(ts).bias_acc;
+      const Vec3 bg = swf.imu_biases.at(ts).bias_gyr;
       const bool has = p_gnd.count(ts);
       const Vec3 g = has ? p_gnd.at(ts) : Vec3::Zero();
       fprintf(fp,

@@ -62,16 +62,20 @@ ImuFactor::Ptr ImuFactor::create(const ImuParams &imu_params,
                                  const ImuBuffer &imu_buffer,
                                  double *pose_i,
                                  double *vel_i,
-                                 double *bias_i,
+                                 double *ba_i,
+                                 double *bg_i,
                                  double *pose_j,
                                  double *vel_j,
-                                 double *bias_j) {
-  std::vector<double *> ptrs{pose_i, vel_i, bias_i, pose_j, vel_j, bias_j};
+                                 double *ba_j,
+                                 double *bg_j) {
+  std::vector<double *> ptrs{pose_i, vel_i, ba_i, bg_i};
+  ptrs.insert(ptrs.end(), {pose_j, vel_j, ba_j, bg_j});
 
   const auto pose = ParamBlock::POSE;
   const auto vel = ParamBlock::VELOCITY;
-  const auto bias = ParamBlock::IMU_BIASES;
-  std::vector<ParamBlock::Type> types{pose, vel, bias, pose, vel, bias};
+  const auto ba = ParamBlock::BIAS_ACC;
+  const auto bg = ParamBlock::BIAS_GYR;
+  std::vector<ParamBlock::Type> types{pose, vel, ba, bg, pose, vel, ba, bg};
 
   return std::make_shared<ImuFactor>(ptrs, types, imu_params, imu_buffer);
 }
@@ -82,22 +86,20 @@ bool ImuFactor::eval(double const *const *params,
   // Map parameters out
   const Mat4 T_i = tf(params[0]);
   Eigen::Map<const Vec3> v_i(params[1]);
-  Eigen::Map<const Vec6> bias_i(params[2]);
-  const Mat4 T_j = tf(params[3]);
-  Eigen::Map<const Vec3> v_j(params[4]);
-  Eigen::Map<const Vec6> bias_j(params[5]);
+  Eigen::Map<const Vec3> ba_i(params[2]);
+  Eigen::Map<const Vec3> bg_i(params[3]);
+  const Mat4 T_j = tf(params[4]);
+  Eigen::Map<const Vec3> v_j(params[5]);
+  Eigen::Map<const Vec3> ba_j(params[6]);
+  Eigen::Map<const Vec3> bg_j(params[7]);
 
   const Quat &q_i = tf_quat(T_i);
   const Mat3 &C_i = tf_rot(T_i);
   const Vec3 &r_i = tf_trans(T_i);
-  const Vec3 ba_i = bias_i.head<3>();
-  const Vec3 bg_i = bias_i.tail<3>();
 
   const Quat &q_j = tf_quat(T_j);
   const Mat3 &C_j = tf_rot(T_j);
   const Vec3 &r_j = tf_trans(T_j);
-  const Vec3 ba_j = bias_j.head<3>();
-  const Vec3 bg_j = bias_j.tail<3>();
 
   // Correct the relative position, velocity and orientation
   // -- Extract jacobians from error-state jacobian
@@ -170,29 +172,36 @@ bool ImuFactor::eval(double const *const *params,
     J = sqrt_info * J;
   }
 
-  // Jacobian w.r.t imu biases i, [ba, bg]
+  // Jacobian w.r.t accelerometer bias i
   if (jacs[2]) {
+    Eigen::Map<Mat<15, 3, Eigen::RowMajor>> J(jacs[2]);
+    J.setZero();
+    J.block<3, 3>(0, 0) = -dr_dba; // dr w.r.t ba
+    J.block<3, 3>(3, 0) = -dv_dba; // dv w.r.t ba
+    J.block<3, 3>(9, 0) = -eye(3);
+    J = sqrt_info * J;
+  }
+
+  // Jacobian w.r.t gyroscope bias i
+  if (jacs[3]) {
     const Quat dq_ji{C_j.transpose() * C_i * dq_c.toRotationMatrix()};
     const Mat3 dQ_left_xyz = quat_left(dq_ji).block<3, 3>(1, 1);
 
-    Eigen::Map<Mat<15, 6, Eigen::RowMajor>> J(jacs[2]);
+    Eigen::Map<Mat<15, 3, Eigen::RowMajor>> J(jacs[3]);
     J.setZero();
-    J.block<3, 3>(0, 0) = -dr_dba;               // dr w.r.t ba
-    J.block<3, 3>(0, 3) = -dr_dbg;               // dr w.r.t bg
-    J.block<3, 3>(3, 0) = -dv_dba;               // dv w.r.t ba
-    J.block<3, 3>(3, 3) = -dv_dbg;               // dv w.r.t bg
-    J.block<3, 3>(6, 3) = -dQ_left_xyz * dq_dbg; // dtheta w.r.t bg
-    J.block<3, 3>(9, 0) = -eye(3);
-    J.block<3, 3>(12, 3) = -eye(3);
+    J.block<3, 3>(0, 0) = -dr_dbg;               // dr w.r.t bg
+    J.block<3, 3>(3, 0) = -dv_dbg;               // dv w.r.t bg
+    J.block<3, 3>(6, 0) = -dQ_left_xyz * dq_dbg; // dtheta w.r.t bg
+    J.block<3, 3>(12, 0) = -eye(3);
     J = sqrt_info * J;
   }
 
   // Jacobian w.r.t. pose j
-  if (jacs[3]) {
+  if (jacs[4]) {
     const Quat error_rot = dq_c.inverse() * (q_i.inverse() * q_j);
     const Mat3 dtheta_dCj = quat_left(error_rot).block<3, 3>(1, 1);
 
-    Eigen::Map<Mat<15, 6, Eigen::RowMajor>> J(jacs[3]);
+    Eigen::Map<Mat<15, 6, Eigen::RowMajor>> J(jacs[4]);
     J.setZero();
     J.block<3, 3>(0, 0) = C_i.transpose(); // dr w.r.t r_j
     J.block<3, 3>(6, 3) = dtheta_dCj;      // dtheta w.r.t C_j
@@ -200,19 +209,26 @@ bool ImuFactor::eval(double const *const *params,
   }
 
   // Jacobian w.r.t. velocity j
-  if (jacs[4]) {
-    Eigen::Map<Mat<15, 3, Eigen::RowMajor>> J(jacs[4]);
+  if (jacs[5]) {
+    Eigen::Map<Mat<15, 3, Eigen::RowMajor>> J(jacs[5]);
     J.setZero();
     J.block<3, 3>(3, 0) = C_i.transpose(); // dv w.r.t v_j
     J = sqrt_info * J;
   }
 
-  // Jacobian w.r.t. imu biases j, [ba, bg]
-  if (jacs[5]) {
-    Eigen::Map<Mat<15, 6, Eigen::RowMajor>> J(jacs[5]);
+  // Jacobian w.r.t. accelerometer bias j
+  if (jacs[6]) {
+    Eigen::Map<Mat<15, 3, Eigen::RowMajor>> J(jacs[6]);
     J.setZero();
     J.block<3, 3>(9, 0) = eye(3);
-    J.block<3, 3>(12, 3) = eye(3);
+    J = sqrt_info * J;
+  }
+
+  // Jacobian w.r.t. gyroscope bias j
+  if (jacs[7]) {
+    Eigen::Map<Mat<15, 3, Eigen::RowMajor>> J(jacs[7]);
+    J.setZero();
+    J.block<3, 3>(12, 0) = eye(3);
     J = sqrt_info * J;
   }
 

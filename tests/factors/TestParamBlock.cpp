@@ -83,7 +83,8 @@ TEST(ParamBlock, sizes) {
                                {ParamBlock::FIDUCIAL, 7, 6},
                                {ParamBlock::POINT, 3, 3},
                                {ParamBlock::VELOCITY, 3, 3},
-                               {ParamBlock::IMU_BIASES, 6, 6},
+                               {ParamBlock::BIAS_ACC, 3, 3},
+                               {ParamBlock::BIAS_GYR, 3, 3},
                                {ParamBlock::TIME_DELAY, 1, 1},
                                {ParamBlock::INTRINSIC8, 8, 8},
                                {ParamBlock::INTRINSIC9, 9, 9}};
@@ -96,7 +97,8 @@ TEST(ParamBlock, sizes) {
 TEST(ParamBlock, vector_types_plus_minus) {
   const ParamBlock::Type types[] = {ParamBlock::POINT,
                                     ParamBlock::VELOCITY,
-                                    ParamBlock::IMU_BIASES,
+                                    ParamBlock::BIAS_ACC,
+                                    ParamBlock::BIAS_GYR,
                                     ParamBlock::TIME_DELAY,
                                     ParamBlock::INTRINSIC8,
                                     ParamBlock::INTRINSIC9};
