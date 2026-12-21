@@ -3,7 +3,6 @@
 namespace cartesian {
 
 struct CalibCameraLidar {
-  CalibCameraLidar() = default;
   virtual ~CalibCameraLidar();
 };
 

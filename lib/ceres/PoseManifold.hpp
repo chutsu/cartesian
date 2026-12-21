@@ -4,10 +4,7 @@
 namespace cartesian {
 
 /** Pose Manifold **/
-class PoseManifold : public ceres::Manifold {
-public:
-  PoseManifold() = default;
-  virtual ~PoseManifold() = default;
+struct PoseManifold : ceres::Manifold {
 
   /** Plus, `ParamBlock::plus` of a pose */
   virtual bool Plus(const double *x,

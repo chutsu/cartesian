@@ -34,7 +34,6 @@ struct AprilGrid : CalibTarget {
   AprilGrid(const timestamp_t &timestamp,
             const int camera_id,
             const AprilGridConfig &config);
-  ~AprilGrid() = default;
 
   /*****************************************************************************
    * CONFIG

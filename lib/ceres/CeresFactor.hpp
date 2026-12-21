@@ -21,22 +21,16 @@ namespace cartesian {
  * the caller keeps the `CeresFactor` alive as long as the residual block is in
  * the problem.
  */
-class CeresFactor : public ceres::CostFunction {
-public:
+struct CeresFactor : ceres::CostFunction {
   using Ptr = std::shared_ptr<CeresFactor>;
 
-private:
-  Factor::Ptr factor_;
+  Factor::Ptr factor;
 
-public:
   /** Constructor */
   explicit CeresFactor(const Factor::Ptr &factor);
 
   /** Create the cost function of `factor` */
   static CeresFactor::Ptr create(const Factor::Ptr &factor);
-
-  /** Get the factor */
-  const Factor::Ptr &factor() const;
 
   /** Get parameter block pointers of the factor */
   std::vector<double *> get_param_ptrs() const;

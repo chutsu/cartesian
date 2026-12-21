@@ -17,7 +17,6 @@ struct TransformChain {
   /** Measured transforms: adjlist[i][j] are the measurements of T_ij */
   std::map<int, std::map<int, std::vector<Mat4>>> adjlist;
 
-  TransformChain() = default;
   virtual ~TransformChain() = default;
 
   /** Insert a measurement of `T_ij`, between frames `i` and `j` */

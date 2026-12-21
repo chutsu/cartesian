@@ -7,10 +7,10 @@
 
 namespace cartesian {
 
-CeresFactor::CeresFactor(const Factor::Ptr &factor) : factor_{factor} {
-  set_num_residuals(factor_->num_residuals);
+CeresFactor::CeresFactor(const Factor::Ptr &factor) : factor{factor} {
+  set_num_residuals(factor->num_residuals);
   auto block_sizes = mutable_parameter_block_sizes();
-  for (const auto param_type : factor_->get_param_types()) {
+  for (const auto param_type : factor->get_param_types()) {
     block_sizes->push_back(ParamBlock::get_param_size(param_type));
   }
 }
@@ -19,22 +19,20 @@ CeresFactor::Ptr CeresFactor::create(const Factor::Ptr &factor) {
   return std::make_shared<CeresFactor>(factor);
 }
 
-const Factor::Ptr &CeresFactor::factor() const { return factor_; }
-
 std::vector<double *> CeresFactor::get_param_ptrs() const {
-  return factor_->get_param_ptrs();
+  return factor->get_param_ptrs();
 }
 
 bool CeresFactor::Evaluate(double const *const *params,
                            double *res,
                            double **jacs) const {
-  const int r_size = factor_->num_residuals;
-  const int num_params = factor_->get_num_params();
-  const auto &param_types = factor_->get_param_types();
+  const int r_size = factor->num_residuals;
+  const int num_params = factor->get_num_params();
+  const auto &param_types = factor->get_param_types();
 
   // Without jacobians there is nothing to expand
   if (jacs == nullptr) {
-    return factor_->eval(params, res, nullptr);
+    return factor->eval(params, res, nullptr);
   }
 
   // Minimal jacobians, only the ones Ceres asks for
@@ -47,7 +45,7 @@ bool CeresFactor::Evaluate(double const *const *params,
       min_jac_ptrs[i] = min_jacs[i].data();
     }
   }
-  if (factor_->eval(params, res, min_jac_ptrs.data()) == false) {
+  if (factor->eval(params, res, min_jac_ptrs.data()) == false) {
     return false;
   }
 

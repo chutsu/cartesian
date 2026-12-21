@@ -25,7 +25,6 @@ struct config_t {
 
   config_t() = default;
   config_t(const std::string &file_path_);
-  ~config_t() = default;
 };
 
 /**

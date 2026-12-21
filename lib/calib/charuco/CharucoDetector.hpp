@@ -16,16 +16,12 @@ struct CharucoDetector : CalibTargetDetector {
   cv::aruco::CharucoBoard board;
   std::unique_ptr<cv::aruco::CharucoDetector> detector;
 
-  CharucoDetector() = delete;
-
   /**
-   * `refine_corners` refines the marker corners, and then the board corners,
-   * to sub-pixel accuracy. In simulation it reduces the corner error from
-   * 0.38 px to 0.25 px.
+   * `config.refine_corners` refines the marker corners, and then the board
+   * corners, to sub-pixel accuracy. In simulation it reduces the corner error
+   * from 0.38 px to 0.25 px.
    */
-  CharucoDetector(const CharucoConfig &config,
-                  const bool refine_corners = true);
-  virtual ~CharucoDetector() = default;
+  CharucoDetector(const CharucoConfig &config);
 
   /** Detect the board, as a one element vector */
   std::vector<CalibTarget::Ptr> detect(const timestamp_t ts,

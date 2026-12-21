@@ -7,8 +7,7 @@
 
 namespace cartesian {
 
-AprilGridDetector::AprilGridDetector(const AprilGridConfig &target_config)
-    : CalibTargetDetector{false} {
+AprilGridDetector::AprilGridDetector(const AprilGridConfig &target_config) {
   target_configs[target_config.target_id] = target_config;
   form_target_lut();
   olsen_setup();
@@ -17,7 +16,7 @@ AprilGridDetector::AprilGridDetector(const AprilGridConfig &target_config)
 
 AprilGridDetector::AprilGridDetector(
     const std::map<int, AprilGridConfig> &target_configs)
-    : CalibTargetDetector{false}, target_configs{target_configs} {
+    : target_configs{target_configs} {
   form_target_lut();
   olsen_setup();
   kaess_setup();
@@ -189,21 +188,27 @@ std::vector<CalibTarget::Ptr> AprilGridDetector::detect(const timestamp_t ts,
     throw std::runtime_error("Invalid detector type! " + detector_type);
   }
 
-  // Refine the corners of every tag, in a window of about half a module (a tag
-  // is 10 modules wide for kaess, with a 2 module black border, and 8 for
-  // olsen)
-  if (refine_corners) {
-    const double modules = (detector_type == "kaess") ? 10.0 : 8.0;
-    for (size_t i = 0; i + 3 < keypoints.size(); i += 4) {
-      const double side = (keypoints[i + 1] - keypoints[i]).norm();
-      const int window = static_cast<int>(std::round(0.6 * side / modules));
-      const int half_window = std::clamp(window, 2, 8);
-      const auto begin = keypoints.begin() + i;
-      std::vector<Vec2> corners(begin, begin + 4);
-
-      refine_corners_subpix(image, corners, half_window, half_window);
-      std::copy(corners.begin(), corners.end(), keypoints.begin() + i);
+  // Refine the corners of the tags of the targets that refine their corners,
+  // in a window of about half a module (a tag is 10 modules wide for kaess,
+  // with a 2 module black border, and 8 for olsen)
+  const double modules = (detector_type == "kaess") ? 10.0 : 8.0;
+  for (size_t i = 0; i + 3 < keypoints.size(); i += 4) {
+    const auto lut = target_lut.find(tag_ids[i]);
+    if (lut == target_lut.end()) {
+      continue;
     }
+    if (target_configs.at(lut->second).refine_corners == false) {
+      continue;
+    }
+
+    const double side = (keypoints[i + 1] - keypoints[i]).norm();
+    const int window = static_cast<int>(std::round(0.6 * side / modules));
+    const int half_window = std::clamp(window, 2, 8);
+    const auto begin = keypoints.begin() + i;
+    std::vector<Vec2> corners(begin, begin + 4);
+
+    refine_corners_subpix(image, corners, half_window, half_window);
+    std::copy(corners.begin(), corners.end(), keypoints.begin() + i);
   }
 
   // Form AprilGrids

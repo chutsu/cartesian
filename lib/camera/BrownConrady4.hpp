@@ -42,8 +42,6 @@ MatX radtan4_params_jacobian(const Vec4 &dist_params, const Vec2 &p);
  *
  */
 struct BrownConrady4 : CameraModel {
-  BrownConrady4() = default;
-  virtual ~BrownConrady4() = default;
 
   /** Return camera model type, "BrownConrady4" */
   virtual std::string type() const override;

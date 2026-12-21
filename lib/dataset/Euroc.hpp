@@ -36,7 +36,6 @@ struct EurocImu {
 
   EurocImu() = default;
   EurocImu(const fs::path &data_dir_);
-  ~EurocImu() = default;
   void print() const;
 };
 
@@ -64,7 +63,6 @@ struct EurocCamera {
 
   EurocCamera() = default;
   EurocCamera(const fs::path &data_dir_, bool is_calib_data = false);
-  ~EurocCamera() = default;
   void print() const;
 };
 
@@ -85,7 +83,6 @@ struct EurocGroundTruth {
 
   EurocGroundTruth() = default;
   EurocGroundTruth(const fs::path &data_dir_);
-  ~EurocGroundTruth() = default;
 };
 
 /**
@@ -113,7 +110,6 @@ struct EurocData {
 
   EurocData() = default;
   EurocData(const fs::path &data_path);
-  ~EurocData() = default;
 
   void reset();
   timestamp_t min_timestamp() const;
@@ -135,7 +131,6 @@ struct EurocTarget {
 
   EurocTarget() = default;
   EurocTarget(const fs::path &target_file);
-  ~EurocTarget() = default;
 
   void print() const;
 };
@@ -158,7 +153,6 @@ struct EurocCalib {
   cv::Size image_size;
 
   EurocCalib(const fs::path &data_path);
-  ~EurocCalib() = default;
   Timeline timeline();
 };
 

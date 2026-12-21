@@ -7,7 +7,6 @@
 #include "CheckerboardConfig.hpp"
 
 namespace cartesian {
-
 /** Checkerboard, the corners detected in an image of the board */
 struct Checkerboard : CalibTarget {
   using Ptr = std::shared_ptr<Checkerboard>;
@@ -18,9 +17,6 @@ struct Checkerboard : CalibTarget {
   Checkerboard(const timestamp_t &ts,
                const int camera_id,
                const CheckerboardConfig &config);
-
-  /** Destructor */
-  virtual ~Checkerboard() = default;
 
   /** Save the checkerboard to `save_path` */
   int save(const fs::path &save_path) const override;

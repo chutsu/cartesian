@@ -22,8 +22,6 @@ struct CameraEvent : TimelineEvent {
   CameraEvent(const timestamp_t ts_,
               const int camera_id_,
               const cv::Mat &frame_);
-
-  virtual ~CameraEvent() = default;
 };
 
 } // namespace cartesian

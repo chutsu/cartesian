@@ -195,10 +195,10 @@ CharucoConfig SimTarget::charuco_config() {
 SimTarget SimTarget::aprilgrid(const bool kalibr_style,
                                const std::string &detector_type,
                                const bool refine_corners) {
-  const auto config = aprilgrid_config();
+  auto config = aprilgrid_config();
+  config.refine_corners = refine_corners;
   auto detector = std::make_shared<AprilGridDetector>(config);
   detector->set_detector(detector_type);
-  detector->set_refine_corners(refine_corners);
 
   SimTarget t;
   const std::string style = kalibr_style ? "kalibr" : "plain";
@@ -225,9 +225,9 @@ SimTarget SimTarget::aprilgrid(const bool kalibr_style,
 }
 
 SimTarget SimTarget::checkerboard(const bool refine_corners) {
-  const auto config = checkerboard_config();
-  const bool refine = refine_corners;
-  auto detector = std::make_shared<CheckerboardDetector>(config, refine);
+  auto config = checkerboard_config();
+  config.refine_corners = refine_corners;
+  auto detector = std::make_shared<CheckerboardDetector>(config);
 
   SimTarget t;
   t.name = "checkerboard";
@@ -246,8 +246,9 @@ SimTarget SimTarget::checkerboard(const bool refine_corners) {
 }
 
 SimTarget SimTarget::charuco(const bool refine_corners) {
-  const auto config = charuco_config();
-  auto detector = std::make_shared<CharucoDetector>(config, refine_corners);
+  auto config = charuco_config();
+  config.refine_corners = refine_corners;
+  auto detector = std::make_shared<CharucoDetector>(config);
 
   SimTarget t;
   t.name = "charuco";

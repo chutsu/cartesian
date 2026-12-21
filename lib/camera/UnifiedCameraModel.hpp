@@ -24,8 +24,6 @@ namespace cartesian {
  *
  */
 struct UnifiedCameraModel : CameraModel {
-  UnifiedCameraModel() = default;
-  virtual ~UnifiedCameraModel() = default;
 
   virtual std::string type() const override;
 

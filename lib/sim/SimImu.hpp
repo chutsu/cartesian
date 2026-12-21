@@ -56,7 +56,6 @@ struct SimImu {
   SimImu(const SimTrajectory &trajectory,
          const double imu_rate = 200.0,
          const Vec3 &g = Vec3{0.0, 0.0, 9.81});
-  virtual ~SimImu() = default;
 
   /** Return number of measurements */
   int get_num_measurements() const;

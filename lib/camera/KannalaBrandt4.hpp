@@ -41,8 +41,6 @@ MatX equi4_params_jacobian(const Vec4 &dist_params, const Vec2 &p);
  *
  */
 struct KannalaBrandt4 : CameraModel {
-  KannalaBrandt4() = default;
-  virtual ~KannalaBrandt4() = default;
 
   /** Return camera model type, "KannalaBrandt4" */
   virtual std::string type() const override;

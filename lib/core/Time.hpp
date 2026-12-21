@@ -71,8 +71,6 @@ struct profiler_t {
   std::map<std::string, timespec> timers;
   std::map<std::string, std::vector<double>> record;
 
-  profiler_t() {}
-
   void start(const std::string &key) { timers[key] = tic(); }
 
   float stop(const std::string &key) {

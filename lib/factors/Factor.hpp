@@ -33,7 +33,6 @@ struct Factor {
   int num_residuals;
 
   /** Constructor */
-  Factor() = delete;
   Factor(const std::string &type,
          const std::vector<double *> &param_ptrs,
          const std::vector<ParamBlock::Type> &param_types,

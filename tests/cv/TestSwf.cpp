@@ -103,7 +103,6 @@ struct Feature {
     timestamps.push_back(ts_);
     track[ts_] = kp_;
   }
-  virtual ~Feature() = default;
 
   void update(const timestamp_t ts, const cv::KeyPoint &kp) {
     timestamps.push_back(ts);

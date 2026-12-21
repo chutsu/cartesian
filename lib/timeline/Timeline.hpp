@@ -16,8 +16,6 @@ struct Timeline {
   std::set<timestamp_t> timestamps;
   std::multimap<timestamp_t, TimelineEvent *> data;
 
-  Timeline() = default;
-
   virtual ~Timeline();
 
   /** Add camera event **/

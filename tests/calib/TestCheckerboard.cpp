@@ -174,10 +174,13 @@ TEST(CheckerboardDetector, detect_through_the_interface) {
   ASSERT_EQ(refined[0]->camera_id, 2);
   ASSERT_EQ(refined[0]->get_num_detected(), config.get_num_corners());
 
-  // The refinement of the corners is turned off through the interface: the
-  // corners are a little different, but the same ones
-  detector.set_refine_corners(false);
-  const auto raw = detector.detect(1000, 2, image);
+  // Without the refinement of the corners, set in the config, the corners are
+  // a little different, but the same ones
+  auto raw_config = config;
+  raw_config.refine_corners = false;
+  CheckerboardDetector raw_checkerboard_detector{raw_config};
+  CalibTargetDetector &raw_detector = raw_checkerboard_detector;
+  const auto raw = raw_detector.detect(1000, 2, image);
   ASSERT_EQ(raw.size(), 1);
 
   std::vector<int> ids_refined;

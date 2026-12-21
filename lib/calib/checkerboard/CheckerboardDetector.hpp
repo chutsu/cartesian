@@ -12,17 +12,13 @@ namespace cartesian {
 struct CheckerboardDetector : CalibTargetDetector {
   CheckerboardConfig config;
 
-  CheckerboardDetector() = delete;
-
   /**
-   * `refine_corners` refines the corners with cv::cornerSubPix() after the
-   * detection, in a window of 0.4 times the distance to the nearest
+   * `config.refine_corners` refines the corners with cv::cornerSubPix() after
+   * the detection, in a window of 0.4 times the distance to the nearest
    * neighbouring corner. In simulation it halves the corner error (from 0.16 px
    * to 0.07 px).
    */
-  CheckerboardDetector(const CheckerboardConfig &config,
-                       const bool refine_corners = true);
-  virtual ~CheckerboardDetector() = default;
+  CheckerboardDetector(const CheckerboardConfig &config);
 
   /** Detect the checkerboard, as a one element vector */
   std::vector<CalibTarget::Ptr> detect(const timestamp_t ts,

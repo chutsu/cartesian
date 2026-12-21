@@ -31,10 +31,9 @@ struct CalibCamera : CalibProblem {
   std::map<timestamp_t, CameraResiduals> resblocks;
   std::map<timestamp_t, std::vector<ceres::ResidualBlockId>> resblock_ids;
 
-  /** Constructor / destructor **/
+  /** Constructors */
   CalibCamera() = default;
   CalibCamera(const std::string &config_file);
-  virtual ~CalibCamera() = default;
 
   /** Add camera calibration view */
   void add_view(const std::map<int, CalibTargetMap> &measurements);

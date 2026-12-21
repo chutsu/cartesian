@@ -15,7 +15,6 @@ struct Charuco : CalibTarget {
   Charuco(const timestamp_t &ts,
           const int camera_id,
           const CharucoConfig &config);
-  virtual ~Charuco() = default;
 
   /** Save Charuco */
   int save(const fs::path &save_path) const override;

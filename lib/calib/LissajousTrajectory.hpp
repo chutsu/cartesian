@@ -5,7 +5,6 @@
 #include "../core/DataType.hpp"
 
 namespace cartesian {
-
 /** Lissajous trajectory of a camera in front of a calibration target */
 struct LissajousTrajectory {
   const std::string traj_type = "figure8"; // Type, e.g. "fig8-horiz", "s-vert"
@@ -33,9 +32,6 @@ struct LissajousTrajectory {
   double pitch_bound; // Pitch bound [rad]
   double yaw_bound;   // Yaw bound [rad]
 
-  /** Default constructor is disabled */
-  LissajousTrajectory() = delete;
-
   /** Constructor, a trajectory of period `T_` in front of the target */
   LissajousTrajectory(const std::string &traj_type_,
                       const timestamp_t ts_start_,
@@ -45,9 +41,6 @@ struct LissajousTrajectory {
                       const double calib_height_,
                       const double R_,
                       const double T_);
-
-  /** Destructor */
-  virtual ~LissajousTrajectory() = default;
 
   /** Get the orientation of the sensor in the calib origin frame at `ts_k` */
   Quat get_q_OS(const timestamp_t ts_k) const;

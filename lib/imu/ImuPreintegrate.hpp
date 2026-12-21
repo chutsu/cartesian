@@ -22,8 +22,6 @@ struct ImuPreintegrate {
   MatX state_P = zeros(15, 15); // State covariance
   MatX sqrt_info = eye(15, 15); // Square root information
 
-  ImuPreintegrate() = delete;
-
   /**
    * Pre-integrate the imu measurements in `imu_buffer`, linearized around the
    * biases `ba_i` and `bg_i` (the biases at the start of the buffer). The
@@ -34,7 +32,6 @@ struct ImuPreintegrate {
                   const ImuBuffer &imu_buffer,
                   const Vec3 &ba_i = Vec3::Zero(),
                   const Vec3 &bg_i = Vec3::Zero());
-  ~ImuPreintegrate() = default;
 
   /** Jacobians of the relative motion w.r.t. the biases (from `state_F`) */
   Mat3 dr_dba() const;

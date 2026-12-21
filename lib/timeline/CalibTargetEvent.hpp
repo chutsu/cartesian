@@ -16,8 +16,6 @@ struct CalibTargetEvent : TimelineEvent {
                    const int camera_id_,
                    const int target_id_,
                    const CalibTarget::Ptr &calib_target_);
-
-  virtual ~CalibTargetEvent() = default;
 };
 
 } // namespace cartesian

@@ -27,7 +27,7 @@ TEST(CeresFactor, sizes) {
   ASSERT_EQ(cost->num_residuals(), 2);
   ASSERT_EQ(cost->parameter_block_sizes().size(), 1u);
   ASSERT_EQ(cost->parameter_block_sizes()[0], 3);
-  ASSERT_EQ(cost->factor(), factor);
+  ASSERT_EQ(cost->factor, factor);
   ASSERT_EQ(cost->get_param_ptrs(), factor->get_param_ptrs());
 }
 

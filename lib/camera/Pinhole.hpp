@@ -45,8 +45,6 @@ Mat<2, 4> pinhole_params_jacobian(const Vec2 &x);
 
 /** Pinhole Model, no distortion, parameters: fx, fy, cx, cy */
 struct Pinhole : CameraModel {
-  Pinhole() = default;
-  virtual ~Pinhole() = default;
 
   /** Return camera model type, "pinhole" */
   virtual std::string type() const override;

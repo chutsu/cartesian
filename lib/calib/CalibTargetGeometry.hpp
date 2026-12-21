@@ -14,12 +14,10 @@ struct CalibTargetGeometry {
   Vec7 extrinsic;
   std::map<int, Vec3> points;
 
-  /** Constructors / Destructors */
-  CalibTargetGeometry() = delete;
+  /** Constructors */
   CalibTargetGeometry(const int target_id_,
                       const Vec7 &extrinsic_,
                       const std::map<int, Vec3> &target_points_);
-  virtual ~CalibTargetGeometry() = default;
 
   /** Set extrinsic */
   void set_extrinsic(const Mat4 &extrinsic);

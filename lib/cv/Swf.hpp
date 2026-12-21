@@ -162,7 +162,6 @@ public:
    ****************************************************************************/
 
   Swf();
-  ~Swf() = default;
 
   /** Add camera, `extrinsic` is the camera pose in the imu frame T_SCi */
   void add_camera(const int camera_id,

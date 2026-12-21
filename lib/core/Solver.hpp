@@ -27,7 +27,6 @@ private:
   std::unorderd_map<int, ImuGeometry::Ptr> imu_geometries_;
 
 public:
-  Solver() = default;
   virtual ~Solver() = default;
 
   /** Set verbose */

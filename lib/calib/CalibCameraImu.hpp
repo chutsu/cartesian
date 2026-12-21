@@ -46,10 +46,9 @@ struct CalibCameraImu : CalibProblem {
   CameraBuffers camera_buffers;
   CameraBuffers prev_camera_buffers;
 
-  /** Constructor / destructor **/
+  /** Constructors */
   CalibCameraImu() = default;
   CalibCameraImu(const std::string &config_file);
-  virtual ~CalibCameraImu() = default;
 
   /** True if the rolling shutter readout time is estimated or known (not 0) */
   bool use_readout_time() const;

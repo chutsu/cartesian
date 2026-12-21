@@ -12,11 +12,9 @@ namespace cartesian {
 struct SolvePnp {
   const CameraGeometry *cam_geom = nullptr;
 
-  /** Constructors / Destructors */
-  SolvePnp() = delete;
+  /** Constructors */
   SolvePnp(const CameraGeometry::Ptr &cam_geom);
   SolvePnp(const CameraGeometry &cam_geom);
-  virtual ~SolvePnp() = default;
 
   /** Estimate relative pose */
   int estimate(const Vec2s &keypoints,

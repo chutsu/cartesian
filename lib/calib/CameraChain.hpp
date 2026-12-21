@@ -31,7 +31,6 @@ struct CameraChain : TransformChain {
   CameraChain() = default;
   CameraChain(const std::map<int, CameraGeometry::Ptr> &camera_geoms,
               const std::map<int, CalibTargetData> &camera_data);
-  virtual ~CameraChain() = default;
 };
 
 } // namespace cartesian

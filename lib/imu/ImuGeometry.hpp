@@ -16,11 +16,9 @@ struct ImuGeometry {
   ImuParams imu_params;
   Vec7 extrinsic;
 
-  ImuGeometry() = delete;
   ImuGeometry(const int imu_id_,
               const ImuParams &imu_params_,
               const VecX &extrinsic_);
-  virtual ~ImuGeometry() = default;
 
   /** Set extrinsic */
   void setExtrinsic(const Mat4 &transform);

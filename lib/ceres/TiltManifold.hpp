@@ -15,10 +15,7 @@ namespace cartesian {
  * Note: the Jacobian follows the same convention as `PoseManifold`, where the
  * residual Jacobians w.r.t. the ambient space are [J_r, J_alpha_local, 0].
  */
-class TiltManifold : public ceres::Manifold {
-public:
-  TiltManifold() = default;
-  virtual ~TiltManifold() = default;
+struct TiltManifold : ceres::Manifold {
 
   /** Apply the tilt `delta` (roll, pitch in the world frame) to the pose `x` */
   virtual bool Plus(const double *x,

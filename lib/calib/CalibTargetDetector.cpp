@@ -6,13 +6,6 @@
 
 namespace cartesian {
 
-CalibTargetDetector::CalibTargetDetector(const bool refine_corners)
-    : refine_corners{refine_corners} {}
-
-void CalibTargetDetector::set_refine_corners(const bool refine_corners) {
-  this->refine_corners = refine_corners;
-}
-
 void CalibTargetDetector::refine_corners_subpix(const cv::Mat &image,
                                                 std::vector<Vec2> &corners,
                                                 const int half_window,

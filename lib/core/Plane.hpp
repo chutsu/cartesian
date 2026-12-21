@@ -19,7 +19,6 @@ struct Plane {
   Plane() = default;
   Plane(const Vec3 &normal_, const double d_);
   Plane(const Vec3 &p1, const Vec3 &p2, const Vec3 &p3);
-  ~Plane() = default;
 
   /** Signed distance of point `p` from the plane. Always non-negative. */
   double dist(const Vec3 &p) const;

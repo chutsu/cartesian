@@ -38,8 +38,9 @@
 
 - Define types as `struct`s with all their members public, without
   `public:`, `private:` or `protected:` sections, as the factors
-  (`lib/factors`) and the calibration types (`lib/calib`) are. Derive with
-  `struct Bar : Foo`, a struct derives publicly.
+  (`lib/factors`), the calibration types (`lib/calib`) and the Ceres types
+  (`lib/ceres`) are. Derive with `struct Bar : Foo`, a struct derives
+  publicly.
 - Name member variables without a trailing underscore, `sqrt_info` and not
   `sqrt_info_`. Read the member directly, for example `factor->num_residuals`,
   instead of adding a getter that only returns it.
@@ -52,9 +53,9 @@
     `const Vec3 dr = dr + ...` reads the uninitialized local. Name it after
     what it is, for example `dr_c` for the corrected `dr`.
 - Some modules still have classes with private members and underscore names,
-  for example `Logger`, `Swf`, `CeresFactor` and `SimRenderer`. Do not
-  convert them as a side effect of another change. When you convert one,
-  apply all of the above to the whole type.
+  for example `Logger`, `Swf` and `SimRenderer`. Do not convert them as a side
+  effect of another change. When you convert one, apply all of the above to
+  the whole type.
 
 ## Class type aliases
 

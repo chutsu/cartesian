@@ -66,7 +66,6 @@ std::vector<CalibTargetDetector::Ptr> AprilGridConfig::create_detectors(
     aprilgrids[aprilgrid.target_id] = aprilgrid;
   }
   auto detector = std::make_shared<AprilGridDetector>(aprilgrids);
-  detector->set_refine_corners(configs.front()->refine_corners);
 
   std::vector<CalibTargetDetector::Ptr> detectors;
   detectors.push_back(std::move(detector));

@@ -46,7 +46,6 @@ struct FeatureGrid {
               const int image_height,
               const int grid_rows = 3,
               const int grid_cols = 4);
-  virtual ~FeatureGrid() = default;
 
   /** Add keypoint, it counts in the nearest cell if it is outside the image */
   void add(const float pixel_x, const float pixel_y);

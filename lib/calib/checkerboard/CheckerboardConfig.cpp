@@ -76,8 +76,7 @@ std::vector<CalibTargetDetector::Ptr> CheckerboardConfig::create_detectors(
   std::vector<CalibTargetDetector::Ptr> detectors;
   for (const auto config : configs) {
     const auto &cfg = static_cast<const CheckerboardConfig &>(*config);
-    const bool refine = config->refine_corners;
-    detectors.push_back(std::make_shared<CheckerboardDetector>(cfg, refine));
+    detectors.push_back(std::make_shared<CheckerboardDetector>(cfg));
   }
   return detectors;
 }

@@ -116,8 +116,7 @@ std::vector<CalibTargetDetector::Ptr> CharucoConfig::create_detectors(
   std::vector<CalibTargetDetector::Ptr> detectors;
   for (const auto config : configs) {
     const auto &cfg = static_cast<const CharucoConfig &>(*config);
-    const bool refine = config->refine_corners;
-    detectors.push_back(std::make_shared<CharucoDetector>(cfg, refine));
+    detectors.push_back(std::make_shared<CharucoDetector>(cfg));
   }
   return detectors;
 }

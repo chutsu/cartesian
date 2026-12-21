@@ -14,10 +14,7 @@ namespace cartesian {
 struct CalibTargetDetector {
   using Ptr = std::shared_ptr<CalibTargetDetector>;
 
-  bool refine_corners = true; // Refine the detected corners to sub-pixel
-
-  /** Constructors / Destructors */
-  CalibTargetDetector(const bool refine_corners = true);
+  /** Destructor, virtual as the detectors are used through the base */
   virtual ~CalibTargetDetector() = default;
 
   /**
@@ -27,9 +24,6 @@ struct CalibTargetDetector {
   virtual std::vector<CalibTarget::Ptr> detect(const timestamp_t ts,
                                                const int camera_id,
                                                const cv::Mat &image) = 0;
-
-  /** Refine the detected corners to sub-pixel accuracy, or not */
-  void set_refine_corners(const bool refine_corners);
 
   /**
    * Refine corners to sub-pixel accuracy with cv::cornerSubPix().

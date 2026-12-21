@@ -18,13 +18,11 @@ struct CameraGeometry {
   VecX intrinsic;                // Parameters of the model
   VecX extrinsic;                // Pose T_C0Ci (x y z qx qy qz qw)
 
-  CameraGeometry() = delete;
   CameraGeometry(const int camera_id_,
                  const std::string &camera_model_,
                  const Vec2i &resolution_,
                  const VecX &intrinsic_,
                  const VecX &extrinsic_ = tf_vec());
-  virtual ~CameraGeometry() = default;
 
   /** Create camera geometry */
   static CameraGeometry::Ptr create(const int camera_id,

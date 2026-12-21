@@ -14,14 +14,13 @@ make_detector_params(const bool refine_corners) {
   return params;
 }
 
-CharucoDetector::CharucoDetector(const CharucoConfig &config,
-                                 const bool refine_corners)
-    : CalibTargetDetector{refine_corners}, config{config}, board{charuco_board(
-                                                               config)},
-      detector{std::make_unique<
-          cv::aruco::CharucoDetector>(board,
-                                      cv::aruco::CharucoParameters{},
-                                      make_detector_params(refine_corners))} {}
+CharucoDetector::CharucoDetector(const CharucoConfig &config)
+    : config{config}, board{charuco_board(config)} {
+  const cv::aruco::CharucoParameters charuco_params;
+  const auto params = make_detector_params(config.refine_corners);
+  using Detector = cv::aruco::CharucoDetector;
+  detector = std::make_unique<Detector>(board, charuco_params, params);
+}
 
 std::vector<CalibTarget::Ptr> CharucoDetector::detect(const timestamp_t ts,
                                                       const int camera_id,
@@ -51,7 +50,7 @@ Charuco::Ptr CharucoDetector::detect_board(const timestamp_t ts,
   // nearest neighbouring corner. The markers inside the squares are close to
   // the corners, so the window has to be small: the error is lowest with 0.2
   // and grows quickly beyond 0.3.
-  if (refine_corners && points.size() > 1) {
+  if (config.refine_corners && points.size() > 1) {
     std::map<int, size_t> index; // corner id -> index
     for (size_t i = 0; i < ids.size(); ++i) {
       index[ids[i]] = i;

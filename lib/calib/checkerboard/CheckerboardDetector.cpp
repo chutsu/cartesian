@@ -8,9 +8,8 @@
 
 namespace cartesian {
 
-CheckerboardDetector::CheckerboardDetector(const CheckerboardConfig &config,
-                                           const bool refine_corners)
-    : CalibTargetDetector{refine_corners}, config{config} {}
+CheckerboardDetector::CheckerboardDetector(const CheckerboardConfig &config)
+    : config{config} {}
 
 std::vector<CalibTarget::Ptr>
 CheckerboardDetector::detect(const timestamp_t ts,
@@ -41,7 +40,7 @@ CheckerboardDetector::detect_board(const timestamp_t ts,
 
   // Refine the corners, in a window of less than half the distance to the
   // nearest neighbouring corner (squares can be small, or foreshortened)
-  if (refine_corners && points.size() > 1) {
+  if (config.refine_corners && points.size() > 1) {
     const int rows = config.get_inner_rows();
     const int cols = config.get_inner_cols();
     const double ratio = 0.4;

@@ -12,7 +12,6 @@ struct ImuEvent : TimelineEvent {
   Vec3 gyr = zeros(3, 1);
 
   ImuEvent(const timestamp_t ts_, const Vec3 &acc_, const Vec3 &gyr_);
-  virtual ~ImuEvent() = default;
 };
 
 } // namespace cartesian

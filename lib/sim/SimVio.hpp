@@ -38,7 +38,6 @@ struct SimVio {
 
   // Sim
   SimVio(const double circle_r = 5.0);
-  virtual ~SimVio() = default;
 
   // Save
   void save(const std::string &dir);

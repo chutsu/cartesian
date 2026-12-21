@@ -10,9 +10,6 @@ struct ImuBuffer {
   std::deque<Vec3> acc_data;
   std::deque<Vec3> gyr_data;
 
-  ImuBuffer() = default;
-  virtual ~ImuBuffer() = default;
-
   /** Get number of measurements */
   int size() const;
 

@@ -59,9 +59,7 @@ struct KittiCamera {
   std::vector<int64_t> timestamps;
   std::vector<fs::path> image_paths;
 
-  KittiCamera() = delete;
   KittiCamera(const fs::path &data_dir);
-  ~KittiCamera() = default;
 };
 
 ////////////////
@@ -116,9 +114,7 @@ struct KittiOxts {
   std::vector<int> velmode;         // Velocity mode
   std::vector<int> orimode;         // Orientation mode
 
-  KittiOxts() = delete;
   KittiOxts(const fs::path &data_dir);
-  ~KittiOxts() = default;
 };
 
 ////////////////////
@@ -133,9 +129,7 @@ struct KittiVelodyne {
   std::vector<int64_t> timestamps_end;
   std::vector<fs::path> pcd_paths;
 
-  KittiVelodyne() = delete;
   KittiVelodyne(const fs::path &data_dir);
-  ~KittiVelodyne() = default;
 
   static std::vector<std::array<float, 4>>
   load_points(const fs::path &pcd_path);
@@ -197,9 +191,7 @@ struct KittiCalib {
   double delta_f[2];
   double delta_c[2];
 
-  KittiCalib() = delete;
   KittiCalib(const fs::path &data_dir);
-  ~KittiCalib() = default;
 
   void print();
 };
@@ -218,9 +210,7 @@ struct KittiRaw {
   KittiVelodyne::Ptr velodyne;
   KittiCalib::Ptr calib;
 
-  KittiRaw() = delete;
   KittiRaw(const fs::path &data_dir, const std::string &seq_name);
-  ~KittiRaw() = default;
 };
 
 } // namespace cartesian

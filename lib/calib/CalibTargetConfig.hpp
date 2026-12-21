@@ -34,7 +34,6 @@ struct CalibTargetConfig {
    */
   bool refine_corners = true;
 
-  CalibTargetConfig() = default;
   virtual ~CalibTargetConfig() = default;
 
   /** Type of the target, as in the config file: aprilgrid, checkerboard, ... */

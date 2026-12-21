@@ -77,7 +77,6 @@ public:
    */
   Logger(const std::string session_name = "cartesian",
          const std::string recording_name = "");
-  virtual ~Logger() = default;
 
   /** Set the name of the recording, shown in the viewer */
   void set_recording_name(const std::string &recording_name);

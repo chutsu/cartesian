@@ -11,7 +11,6 @@ namespace cartesian {
 struct CameraModel {
   using Ptr = std::shared_ptr<CameraModel>;
 
-  CameraModel() = default;
   virtual ~CameraModel() = default;
 
   /** Return camera model type, e.g. "pinhole" */

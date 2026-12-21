@@ -58,7 +58,6 @@ struct AprilGridDetector : CalibTargetDetector {
                     std::vector<Vec2> &keypoints);
 
   /** Constructor / Destructor **/
-  AprilGridDetector() = delete;
   AprilGridDetector(const AprilGridConfig &target_config);
   AprilGridDetector(const std::map<int, AprilGridConfig> &target_configs);
   virtual ~AprilGridDetector();

@@ -225,10 +225,10 @@ static CalibSimTarget make_calib_sim_target(const std::string &name,
 
   if (name == "aprilgrid_kaess" || name == "aprilgrid_olsen") {
     const std::string detector_type = name.substr(strlen("aprilgrid_"));
-    const auto config = SimTarget::aprilgrid_config();
+    auto config = SimTarget::aprilgrid_config();
+    config.refine_corners = refine.aprilgrid;
     auto detector = std::make_shared<AprilGridDetector>(config);
     detector->set_detector(detector_type);
-    detector->set_refine_corners(refine.aprilgrid);
     t.sim = SimTarget::aprilgrid(false, detector_type, refine.aprilgrid);
     t.detect = [detector](const cv::Mat &image,
                           const timestamp_t ts) -> CalibTarget::Ptr {
@@ -242,9 +242,9 @@ static CalibSimTarget make_calib_sim_target(const std::string &name,
     };
 
   } else if (name == "checkerboard") {
-    const auto config = SimTarget::checkerboard_config();
-    const bool refine_cb = refine.checkerboard;
-    auto detector = std::make_shared<CheckerboardDetector>(config, refine_cb);
+    auto config = SimTarget::checkerboard_config();
+    config.refine_corners = refine.checkerboard;
+    auto detector = std::make_shared<CheckerboardDetector>(config);
     t.sim = SimTarget::checkerboard(refine.checkerboard);
     t.detect = [detector](const cv::Mat &image,
                           const timestamp_t ts) -> CalibTarget::Ptr {
@@ -258,8 +258,9 @@ static CalibSimTarget make_calib_sim_target(const std::string &name,
     };
 
   } else if (name == "charuco") {
-    const auto config = SimTarget::charuco_config();
-    auto detector = std::make_shared<CharucoDetector>(config, refine.charuco);
+    auto config = SimTarget::charuco_config();
+    config.refine_corners = refine.charuco;
+    auto detector = std::make_shared<CharucoDetector>(config);
     t.sim = SimTarget::charuco(refine.charuco);
     t.detect = [detector](const cv::Mat &image,
                           const timestamp_t ts) -> CalibTarget::Ptr {
