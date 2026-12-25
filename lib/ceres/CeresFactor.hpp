@@ -45,6 +45,10 @@ namespace cartesian {
  * Ceres does not take ownership of the cost function (see the problem options),
  * the caller keeps the `CeresFactor` alive as long as the residual block is in
  * the problem.
+ *
+ *     // Keep the cost function alive while its residual block is in a problem
+ *     const auto cost = CeresFactor::create(factor);
+ *     problem.AddResidualBlock(cost.get(), nullptr, cost->get_param_ptrs());
  */
 struct CeresFactor : ceres::CostFunction {
   using Ptr = std::shared_ptr<CeresFactor>;

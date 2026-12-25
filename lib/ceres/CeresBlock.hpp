@@ -30,7 +30,13 @@ namespace cartesian {
  * RESIDUAL BLOCKS
  ******************************************************************************/
 
-/** Residual block of a factor in a Ceres problem */
+/**
+ * Residual block of a factor in a Ceres problem
+ *
+ *     const CeresBlock block = add_factor(problem, factor);
+ *     ...
+ *     problem.RemoveResidualBlock(block.id);
+ */
 struct CeresBlock {
   CeresFactor::Ptr cost;
   ceres::ResidualBlockId id = nullptr;
