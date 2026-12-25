@@ -43,6 +43,11 @@ struct Logger;
  * The plane consists of a unit normal `n` pointing away from the origin and a
  * signed distance `d` such that for any point `x` on the plane, `n * x + d =
  * 0`.
+ *
+ *     const Plane plane{Vec3{0.0, 0.0, 1.0}, -2.0}; // The plane z = 2
+ *     plane.dist(Vec3{1.0, 1.0, 5.0});               // 3
+ *
+ *     const Plane through{p1, p2, p3}; // Through three points
  */
 struct Plane {
   Vec3 normal{0.0, 0.0, 0.0};

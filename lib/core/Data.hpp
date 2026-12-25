@@ -403,7 +403,16 @@ std::set<T> intersection(const std::list<std::vector<T>> &vecs) {
 }
 
 /**
- * Ordered Set
+ * Set that keeps the order of insertion: a std::set to check if an item is in
+ * it, and a std::vector of the items in the order they were inserted.
+ *
+ *     ordered_set_t<int> ids;
+ *     ids.insert(3);
+ *     ids.insert(1);
+ *     ids.insert(3); // Already in the set, not inserted again
+ *     for (const int id : ids) {
+ *       ... // 3, then 1
+ *     }
  */
 template <class T>
 struct ordered_set_t {

@@ -76,6 +76,11 @@ namespace cartesian {
  * file, a config or a dataset. A failure is an error message, a status without
  * one is ok. Errors that are bugs, a broken precondition of the caller, are
  * `FATAL` instead. Discarding a returned status fails the build.
+ *
+ *     const Status status = save(path);
+ *     if (status.ok() == false) {
+ *       LOG_ERROR("%s", status.error.c_str());
+ *     }
  */
 struct [[nodiscard]] Status {
   std::string error; ///< Error message, empty if ok

@@ -84,6 +84,11 @@ namespace cartesian {
  * the value and from an error `Status`, so a function returning a
  * `StatusOr<T>` can `return value;` or `return status;`. Discarding a returned
  * `StatusOr` fails the build.
+ *
+ *     const StatusOr<YamlConfig> config = YamlConfig::load(path);
+ *     if (config.ok()) {
+ *       printf("%s\n", config->file_path.c_str()); // Or (*config).file_path
+ *     }
  */
 template <typename T>
 struct [[nodiscard]] StatusOr {

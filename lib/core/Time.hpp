@@ -111,7 +111,16 @@ double time_now();
  ******************************************************************************/
 
 /**
- * Profiler
+ * Profiler: named timers, and the times they recorded, to time parts of a
+ * program over many runs.
+ *
+ *     Profiler profiler;
+ *     for (int i = 0; i < 10; i++) {
+ *       profiler.start("solve");
+ *       ...
+ *       profiler.stop("solve");
+ *     }
+ *     profiler.print("solve", false); // The total time of the 10 runs
  */
 struct Profiler {
   std::map<std::string, timespec> timers;
