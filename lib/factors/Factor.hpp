@@ -57,6 +57,11 @@ using RobustLoss = std::function<double(const double)>;
  * evaluates its residuals and the jacobians w.r.t. the minimal (tangent space)
  * parameters, so that any solver can use it. See `CeresFactor` to use a factor
  * in a Ceres problem.
+ *
+ *     // A factor of the residuals of its parameter blocks, e.g. a CameraFactor
+ *     const Factor::Ptr factor = CameraFactor::create(cam, T_WB, p_W, z, I2);
+ *     VecX r(factor->num_residuals);
+ *     factor->eval(factor->param_ptrs.data(), r.data());
  */
 struct Factor {
   using Ptr = std::shared_ptr<Factor>;
