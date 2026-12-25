@@ -22,12 +22,13 @@ FILE *file_open(const std::string &path,
   return fp;
 }
 
-void skip_line(FILE *fp) {
+Status skip_line(FILE *fp) {
   char header[BUFSIZ];
   char *retval = fgets(header, BUFSIZ, fp);
   if (retval == NULL) {
-    FATAL("Failed to skip line!");
+    return STATUS_ERROR("Failed to skip line!");
   }
+  return {};
 }
 
 int file_rows(const std::string &file_path) {

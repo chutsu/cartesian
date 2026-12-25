@@ -4,8 +4,6 @@
 #include <opencv2/objdetect/aruco_dictionary.hpp>
 #include <opencv2/objdetect/charuco_detector.hpp>
 
-#include "../../core/Macros.hpp"
-
 namespace cartesian {
 
 /******************************************************************************
@@ -37,31 +35,30 @@ int Charuco::save(const fs::path &save_path) const {
   return CalibTarget::save_corners(save_path, fields);
 }
 
-Charuco::Ptr Charuco::load(const fs::path &data_path) {
+StatusOr<Charuco::Ptr> Charuco::load(const fs::path &data_path) {
   timestamp_t ts = 0;
   int camera_id = 0;
   std::string target_type;
   CharucoConfig config;
   std::map<std::string, std::string> fields;
   std::map<int, Vec2> corners;
-  if (CalibTarget::load(data_path,
-                        ts,
-                        camera_id,
-                        target_type,
-                        config.target_id,
-                        fields,
-                        corners) != 0) {
-
-    FATAL("Failed to load [%s]!", data_path.c_str());
-  }
+  RETURN_IF_ERROR(CalibTarget::load(data_path,
+                                    ts,
+                                    camera_id,
+                                    target_type,
+                                    config.target_id,
+                                    fields,
+                                    corners));
+  const char *path = data_path.c_str();
   if (target_type != "charuco") {
-    FATAL("[%s] is not a charuco board!", data_path.c_str());
+    return STATUS_ERROR("[%s] is not a charuco board!", path);
   }
-  config.rows = std::stoi(fields.at("rows"));
-  config.cols = std::stoi(fields.at("cols"));
-  config.square_size = std::stod(fields.at("square_size"));
-  config.marker_size = std::stod(fields.at("marker_size"));
-  config.dictionary = fields.at("dictionary");
+  RETURN_IF_ERROR(get_field(fields, "rows", config.rows));
+  RETURN_IF_ERROR(get_field(fields, "cols", config.cols));
+  RETURN_IF_ERROR(get_field(fields, "square_size", config.square_size));
+  RETURN_IF_ERROR(get_field(fields, "marker_size", config.marker_size));
+  RETURN_IF_ERROR(get_field(fields, "dictionary", config.dictionary));
+  RETURN_IF_ERROR(config.check_dictionary());
 
   auto target = std::make_shared<Charuco>(ts, camera_id, config);
   for (const auto &[id, kp] : corners) {

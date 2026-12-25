@@ -110,7 +110,7 @@ LissajousTrajectory::LissajousTrajectory(const std::string &traj_type_,
     pitch_bound = -atan2(B, R);
 
   } else {
-    throw std::runtime_error("Implementation Error!");
+    FATAL("Implementation Error!");
   }
 }
 

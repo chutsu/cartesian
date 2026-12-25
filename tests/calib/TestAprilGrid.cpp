@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include "../AssertStatus.hpp"
+
 #include "calib/aprilgrid/AprilGrid.hpp"
 #include "calib/aprilgrid/AprilGridConfig.hpp"
 #include "core/DataType.hpp"
@@ -96,7 +98,9 @@ TEST(AprilGrid, saveAndLoad) {
   ASSERT_TRUE(grid.save(TEST_OUTPUT) == 0);
 
   // Test load
-  auto grid2 = AprilGrid::load(TEST_OUTPUT);
+  const auto loaded = AprilGrid::load(TEST_OUTPUT);
+  ASSERT_OK(loaded);
+  const auto grid2 = *loaded;
 
   std::vector<int> point_ids;
   Vec2s keypoints;

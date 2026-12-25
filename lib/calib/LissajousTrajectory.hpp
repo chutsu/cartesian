@@ -5,6 +5,7 @@
 #include "../core/DataType.hpp"
 
 namespace cartesian {
+
 /** Lissajous trajectory of a camera in front of a calibration target */
 struct LissajousTrajectory {
   const std::string traj_type = "figure8"; // Type, e.g. "fig8-horiz", "s-vert"

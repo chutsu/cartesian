@@ -20,7 +20,7 @@ struct Charuco : CalibTarget {
   int save(const fs::path &save_path) const override;
 
   /** Load Charuco */
-  static Charuco::Ptr load(const fs::path &data_path);
+  static StatusOr<Charuco::Ptr> load(const fs::path &data_path);
 
   /** Draw detected corners */
   cv::Mat draw(const cv::Mat &image,

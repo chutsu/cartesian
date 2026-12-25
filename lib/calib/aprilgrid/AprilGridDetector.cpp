@@ -185,7 +185,7 @@ std::vector<CalibTarget::Ptr> AprilGridDetector::detect(const timestamp_t ts,
   } else if (detector_type == "olsen") {
     olsen_detect(image, tag_ids, corner_indicies, keypoints);
   } else {
-    throw std::runtime_error("Invalid detector type! " + detector_type);
+    FATAL("Invalid detector type [%s]!", detector_type.c_str());
   }
 
   // Refine the corners of the tags of the targets that refine their corners,

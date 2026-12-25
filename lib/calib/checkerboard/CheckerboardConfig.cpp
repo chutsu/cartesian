@@ -59,15 +59,21 @@ void CheckerboardConfig::print(FILE *fp) const {
   fprintf(fp, "\n");
 }
 
-void CheckerboardConfig::parse(const config_t &config,
-                               const std::string &prefix) {
-  ::cartesian::parse(config, prefix + ".rows", rows);
-  ::cartesian::parse(config, prefix + ".cols", cols);
-  ::cartesian::parse(config, prefix + ".square_size", square_size);
+Status CheckerboardConfig::parse(const YamlConfig &config,
+                                 const std::string &prefix) {
+  auto get = [&](const char *name, auto &value, const bool optional = false) {
+    return ::cartesian::parse(config, prefix + "." + name, value, optional);
+  };
+  RETURN_IF_ERROR(get("rows", rows));
+  RETURN_IF_ERROR(get("cols", cols));
+  RETURN_IF_ERROR(get("square_size", square_size));
+  return {};
 }
 
-CalibTarget::Ptr CheckerboardConfig::load(const fs::path &csv_path) const {
-  return Checkerboard::load(csv_path);
+StatusOr<CalibTarget::Ptr>
+CheckerboardConfig::load(const fs::path &csv_path) const {
+  ASSIGN_OR_RETURN(const auto target, Checkerboard::load(csv_path));
+  return target;
 }
 
 std::vector<CalibTargetDetector::Ptr> CheckerboardConfig::create_detectors(

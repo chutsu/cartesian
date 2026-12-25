@@ -1,8 +1,8 @@
 #pragma once
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
-#include <stdexcept>
 
 #define KNRM "\x1B[1;0m"
 #define KRED "\x1B[1;31m"
@@ -30,27 +30,27 @@
 #define LOG_WARN(M, ...)                                                       \
   fprintf(stdout, "\033[33m[WARN] " M "\033[0m\n", ##__VA_ARGS__)
 
+/**
+ * Print the error `M`, formatted like `printf`, and abort. For bugs, a broken
+ * precondition of the caller, errors at runtime are a `Status`.
+ */
 #define FATAL(M, ...)                                                          \
-  {                                                                            \
-    char msg[9046] = {0};                                                      \
-    sprintf(msg,                                                               \
+  do {                                                                         \
+    fprintf(stderr,                                                            \
             "\033[31m[FATAL] [%s:%d] " M "\033[0m\n",                          \
             __FILENAME__,                                                      \
             __LINE__,                                                          \
             ##__VA_ARGS__);                                                    \
-    throw std::runtime_error(msg);                                             \
-  }
+    std::abort();                                                              \
+  } while (0)
 
+/** `FATAL` with the error `M` if `X` is false */
 #define FATAL_ASSERT(X, M, ...)                                                \
-  if (!(X)) {                                                                  \
-    char msg[9046] = {0};                                                      \
-    sprintf(msg,                                                               \
-            "\033[31m[FATAL] [%s:%d] " M "\033[0m\n",                          \
-            __FILENAME__,                                                      \
-            __LINE__,                                                          \
-            ##__VA_ARGS__);                                                    \
-    throw std::runtime_error(msg);                                             \
-  }
+  do {                                                                         \
+    if (!(X)) {                                                                \
+      FATAL(M, ##__VA_ARGS__);                                                 \
+    }                                                                          \
+  } while (0)
 
 // #ifdef NDEBUG
 // #define DEBUG(M, ...)
@@ -65,12 +65,9 @@
 
 #ifndef CHECK
 #define CHECK(A)                                                               \
-  if (!(A)) {                                                                  \
-    char msg[9046] = {0};                                                      \
-    sprintf(msg,                                                               \
-            "\033[31m[CHECK FAILED] [%s:%d] " TOSTRING(A) "\033[0m\n",         \
-            __FILENAME__,                                                      \
-            __LINE__);                                                         \
-    throw std::runtime_error(msg);                                             \
-  }
+  do {                                                                         \
+    if (!(A)) {                                                                \
+      FATAL("Check failed: " TOSTRING(A));                                     \
+    }                                                                          \
+  } while (0)
 #endif

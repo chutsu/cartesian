@@ -199,7 +199,7 @@ Adding an experiment
 1. Add the sources under ``exps/<name>/`` and an executable to the
    ``BUILD EXPERIMENTS`` section of the top level ``CMakeLists.txt``. Link it
    with ``${PROJECT_NAME} ${DEPS}``, which has the targets and the simulation.
-2. Read settings from a YAML file with ``config_t`` and ``parse()``, and write
+2. Read settings from a YAML file with ``YamlConfig`` and ``parse()``, and write
    results as CSV to ``output_dir``.
 3. Write a script that turns the CSV files into a report.
 4. Add a target to ``exps/Makefile``, and list the binary in the ``build``

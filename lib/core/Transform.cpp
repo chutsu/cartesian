@@ -1,10 +1,9 @@
 #include "Transform.hpp"
 
-#include <stdexcept>
-
 #include <Eigen/Dense>
 
 #include "Geometry.hpp"
+#include "Macros.hpp"
 #include "Statistics.hpp"
 
 namespace cartesian {
@@ -497,7 +496,7 @@ Mat3 quat_mat_xyz(const Mat4 &Q) { return Q.bottomRightCorner<3, 3>(); }
 Eigen::Quaterniond
 quat_average(const std::vector<Eigen::Quaterniond> &quaternions) {
   if (quaternions.empty()) {
-    throw std::invalid_argument("Quaternion list is empty!");
+    FATAL("Quaternion list is empty!");
   }
 
   // Accumulate the outer products of each quaternion
@@ -513,7 +512,7 @@ quat_average(const std::vector<Eigen::Quaterniond> &quaternions) {
   // Perform the Eigen decomposition of the covariance matrix
   Eigen::SelfAdjointEigenSolver<Eigen::Matrix4d> eigenSolver(A);
   if (eigenSolver.info() != Eigen::Success) {
-    throw std::runtime_error("Eigen decomposition failed");
+    FATAL("Eigen decomposition failed!");
   }
 
   // Extract the eigenvector corresponding to the largest eigenvalue

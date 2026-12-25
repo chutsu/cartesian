@@ -2,6 +2,7 @@
 #include <memory>
 
 #include "../core/DataType.hpp"
+#include "../core/StatusOr.hpp"
 #include "../core/Transform.hpp"
 
 #include "CameraModel.hpp"
@@ -21,7 +22,8 @@ struct CameraGeometry {
   /**
    * Camera `camera_id` of `model`, e.g. "KannalaBrandt4", see
    * `CameraModel::types()`. An empty `intrinsic` takes the default parameters
-   * of the model, see `CameraModel::default_params()`.
+   * of the model, see `CameraModel::default_params()`. Fatal if there is no
+   * such model or `intrinsic` has the wrong size, `create` checks them.
    */
   CameraGeometry(const int camera_id,
                  const std::string &model,
@@ -29,12 +31,15 @@ struct CameraGeometry {
                  const VecX &intrinsic,
                  const VecX &extrinsic = tf_vec());
 
-  /** Create camera geometry */
-  static CameraGeometry::Ptr create(const int camera_id,
-                                    const std::string &model,
-                                    const Vec2i &resolution,
-                                    const VecX &intrinsic,
-                                    const VecX &extrinsic = tf_vec());
+  /**
+   * Create camera geometry, an error if there is no such `model` or
+   * `intrinsic` has the wrong size
+   */
+  static StatusOr<CameraGeometry::Ptr> create(const int camera_id,
+                                              const std::string &model,
+                                              const Vec2i &resolution,
+                                              const VecX &intrinsic,
+                                              const VecX &extrinsic = tf_vec());
 
   /** Set Extrinsic */
   void set_extrinsic(const Mat4 &transform);

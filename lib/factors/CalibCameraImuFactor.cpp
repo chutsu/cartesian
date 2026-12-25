@@ -3,6 +3,7 @@
 #include "../calib/CalibTargetGeometry.hpp"
 #include "../camera/CameraGeometry.hpp"
 #include "../camera/CameraModel.hpp"
+#include "../core/Macros.hpp"
 #include "../core/Time.hpp"
 #include "../core/Transform.hpp"
 #include "../imu/ImuGeometry.hpp"
@@ -40,8 +41,7 @@ CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,
                              const Mat2 &covar,
                              double *readout_time) {
   if (mode == STANDARD && readout_time != nullptr) {
-    throw std::invalid_argument(
-        "CalibCameraImuFactor: the readout time needs the POSE_INTERP mode!");
+    FATAL("CalibCameraImuFactor: the readout time needs the POSE_INTERP mode!");
   }
 
   if (mode == STANDARD) {
@@ -113,7 +113,7 @@ CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,
                                                   covar);
   }
 
-  throw std::runtime_error("Invalid CalibCameraImuFactor mode!");
+  FATAL("Invalid CalibCameraImuFactor mode!");
 }
 
 void CalibCameraImuFactor::zero_jacobians(double **jacs) const {
@@ -476,7 +476,7 @@ bool CalibCameraImuFactor::eval(double const *const *params,
   switch (mode) {
     case STANDARD: return eval_std(params, res, jacs);
     case POSE_INTERP: return eval_pi(params, res, jacs);
-    default: throw std::runtime_error("Invalid mode!");
+    default: FATAL("Invalid mode!");
   }
 }
 

@@ -4,6 +4,7 @@
 #include <string>
 
 #include "../core/DataType.hpp"
+#include "../core/Status.hpp"
 
 namespace cartesian {
 
@@ -66,13 +67,28 @@ struct CalibTarget {
    * Load target file. The target configuration lines are returned as
    * key -> value strings in `config`, and the detected corners in `corners`.
    */
-  static int load(const fs::path &data_path,
-                  timestamp_t &ts,
-                  int &camera_id,
-                  std::string &target_type,
-                  int &target_id,
-                  std::map<std::string, std::string> &config,
-                  std::map<int, Vec2> &corners);
+  static Status load(const fs::path &data_path,
+                     timestamp_t &ts,
+                     int &camera_id,
+                     std::string &target_type,
+                     int &target_id,
+                     std::map<std::string, std::string> &config,
+                     std::map<int, Vec2> &corners);
+
+  /** Value of `key` of the target configuration `config` of `load` */
+  static Status get_field(const std::map<std::string, std::string> &config,
+                          const std::string &key,
+                          std::string &value);
+
+  /** Integer of `key` of the target configuration `config` of `load` */
+  static Status get_field(const std::map<std::string, std::string> &config,
+                          const std::string &key,
+                          int &value);
+
+  /** Number of `key` of the target configuration `config` of `load` */
+  static Status get_field(const std::map<std::string, std::string> &config,
+                          const std::string &key,
+                          double &value);
 };
 
 using CalibTargetMap = std::map<int, CalibTarget::Ptr>;

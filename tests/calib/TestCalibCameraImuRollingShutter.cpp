@@ -3,6 +3,8 @@
 
 #include <gtest/gtest.h>
 
+#include "../AssertStatus.hpp"
+
 #include "calib/CalibCameraImu.hpp"
 #include "calib/LissajousTrajectory.hpp"
 #include "core/DataType.hpp"
@@ -109,7 +111,8 @@ static ReadoutResult run_calibration(const double gt_readout,
   const auto &c = camera;
   const auto model = c.camera_model->type();
   const auto &res = c.resolution;
-  calib.add_camera(c.camera_id, model, res, c.intrinsic, c.extrinsic);
+  const auto &ext = c.extrinsic;
+  EXPECT_OK(calib.add_camera(c.camera_id, model, res, c.intrinsic, ext));
   for (auto &[imu_id, imu] : sim.imus) {
     calib.add_imu(imu_id, imu.imu_params, imu.extrinsic);
   }
@@ -162,7 +165,8 @@ TEST(CalibCameraImu, readout_time_needs_the_time_delay) {
   const auto &c = camera;
   const auto model = c.camera_model->type();
   const auto &res = c.resolution;
-  calib.add_camera(c.camera_id, model, res, c.intrinsic, c.extrinsic);
+  const auto &ext = c.extrinsic;
+  ASSERT_OK(calib.add_camera(c.camera_id, model, res, c.intrinsic, ext));
   for (auto &[imu_id, imu] : sim.imus) {
     calib.add_imu(imu_id, imu.imu_params, imu.extrinsic);
   }
@@ -173,8 +177,7 @@ TEST(CalibCameraImu, readout_time_needs_the_time_delay) {
     timeline.add(ts, sim.imu_acc.at(ts), sim.imu_gyr.at(ts));
   }
 
-  bool threw = false;
-  try {
+  auto add_measurements = [&]() {
     for (const auto &ts : timeline.timestamps) {
       for (const auto &event : timeline.getEvents(ts)) {
         if (auto target_event = dynamic_cast<CalibTargetEvent *>(event)) {
@@ -186,8 +189,8 @@ TEST(CalibCameraImu, readout_time_needs_the_time_delay) {
         }
       }
     }
-  } catch (const std::invalid_argument &) { threw = true; }
-  ASSERT_TRUE(threw);
+  };
+  EXPECT_DEATH(add_measurements(), "estimate_time_delay");
 }
 
 TEST(CalibCameraImu, readout_time_sim) {
@@ -257,14 +260,16 @@ static std::string write_config(const std::string &name,
 }
 
 TEST(CalibCameraImu, readout_time_from_config) {
-  CalibCameraImu calib{write_config("with", "readout_time: 0.02")};
+  CalibCameraImu calib;
+  ASSERT_OK(calib.load(write_config("with", "readout_time: 0.02")));
   ASSERT_TRUE(calib.estimate_readout_time);
   ASSERT_NEAR(calib.readout_time, 0.02, 1e-12);
 }
 
 TEST(CalibCameraImu, known_readout_time_from_config) {
   const char *lines = "readout_time: 0.02\nestimate_readout_time: false";
-  CalibCameraImu calib{write_config("known", lines)};
+  CalibCameraImu calib;
+  ASSERT_OK(calib.load(write_config("known", lines)));
   ASSERT_FALSE(calib.estimate_readout_time);
   ASSERT_NEAR(calib.readout_time, 0.02, 1e-12);
   ASSERT_TRUE(calib.use_readout_time());
@@ -272,19 +277,22 @@ TEST(CalibCameraImu, known_readout_time_from_config) {
 
 TEST(CalibCameraImu, estimate_readout_time_from_config) {
   const char *lines = "readout_time: 0.02\nestimate_readout_time: true";
-  CalibCameraImu estimated{write_config("estimate", lines)};
+  CalibCameraImu estimated;
+  ASSERT_OK(estimated.load(write_config("estimate", lines)));
   ASSERT_TRUE(estimated.estimate_readout_time);
   ASSERT_NEAR(estimated.readout_time, 0.02, 1e-12);
 
   // Without an initial value it starts at 0
   const char *line = "estimate_readout_time: true";
-  CalibCameraImu from_zero{write_config("from_zero", line)};
+  CalibCameraImu from_zero;
+  ASSERT_OK(from_zero.load(write_config("from_zero", line)));
   ASSERT_TRUE(from_zero.estimate_readout_time);
   ASSERT_EQ(from_zero.readout_time, 0.0);
 }
 
 TEST(CalibCameraImu, no_readout_time_in_config_is_a_global_shutter) {
-  CalibCameraImu calib{write_config("without", "")};
+  CalibCameraImu calib;
+  ASSERT_OK(calib.load(write_config("without", "")));
   ASSERT_FALSE(calib.estimate_readout_time);
   ASSERT_EQ(calib.readout_time, 0.0);
   ASSERT_FALSE(calib.use_readout_time());
@@ -292,9 +300,12 @@ TEST(CalibCameraImu, no_readout_time_in_config_is_a_global_shutter) {
 
 TEST(CalibCameraImu, invalid_readout_time_in_config) {
   const char *negative = "readout_time: -0.01";
-  ASSERT_ANY_THROW(CalibCameraImu{write_config("negative", negative)});
+  CalibCameraImu calib_negative;
+  ASSERT_NOT_OK(calib_negative.load(write_config("negative", negative)));
 
-  ASSERT_ANY_THROW(CalibCameraImu{write_config("large", "readout_time: 0.5")});
+  const char *large = "readout_time: 0.5";
+  CalibCameraImu calib_large;
+  ASSERT_NOT_OK(calib_large.load(write_config("large", large)));
 }
 
 } // namespace cartesian

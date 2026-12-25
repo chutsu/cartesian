@@ -29,7 +29,9 @@ static Timeline form_timeline() {
     if (imu_csv == nullptr) {
       FATAL("IMU data not found [%s]!", imu_path.c_str());
     }
-    skip_line(imu_csv); // Skip header
+    if (skip_line(imu_csv).ok() == false) {
+      FATAL("Failed to skip the header of [%s]!", imu_path.c_str());
+    }
 
     // Parse csv file
     const char *scan_format = "%ld,%lf,%lf,%lf,%lf,%lf,%lf";
@@ -56,7 +58,7 @@ static Timeline form_timeline() {
     for (const auto &target_csv : fs::directory_iterator(data_dir)) {
       const std::string ts_str = target_csv.path().stem();
       const timestamp_t ts = std::stoull(ts_str);
-      timeline.add(ts, camera_id, AprilGrid::load(target_csv));
+      timeline.add(ts, camera_id, *AprilGrid::load(target_csv));
     }
   };
   load_targets(0, TEST_EUROC "/mav0/target0/cam0");
@@ -92,7 +94,8 @@ static CameraGeometry::Ptr setup_camera_geometry() {
   // -- Extrinsics
   Vec7 cam0_ext = tf_vec();
   // -- Camera geometry
-  return CameraGeometry::create(cam_id, cam_model, cam_res, cam0_int, cam0_ext);
+  const auto &model = cam_model;
+  return *CameraGeometry::create(cam_id, model, cam_res, cam0_int, cam0_ext);
 }
 
 TEST(CalibInit, initialize_intrinsics) {
@@ -130,7 +133,7 @@ TEST(CalibInit, initialize_intrinsics) {
   const auto &res = gt_cam.resolution;
   const auto &init = init_intrinsic;
   const auto &ext = gt_cam.extrinsic;
-  auto cam0_geom = CameraGeometry::create(id, model, res, init, ext);
+  auto cam0_geom = *CameraGeometry::create(id, model, res, init, ext);
   std::map<int, CameraGeometry::Ptr> cam_geoms;
   cam_geoms[0] = cam0_geom;
 

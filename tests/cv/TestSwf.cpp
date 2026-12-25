@@ -7,6 +7,8 @@
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 
+#include "../AssertStatus.hpp"
+
 #include "calib/aprilgrid/AprilGrid.hpp"
 #include "calib/aprilgrid/AprilGridConfig.hpp"
 #include "calib/aprilgrid/AprilGridDetector.hpp"
@@ -734,8 +736,10 @@ static void test_euroc_vio(const std::string &default_sequence,
   const bool has_state_gt = fs::exists(gt_dir / "data.csv");
 
   // Sensors
-  const EurocCamera cam0{root / "cam0", !has_state_gt};
-  const EurocImu imu{root / "imu0"};
+  EurocCamera cam0;
+  EurocImu imu;
+  ASSERT_OK(cam0.load(root / "cam0", !has_state_gt));
+  ASSERT_OK(imu.load(root / "imu0"));
   const Vec2i res = cam0.resolution;
   Vec8 intrinsic;
   if (has_state_gt) {
@@ -786,7 +790,8 @@ static void test_euroc_vio(const std::string &default_sequence,
   // the AprilGrid in the target frame
   std::unique_ptr<EurocGroundTruth> state_gt;
   if (has_state_gt) {
-    state_gt = std::make_unique<EurocGroundTruth>(gt_dir);
+    state_gt = std::make_unique<EurocGroundTruth>();
+    ASSERT_OK(state_gt->load(gt_dir));
   }
   const CameraGeometry cam_geom{0, "BrownConrady4", res, intrinsic};
   auto ground_truth = [&](const timestamp_t ts, Mat4 &T_WC) {
@@ -801,7 +806,7 @@ static void test_euroc_vio(const std::string &default_sequence,
 
     const std::string csv = std::to_string(ts) + ".csv";
     const fs::path target_path = root / "target0" / "cam0" / csv;
-    auto target = AprilGrid::load(target_path);
+    const auto target = *AprilGrid::load(target_path);
     if (target->detected() == false) {
       return false;
     }

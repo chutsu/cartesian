@@ -5,8 +5,9 @@
 #include <string>
 #include <vector>
 
-#include "../core/Config.hpp"
 #include "../core/DataType.hpp"
+#include "../core/StatusOr.hpp"
+#include "../core/YamlConfig.hpp"
 
 #include "CalibTarget.hpp"
 #include "CalibTargetDetector.hpp"
@@ -49,10 +50,10 @@ struct CalibTargetConfig {
   virtual void print(FILE *fp) const = 0;
 
   /** Parse the fields of the config at `prefix` of the config file */
-  virtual void parse(const config_t &config, const std::string &prefix) = 0;
+  virtual Status parse(const YamlConfig &config, const std::string &prefix) = 0;
 
   /** Load a detection of the target saved by `CalibTarget::save` */
-  virtual CalibTarget::Ptr load(const fs::path &csv_path) const = 0;
+  virtual StatusOr<CalibTarget::Ptr> load(const fs::path &csv_path) const = 0;
 
   /**
    * Create the detectors of `configs`, which are all the configs of this type.
@@ -64,11 +65,11 @@ struct CalibTargetConfig {
 
   /**
    * Parse the target config at `prefix` of the config file, its type is
-   * `<prefix>.target_type`. Fatal if the type is not supported.
+   * `<prefix>.target_type`. An error if the type is not supported.
    */
-  static CalibTargetConfig::Ptr parse(const config_t &config,
-                                      const std::string &prefix,
-                                      const int target_id);
+  static StatusOr<CalibTargetConfig::Ptr> parse(const YamlConfig &config,
+                                                const std::string &prefix,
+                                                const int target_id);
 };
 
 } // namespace cartesian

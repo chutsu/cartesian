@@ -26,7 +26,12 @@ int main(int argc, char *argv[]) {
   }
 
   // Detects the targets in every image, or loads them if they were saved
-  CalibProblem problem{argv[1]};
+  CalibProblem problem;
+  const Status status = problem.load(argv[1]);
+  if (status.ok() == false) {
+    fprintf(stderr, "%s\n", status.error.c_str());
+    return 1;
+  }
 
   // Report
   printf("data_path: %s\n", problem.data_path.c_str());

@@ -120,10 +120,11 @@ struct AprilGrid : CalibTarget {
   int save(const fs::path &save_path) const override;
 
   /** Load AprilGrid **/
-  static AprilGrid::Ptr load(const fs::path &data_path);
+  static StatusOr<AprilGrid::Ptr> load(const fs::path &data_path);
 
   /** Load CalibTargets **/
-  static std::vector<CalibTarget::Ptr> load_directory(const fs::path &dir_path);
+  static StatusOr<std::vector<CalibTarget::Ptr>>
+  load_directory(const fs::path &dir_path);
 
   /*****************************************************************************
    * VISUALIZATION

@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
-#include "../../core/Config.hpp"
 #include "../../core/DataType.hpp"
+#include "../../core/YamlConfig.hpp"
 #include "../CalibTargetConfig.hpp"
 
 namespace cartesian {
@@ -51,10 +51,10 @@ struct CheckerboardConfig : CalibTargetConfig {
   void print(FILE *fp) const override;
 
   /** Parse `rows`, `cols` and `square_size` at `prefix` of the config file */
-  void parse(const config_t &config, const std::string &prefix) override;
+  Status parse(const YamlConfig &config, const std::string &prefix) override;
 
   /** Load a checkerboard detection saved by `Checkerboard::save` */
-  CalibTarget::Ptr load(const fs::path &csv_path) const override;
+  StatusOr<CalibTarget::Ptr> load(const fs::path &csv_path) const override;
 
   /** Create one `CheckerboardDetector` per board in `configs` */
   std::vector<CalibTargetDetector::Ptr> create_detectors(

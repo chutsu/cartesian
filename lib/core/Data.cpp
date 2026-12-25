@@ -521,13 +521,12 @@ bool all_true(const std::vector<bool> x) {
   return true;
 }
 
-void save_data(const std::string &save_path,
-               const timestamps_t &ts,
-               const Vec3s &y) {
+Status save_data(const std::string &save_path,
+                 const timestamps_t &ts,
+                 const Vec3s &y) {
   std::ofstream file{save_path};
   if (file.good() != true) {
-    printf("Failed to open file for output!");
-    exit(-1);
+    return STATUS_ERROR("Failed to open [%s]!", save_path.c_str());
   }
 
   for (size_t i = 0; i < ts.size(); i++) {
@@ -538,15 +537,15 @@ void save_data(const std::string &save_path,
   }
 
   file.close();
+  return {};
 }
 
-void save_data(const std::string &save_path,
-               const timestamps_t &ts,
-               const Quats &y) {
+Status save_data(const std::string &save_path,
+                 const timestamps_t &ts,
+                 const Quats &y) {
   std::ofstream file{save_path};
   if (file.good() != true) {
-    printf("Failed to open file for output!");
-    exit(-1);
+    return STATUS_ERROR("Failed to open [%s]!", save_path.c_str());
   }
 
   for (size_t i = 0; i < ts.size(); i++) {
@@ -558,21 +557,30 @@ void save_data(const std::string &save_path,
   }
 
   file.close();
+  return {};
 }
 
-void save_features(const std::string &path, const Vec3s &features) {
+Status save_features(const std::string &path, const Vec3s &features) {
   FILE *csv = fopen(path.c_str(), "w");
+  if (csv == nullptr) {
+    return STATUS_ERROR("Failed to open [%s]!", path.c_str());
+  }
+
   for (const auto &f : features) {
     fprintf(csv, "%f,%f,%f\n", f(0), f(1), f(2));
   }
   fflush(csv);
   fclose(csv);
+  return {};
 }
 
-void save_poses(const std::string &path,
-                const timestamps_t &timestamps,
-                const Mat4s &poses) {
+Status save_poses(const std::string &path,
+                  const timestamps_t &timestamps,
+                  const Mat4s &poses) {
   FILE *csv = fopen(path.c_str(), "w");
+  if (csv == nullptr) {
+    return STATUS_ERROR("Failed to open [%s]!", path.c_str());
+  }
   fprintf(csv, "#ts,rx,ry,rz,qx,qy,qz,qw\n");
 
   for (size_t k = 0; k < timestamps.size(); k++) {
@@ -591,10 +599,14 @@ void save_poses(const std::string &path,
 
   fflush(csv);
   fclose(csv);
+  return {};
 }
 
-void save_extrinsics(const std::string &path, const Mat4 &extrinsics) {
+Status save_extrinsics(const std::string &path, const Mat4 &extrinsics) {
   FILE *csv = fopen(path.c_str(), "w");
+  if (csv == nullptr) {
+    return STATUS_ERROR("Failed to open [%s]!", path.c_str());
+  }
   fprintf(csv, "#rx,ry,rz,qx,qy,qz,qw\n");
 
   const auto &q = tf_quat(extrinsics);
@@ -609,16 +621,20 @@ void save_extrinsics(const std::string &path, const Mat4 &extrinsics) {
 
   fflush(csv);
   fclose(csv);
+  return {};
 }
 
-void save_imu_data(const std::string &path,
-                   const timestamps_t &imu_ts,
-                   const Vec3s &imu_acc,
-                   const Vec3s &imu_gyr) {
+Status save_imu_data(const std::string &path,
+                     const timestamps_t &imu_ts,
+                     const Vec3s &imu_acc,
+                     const Vec3s &imu_gyr) {
   assert(imu_ts.size() == imu_acc.size());
   assert(imu_ts.size() == imu_gyr.size());
 
   FILE *csv = fopen(path.c_str(), "w");
+  if (csv == nullptr) {
+    return STATUS_ERROR("Failed to open [%s]!", path.c_str());
+  }
   for (size_t k = 0; k < imu_ts.size(); k++) {
     fprintf(csv, "%ld,", imu_ts[k]);
 
@@ -634,14 +650,27 @@ void save_imu_data(const std::string &path,
   }
   fflush(csv);
   fclose(csv);
+  return {};
 }
 
-Mat4 load_pose(const std::string &fpath) {
+StatusOr<Mat4> load_pose(const std::string &fpath) {
+  timestamps_t timestamps;
+  Mat4s poses;
+  RETURN_IF_ERROR(load_poses(fpath, timestamps, poses));
+  if (poses.empty()) {
+    return STATUS_ERROR("No pose in [%s]!", fpath.c_str());
+  }
+  return poses.front();
+}
+
+Status load_poses(const std::string &fpath,
+                  timestamps_t &timestamps,
+                  Mat4s &poses) {
   // Open file for loading
   int nb_rows = 0;
   FILE *fp = file_open(fpath.c_str(), "r", &nb_rows);
   if (fp == nullptr) {
-    FATAL("Failed to open [%s]!", fpath.c_str());
+    return STATUS_ERROR("Failed to open [%s]!", fpath.c_str());
   }
 
   // Create format string
@@ -650,54 +679,14 @@ Mat4 load_pose(const std::string &fpath) {
   str_format += "%lf,%lf,%lf,";    // Position
   str_format += "%lf,%lf,%lf,%lf"; // Quaternion
 
-  // Parse file
+  // Parse file, the first line is the header
   for (int i = 0; i < nb_rows; i++) {
-    // Skip first line
     if (i == 0) {
-      skip_line(fp);
-      continue;
-    }
-
-    // Parse line
-    timestamp_t ts = 0;
-    double qw, qx, qy, qz = 0.0;
-    double rx, ry, rz = 0.0;
-    const char *fmt = str_format.c_str();
-    int retval = fscanf(fp, fmt, &ts, &rx, &ry, &rz, &qx, &qy, &qz, &qw);
-    if (retval != 8) {
-      FATAL("Failed to parse line in [%s:%d]", fpath.c_str(), i);
-    }
-
-    // Just need 1 pose
-    Vec3 r{rx, ry, rz};
-    Quat q{qw, qx, qy, qz};
-    return tf(q, r);
-  }
-
-  return eye(4);
-}
-
-void load_poses(const std::string &fpath,
-                timestamps_t &timestamps,
-                Mat4s &poses) {
-  // Open file for loading
-  int nb_rows = 0;
-  FILE *fp = file_open(fpath.c_str(), "r", &nb_rows);
-  if (fp == nullptr) {
-    FATAL("Failed to open [%s]!", fpath.c_str());
-  }
-
-  // Create format string
-  std::string str_format;
-  str_format = "%ld,";             // Timestamp[ns]
-  str_format += "%lf,%lf,%lf,";    // Position
-  str_format += "%lf,%lf,%lf,%lf"; // Quaternion
-
-  // Parse file
-  for (int i = 0; i < nb_rows; i++) {
-    // Skip first line
-    if (i == 0) {
-      skip_line(fp);
+      const Status status = skip_line(fp);
+      if (status.ok() == false) {
+        fclose(fp);
+        return status;
+      }
       continue;
     }
 
@@ -708,7 +697,8 @@ void load_poses(const std::string &fpath,
     const char *fmt = str_format.c_str();
     int retval = fscanf(fp, fmt, &ts, &rx, &ry, &rz, &qx, &qy, &qz, &qw);
     if (retval != 8) {
-      FATAL("Failed to parse line in [%s:%d]", fpath.c_str(), i);
+      fclose(fp);
+      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, fpath.c_str());
     }
 
     // Record
@@ -717,6 +707,9 @@ void load_poses(const std::string &fpath,
     Quat q{qw, qx, qy, qz};
     poses.push_back(tf(q, r));
   }
+
+  fclose(fp);
+  return {};
 }
 
 } // namespace cartesian

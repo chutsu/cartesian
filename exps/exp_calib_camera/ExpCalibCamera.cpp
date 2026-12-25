@@ -27,12 +27,12 @@
 #include "calib/CalibCamera.hpp"
 #include "calib/charuco/CharucoDetector.hpp"
 #include "calib/checkerboard/CheckerboardDetector.hpp"
-#include "core/Config.hpp"
 #include "core/DataType.hpp"
 #include "core/Geometry.hpp"
 #include "core/LinearAlgebra.hpp"
 #include "core/Macros.hpp"
 #include "core/Transform.hpp"
+#include "core/YamlConfig.hpp"
 #include "sim/SimCamera.hpp"
 #include "sim/SimPoseSampling.hpp"
 #include "sim/SimRenderer.hpp"
@@ -104,25 +104,28 @@ struct Settings {
     return wide ? max_theta_wide : max_theta;
   }
 
-  Settings(const std::string &config_file) {
-    config_t config{config_file};
-    parse(config, "output_dir", output_dir);
-    parse(config, "save_samples", save_samples);
-    parse(config, "num_views", num_views);
-    parse(config, "seed", seed);
-    parse(config, "refine_corners.aprilgrid", refine_corners.aprilgrid);
-    parse(config, "refine_corners.checkerboard", refine_corners.checkerboard);
-    parse(config, "refine_corners.charuco", refine_corners.charuco);
-    parse(config, "targets", targets, false);
-    parse(config, "fit_models", fit_models, false);
-    parse(config, "initial_guesses", inits, false);
-    parse(config, "poses.max_tilt", max_tilt);
-    parse(config, "poses.max_theta", max_theta);
-    parse(config, "poses.max_theta_wide", max_theta_wide);
-    parse(config, "render.supersample", render.supersample);
-    parse(config, "render.margin", render.margin);
-    parse(config, "render.blur_sigma", render.blur_sigma);
-    parse(config, "render.noise_sigma", render.noise_sigma);
+  /** Load the settings of the config file `config_file` */
+  Status load(const std::string &config_file) {
+    ASSIGN_OR_RETURN(const YamlConfig config, YamlConfig::load(config_file));
+    RETURN_IF_ERROR(parse(config, "output_dir", output_dir));
+    RETURN_IF_ERROR(parse(config, "save_samples", save_samples));
+    RETURN_IF_ERROR(parse(config, "num_views", num_views));
+    RETURN_IF_ERROR(parse(config, "seed", seed));
+    auto &refine = refine_corners;
+    const std::string rc = "refine_corners.";
+    RETURN_IF_ERROR(parse(config, rc + "aprilgrid", refine.aprilgrid));
+    RETURN_IF_ERROR(parse(config, rc + "checkerboard", refine.checkerboard));
+    RETURN_IF_ERROR(parse(config, rc + "charuco", refine.charuco));
+    RETURN_IF_ERROR(parse(config, "targets", targets, false));
+    RETURN_IF_ERROR(parse(config, "fit_models", fit_models, false));
+    RETURN_IF_ERROR(parse(config, "initial_guesses", inits, false));
+    RETURN_IF_ERROR(parse(config, "poses.max_tilt", max_tilt));
+    RETURN_IF_ERROR(parse(config, "poses.max_theta", max_theta));
+    RETURN_IF_ERROR(parse(config, "poses.max_theta_wide", max_theta_wide));
+    RETURN_IF_ERROR(parse(config, "render.supersample", render.supersample));
+    RETURN_IF_ERROR(parse(config, "render.margin", render.margin));
+    RETURN_IF_ERROR(parse(config, "render.blur_sigma", render.blur_sigma));
+    RETURN_IF_ERROR(parse(config, "render.noise_sigma", render.noise_sigma));
 
     // Ground truth cameras
     Vec2i resolution;
@@ -130,14 +133,14 @@ struct Settings {
     std::vector<int> fovs;
     {
       std::vector<int> res;
-      parse(config, "camera.resolution", res, false);
+      RETURN_IF_ERROR(parse(config, "camera.resolution", res, false));
       resolution = Vec2i{res.at(0), res.at(1)};
     }
-    parse(config, "camera.cx_offset", cx_offset);
-    parse(config, "camera.cy_offset", cy_offset);
-    parse(config, "camera.fy_ratio", fy_ratio);
-    parse(config, "camera.mei_xi", mei_xi);
-    parse(config, "fovs", fovs, false);
+    RETURN_IF_ERROR(parse(config, "camera.cx_offset", cx_offset));
+    RETURN_IF_ERROR(parse(config, "camera.cy_offset", cy_offset));
+    RETURN_IF_ERROR(parse(config, "camera.fy_ratio", fy_ratio));
+    RETURN_IF_ERROR(parse(config, "camera.mei_xi", mei_xi));
+    RETURN_IF_ERROR(parse(config, "fovs", fovs, false));
 
     for (const auto &model_node : config.root["models"]) {
       const std::string model = model_node.first.as<std::string>();
@@ -196,6 +199,8 @@ struct Settings {
         }
       }
     }
+
+    return {};
   }
 };
 
@@ -338,64 +343,68 @@ static CaseResult calibrate(CaseResult r,
     return r;
   }
 
-  try {
-    CalibCamera calib;
-    calib.verbose = false;
+  CalibCamera calib;
+  calib.verbose = false;
 
-    // Initial guess: the default (a 90 deg camera, no distortion), or the
-    // ground truth with the focal lengths and principal point perturbed and
-    // no distortion
-    VecX initial;
-    if (init == "near_truth") {
-      initial = gt_camera.intrinsic;
-      initial(0) *= 1.10;
-      initial(1) *= 0.92;
-      initial(2) += 8.0;
-      initial(3) -= 6.0;
-      initial.tail(4).setZero();
-    }
-    calib.add_camera(0, fit_model, gt_camera.resolution, initial, tf_vec());
-    target.add_to(calib);
-    for (const auto &view : views) {
-      calib.add_camera_measurement(view->ts, 0, view);
-    }
+  // Initial guess: the default (a 90 deg camera, no distortion), or the
+  // ground truth with the focal lengths and principal point perturbed and
+  // no distortion
+  VecX initial;
+  if (init == "near_truth") {
+    initial = gt_camera.intrinsic;
+    initial(0) *= 1.10;
+    initial(1) *= 0.92;
+    initial(2) += 8.0;
+    initial(3) -= 6.0;
+    initial.tail(4).setZero();
+  }
+  const auto &res = gt_camera.resolution;
+  const Status added = calib.add_camera(0, fit_model, res, initial, tf_vec());
+  if (added.ok() == false) {
+    r.note = added.error;
+    return r;
+  }
+  target.add_to(calib);
+  for (const auto &view : views) {
+    calib.add_camera_measurement(view->ts, 0, view);
+  }
 
-    const auto t_start = std::chrono::steady_clock::now();
-    calib.solve();
-    const auto t_end = std::chrono::steady_clock::now();
-    r.solve_s = std::chrono::duration<double>(t_end - t_start).count();
+  const auto t_start = std::chrono::steady_clock::now();
+  const Status solved = calib.solve();
+  const auto t_end = std::chrono::steady_clock::now();
+  r.solve_s = std::chrono::duration<double>(t_end - t_start).count();
+  if (solved.ok() == false) {
+    r.note = solved.error;
+    return r;
+  }
 
-    r.est = calib.get_camera_geometry(0)->intrinsic;
-    r.num_views_used = calib.poses.size();
+  r.est = calib.get_camera_geometry(0)->intrinsic;
+  r.num_views_used = calib.poses.size();
 
-    double sse = 0.0;
-    int n = 0;
-    for (const auto &[ts, cams] : calib.resblocks) {
-      for (const auto &[cam_id, blocks] : cams) {
-        for (const auto &block : blocks) {
-          double error = 0.0;
-          if (block->get_reproj_error(&error)) {
-            sse += error * error;
-            n++;
-          }
+  double sse = 0.0;
+  int n = 0;
+  for (const auto &[ts, cams] : calib.resblocks) {
+    for (const auto &[cam_id, blocks] : cams) {
+      for (const auto &block : blocks) {
+        double error = 0.0;
+        if (block->get_reproj_error(&error)) {
+          sse += error * error;
+          n++;
         }
       }
     }
-    r.num_corners = n;
-    r.reproj_rmse = (n > 0) ? sqrt(sse / n) : NAN;
-
-    // Compare against the ground truth
-    if (r.est.allFinite() == false) {
-      r.note = "non-finite parameters";
-      return r;
-    }
-    const CameraGeometry est_camera{0, fit_model, gt_camera.resolution, r.est};
-    model_error(gt_camera, est_camera, max_theta, r.model_rmse, r.model_max);
-    r.ok = std::isfinite(r.model_rmse);
-
-  } catch (const std::exception &e) {
-    r.note = std::string("exception: ") + e.what();
   }
+  r.num_corners = n;
+  r.reproj_rmse = (n > 0) ? sqrt(sse / n) : NAN;
+
+  // Compare against the ground truth
+  if (r.est.allFinite() == false) {
+    r.note = "non-finite parameters";
+    return r;
+  }
+  const CameraGeometry est_camera{0, fit_model, gt_camera.resolution, r.est};
+  model_error(gt_camera, est_camera, max_theta, r.model_rmse, r.model_max);
+  r.ok = std::isfinite(r.model_rmse);
 
   return r;
 }
@@ -646,7 +655,12 @@ int main(int argc, char *argv[]) {
     printf("Usage: %s <config.yaml>\n", argv[0]);
     return -1;
   }
-  const Settings s{argv[1]};
+  Settings s;
+  const Status status = s.load(argv[1]);
+  if (status.ok() == false) {
+    LOG_ERROR("%s", status.error.c_str());
+    return -1;
+  }
   fs::create_directories(s.output_dir);
   if (s.save_samples) {
     save_target_samples(s);

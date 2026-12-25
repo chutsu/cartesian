@@ -48,7 +48,12 @@ struct CalibCameraImu : CalibProblem {
 
   /** Constructors */
   CalibCameraImu() = default;
-  CalibCameraImu(const std::string &config_file);
+
+  /**
+   * Load the calibration config `config_file`, see `CalibProblem::load`, and
+   * the rolling shutter settings
+   */
+  Status load(const std::string &config_file) override;
 
   /** True if the rolling shutter readout time is estimated or known (not 0) */
   bool use_readout_time() const;

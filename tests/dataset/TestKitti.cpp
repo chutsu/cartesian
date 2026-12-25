@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include "../AssertStatus.hpp"
+
 #include "core/DataType.hpp"
 #include "dataset/Kitti.hpp"
 
@@ -198,13 +200,15 @@ struct KittiTestData {
 
 TEST(Kitti, load_camera) {
   KittiTestData test_data;
-  KittiCamera data{test_data.kitti_camera_dir};
+  KittiCamera data;
+  ASSERT_OK(data.load(test_data.kitti_camera_dir));
 }
 
 TEST(Kitti, load_oxts) {
   KittiTestData test_data;
 
-  KittiOxts data{test_data.kitti_oxts_dir};
+  KittiOxts data;
+  ASSERT_OK(data.load(test_data.kitti_oxts_dir));
   ASSERT_FLOAT_EQ(data.lat[0], 0.0);
   ASSERT_FLOAT_EQ(data.lon[0], 1.0);
   ASSERT_FLOAT_EQ(data.alt[0], 2.0);
@@ -239,17 +243,20 @@ TEST(Kitti, load_oxts) {
 
 TEST(Kitti, load_velodyne) {
   KittiTestData test_data;
-  KittiVelodyne data{test_data.kitti_velodyne_dir};
+  KittiVelodyne data;
+  ASSERT_OK(data.load(test_data.kitti_velodyne_dir));
 }
 
 TEST(Kitti, load_calib) {
   KittiTestData test_data;
-  KittiCalib data{test_data.kitti_data_dir};
+  KittiCalib data;
+  ASSERT_OK(data.load(test_data.kitti_data_dir));
 }
 
 TEST(Kitti, load_raw) {
   KittiTestData test_data;
-  KittiRaw data{test_data.kitti_data_dir, ""};
+  KittiRaw data;
+  ASSERT_OK(data.load(test_data.kitti_data_dir, ""));
 }
 
 } // namespace cartesian

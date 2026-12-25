@@ -418,8 +418,9 @@ void Swf::add_camera(const int camera_id,
   const auto &model = camera_model;
   const auto &res = resolution;
   const int id = camera_id;
-  auto camera = CameraGeometry::create(id, model, res, intrinsic, extrinsic);
-
+  const auto &ext = extrinsic;
+  auto camera =
+      std::make_shared<CameraGeometry>(id, model, res, intrinsic, ext);
   camera_geoms[camera_id] = camera;
 
   // Add camera intrinsic

@@ -27,7 +27,6 @@
 #include "calib/CalibInit.hpp"
 #include "calib/CalibTargetGeometry.hpp"
 #include "camera/CameraGeometry.hpp"
-#include "core/Config.hpp"
 #include "core/DataType.hpp"
 #include "core/Filesystem.hpp"
 #include "core/Geometry.hpp"
@@ -36,6 +35,7 @@
 #include "core/SO3.hpp"
 #include "core/Time.hpp"
 #include "core/Transform.hpp"
+#include "core/YamlConfig.hpp"
 #include "factors/Factor.hpp"
 #include "imu/ImuBuffer.hpp"
 #include "imu/ImuGeometry.hpp"
@@ -45,6 +45,13 @@
 #include "timeline/timeline.hpp"
 
 using namespace cartesian;
+
+/** Fatal with the error of `status`, for the errors the experiment stops on */
+static void check(const Status &status) {
+  if (status.ok() == false) {
+    FATAL("%s", status.error.c_str());
+  }
+}
 
 /******************************************************************************
  * SETTINGS
@@ -84,34 +91,37 @@ struct Settings {
   double euroc_position_tolerance_m = 0.03;
   double euroc_baseline_td_tolerance_ms = 5.0;
 
-  Settings(const std::string &config_file) {
-    config_t config{config_file};
-    parse(config, "output_dir", output_dir);
-    parse(config, "seed", seed);
-    parse(config, "num_seeds", num_seeds);
-    parse(config, "camera_rate", camera_rate);
-    parse(config, "trajectory.type", trajectory);
-    parse(config, "trajectory.radius", radius);
-    parse(config, "trajectory.duration", duration);
-    parse(config, "max_iters", max_iters);
-    parse(config, "tolerance_ms", tolerance_ms);
-    parse(config, "init_extrinsic.position", init_position);
-    parse(config, "init_extrinsic.rotation_deg", init_rotation_deg);
-    parse(config, "td_methods", td_methods, false);
-    parse(config, "true_delays_ms", true_delays_ms, false);
+  /** Load the settings of the config file `config_file` */
+  Status load(const std::string &config_file) {
+    ASSIGN_OR_RETURN(const YamlConfig config, YamlConfig::load(config_file));
+    RETURN_IF_ERROR(parse(config, "output_dir", output_dir));
+    RETURN_IF_ERROR(parse(config, "seed", seed));
+    RETURN_IF_ERROR(parse(config, "num_seeds", num_seeds));
+    RETURN_IF_ERROR(parse(config, "camera_rate", camera_rate));
+    RETURN_IF_ERROR(parse(config, "trajectory.type", trajectory));
+    RETURN_IF_ERROR(parse(config, "trajectory.radius", radius));
+    RETURN_IF_ERROR(parse(config, "trajectory.duration", duration));
+    RETURN_IF_ERROR(parse(config, "max_iters", max_iters));
+    RETURN_IF_ERROR(parse(config, "tolerance_ms", tolerance_ms));
+    RETURN_IF_ERROR(parse(config, "init_extrinsic.position", init_position));
+    const auto rotation_key = "init_extrinsic.rotation_deg";
+    RETURN_IF_ERROR(parse(config, rotation_key, init_rotation_deg));
+    RETURN_IF_ERROR(parse(config, "td_methods", td_methods));
+    RETURN_IF_ERROR(parse(config, "true_delays_ms", true_delays_ms));
 
     if (config.root["euroc"]) {
-      parse(config, "euroc.data_dir", euroc_dir);
-      parse(config, "euroc.delays_ms", euroc_delays_ms);
-      parse(config, "euroc.max_iters", euroc_max_iters, false);
-      parse(config, "euroc.tolerance_ms", euroc_tolerance_ms, false);
-      auto &large_ms = euroc_tolerance_large_ms;
-      parse(config, "euroc.tolerance_large_ms", large_ms, false);
-      parse(config, "euroc.ref_position", euroc_ref_position, false);
-      auto &pos_tol = euroc_position_tolerance_m;
-      parse(config, "euroc.position_tolerance_m", pos_tol, false);
+      RETURN_IF_ERROR(parse(config, "euroc.data_dir", euroc_dir));
+      RETURN_IF_ERROR(parse(config, "euroc.delays_ms", euroc_delays_ms));
+      auto get = [&](const char *name, auto &value) {
+        return parse(config, std::string{"euroc."} + name, value);
+      };
+      RETURN_IF_ERROR(get("max_iters", euroc_max_iters));
+      RETURN_IF_ERROR(get("tolerance_ms", euroc_tolerance_ms));
+      RETURN_IF_ERROR(get("tolerance_large_ms", euroc_tolerance_large_ms));
+      RETURN_IF_ERROR(get("ref_position", euroc_ref_position));
+      RETURN_IF_ERROR(get("position_tolerance_m", euroc_position_tolerance_m));
       auto &td_tol = euroc_baseline_td_tolerance_ms;
-      parse(config, "euroc.baseline_td_tolerance_ms", td_tol, false);
+      RETURN_IF_ERROR(get("baseline_td_tolerance_ms", td_tol));
     }
 
     for (const auto &node : config.root["noise_levels"]) {
@@ -121,6 +131,8 @@ struct Settings {
       level.imu = node.second["imu"].as<double>();
       noise_levels.push_back(level);
     }
+
+    return {};
   }
 };
 
@@ -1149,7 +1161,7 @@ static Result run(const Settings &s,
     const auto &c = camera;
     const auto model = c.camera_model->type();
     const auto &res = c.resolution;
-    calib.add_camera(c.camera_id, model, res, c.intrinsic, c.extrinsic);
+    check(calib.add_camera(c.camera_id, model, res, c.intrinsic, c.extrinsic));
   }
   calib.add_imu(0, imu_params, sim.imus.at(0).extrinsic);
 
@@ -1263,7 +1275,7 @@ static Timeline form_timeline(const fs::path &euroc_dir,
     if (imu_csv == nullptr) {
       FATAL("IMU data not found [%s]!", imu_path.c_str());
     }
-    skip_line(imu_csv);
+    check(skip_line(imu_csv));
 
     const char *scan_format = "%ld,%lf,%lf,%lf,%lf,%lf,%lf";
     const int num_rows = file_rows(imu_path) - 1;
@@ -1296,7 +1308,7 @@ static Timeline form_timeline(const fs::path &euroc_dir,
       const timestamp_t ts = std::stoull(ts_str);
       const timestamp_t ts_shifted = ts + camera_time_delay;
 
-      auto calib_target = AprilGrid::load(target_csv);
+      auto calib_target = *AprilGrid::load(target_csv);
       calib_target->ts = ts_shifted;
       timeline.add(ts_shifted, camera_id, calib_target);
     }
@@ -1355,7 +1367,8 @@ static CalibCameraImu euroc_calibrator(const AprilGridConfig &target_config,
     // Add camera
     const auto &model = camera_model;
     const auto &res = resolution;
-    calib.add_camera(cam0_id, model, res, cam0_intrinsic, cam0_extrinsic);
+    check(
+        calib.add_camera(cam0_id, model, res, cam0_intrinsic, cam0_extrinsic));
   }
 
   // -- Add cam1
@@ -1387,7 +1400,8 @@ static CalibCameraImu euroc_calibrator(const AprilGridConfig &target_config,
     // Add camera
     const auto &model = camera_model;
     const auto &res = resolution;
-    calib.add_camera(cam1_id, model, res, cam1_intrinsic, cam1_extrinsic);
+    check(
+        calib.add_camera(cam1_id, model, res, cam1_intrinsic, cam1_extrinsic));
   }
 
   // -- Add Imu
@@ -1518,7 +1532,12 @@ int main(int argc, char *argv[]) {
     printf("Usage: %s <config.yaml>\n", argv[0]);
     return -1;
   }
-  const Settings s{argv[1]};
+  Settings s;
+  const Status status = s.load(argv[1]);
+  if (status.ok() == false) {
+    LOG_ERROR("%s", status.error.c_str());
+    return -1;
+  }
   fs::create_directories(s.output_dir);
 
   if (!s.euroc_dir.empty()) {

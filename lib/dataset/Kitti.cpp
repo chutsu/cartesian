@@ -22,6 +22,7 @@ static int file_lines(const char *fp) {
       ++lines;
     }
   }
+  fclose(f);
 
   return lines;
 }
@@ -40,7 +41,7 @@ static void print_double_array(const char *prefix,
   printf("\n");
 }
 
-static int64_t parse_dateline(const char *dt_str) {
+static StatusOr<int64_t> parse_dateline(const char *dt_str) {
   // Parse, the fields that are not parsed must be zero, and mktime() decides if
   // daylight saving time is in effect, else it may fail on garbage
   struct tm tm = {};
@@ -49,7 +50,7 @@ static int64_t parse_dateline(const char *dt_str) {
   int Y = 0, M = 0, D = 0, h = 0, m = 0, s = 0, frac = 0;
   const int num_parsed = sscanf(dt_str, fmt, &Y, &M, &D, &h, &m, &s, &frac);
   if (num_parsed < 6) {
-    KITTI_FATAL("Failed to parse date [%s]", dt_str);
+    return STATUS_ERROR("Failed to parse date [%s]!", dt_str);
   }
   tm.tm_year = Y - 1900; // Years since 1900
   tm.tm_mon = M - 1;     // 0-based months
@@ -61,14 +62,14 @@ static int64_t parse_dateline(const char *dt_str) {
   // Convert to time_t (Unix timestamp)
   time_t timestamp = mktime(&tm);
   if (timestamp == -1) {
-    KITTI_FATAL("Failed to convert time to timestamp");
+    return STATUS_ERROR("Failed to convert [%s] to a timestamp!", dt_str);
   }
 
   // Convert to uint64_t: Combine seconds and fractional part
-  return (uint64_t) timestamp * 1000000000LL + frac;
+  return (int64_t) ((uint64_t) timestamp * 1000000000LL + frac);
 }
 
-static void
+static Status
 parse_value(FILE *fp, const char *key, const char *value_type, void *value) {
   assert(fp != NULL);
   assert(key != NULL);
@@ -79,7 +80,7 @@ parse_value(FILE *fp, const char *key, const char *value_type, void *value) {
   const size_t buf_len = 1024;
   char buf[1024] = {0};
   if (fgets(buf, buf_len, fp) == NULL) {
-    KITTI_FATAL("Failed to parse [%s]\n", key);
+    return STATUS_ERROR("Failed to parse [%s]!", key);
   }
 
   // Split key-value
@@ -88,15 +89,11 @@ parse_value(FILE *fp, const char *key, const char *value_type, void *value) {
   char *value_str = strtok(NULL, "\n");
 
   // Check key matches
-  if (strcmp(key_str, key) != 0) {
-    KITTI_FATAL("Failed to parse [%s]\n", key);
+  if (key_str == NULL || value_str == NULL || strcmp(key_str, key) != 0) {
+    return STATUS_ERROR("Failed to parse [%s]!", key);
   }
 
   // Typecase value
-  if (value_type == NULL) {
-    KITTI_FATAL("Value type not set!\n");
-  }
-
   if (strcmp(value_type, "string") == 0) {
     strcpy((char *) value, value_str);
   } else if (strcmp(value_type, "uint64_t") == 0) {
@@ -108,11 +105,13 @@ parse_value(FILE *fp, const char *key, const char *value_type, void *value) {
   } else if (strcmp(value_type, "double") == 0) {
     *(double *) value = atof(value_str);
   } else {
-    KITTI_FATAL("Invalid value type [%s]\n", value_type);
+    FATAL("Invalid value type [%s]!", value_type);
   }
+
+  return {};
 }
 
-static void
+static Status
 parse_double_array(FILE *fp, const char *key, double *array, int size) {
   assert(fp != NULL);
   assert(key != NULL);
@@ -122,7 +121,7 @@ parse_double_array(FILE *fp, const char *key, double *array, int size) {
   const size_t buf_len = 1024;
   char buf[1024] = {0};
   if (fgets(buf, buf_len, fp) == NULL) {
-    KITTI_FATAL("Failed to parse [%s]\n", key);
+    return STATUS_ERROR("Failed to parse [%s]!", key);
   }
 
   // Split key-value
@@ -131,8 +130,8 @@ parse_double_array(FILE *fp, const char *key, double *array, int size) {
   char *value_str = strtok(NULL, delim);
 
   // Check key matches
-  if (strcmp(key_str, key) != 0) {
-    KITTI_FATAL("Failed to parse [%s]\n", key);
+  if (key_str == NULL || value_str == NULL || strcmp(key_str, key) != 0) {
+    return STATUS_ERROR("Failed to parse [%s]!", key);
   }
 
   int i = 0;
@@ -141,9 +140,28 @@ parse_double_array(FILE *fp, const char *key, double *array, int size) {
     array[i++] = strtof(token, NULL);
     token = strtok(NULL, " ");
   }
+
+  return {};
 }
 
-static std::vector<int64_t> load_timestamps(const char *file_path) {
+/** Parse the `num_rows` timestamps of `fp`, the file `path` */
+static Status parse_timestamps(FILE *fp,
+                               const int num_rows,
+                               const char *path,
+                               std::vector<int64_t> &timestamps) {
+  for (int i = 0; i < num_rows; ++i) {
+    char line[1024] = {0};
+    if (fgets(line, sizeof(line), fp) == NULL) {
+      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
+    }
+    ASSIGN_OR_RETURN(const int64_t ts, parse_dateline(line));
+    timestamps.push_back(ts);
+  }
+
+  return {};
+}
+
+static StatusOr<std::vector<int64_t>> load_timestamps(const char *file_path) {
   const int num_rows = file_lines(file_path);
   if (num_rows == 0) {
     return std::vector<int64_t>();
@@ -151,17 +169,13 @@ static std::vector<int64_t> load_timestamps(const char *file_path) {
 
   FILE *fp = fopen(file_path, "r");
   if (fp == NULL) {
-    KITTI_FATAL("Failed to open [%s]!\n", file_path);
+    return STATUS_ERROR("Failed to open [%s]!", file_path);
   }
 
-  std::vector<int64_t> timestamps(num_rows);
-  for (int i = 0; i < num_rows; ++i) {
-    char line[1024] = {0};
-    if (fgets(line, sizeof(line), fp) == NULL) {
-      KITTI_FATAL("Failed to parse line %d in [%s]!\n", i, file_path);
-    }
-    timestamps[i] = parse_dateline(line);
-  }
+  std::vector<int64_t> timestamps;
+  const Status status = parse_timestamps(fp, num_rows, file_path, timestamps);
+  fclose(fp);
+  RETURN_IF_ERROR(status);
 
   return timestamps;
 }
@@ -170,45 +184,100 @@ static std::vector<int64_t> load_timestamps(const char *file_path) {
 // KITTI CAMERA //
 //////////////////
 
-KittiCamera::KittiCamera(const fs::path &data_dir) {
-  // Form timestamps path
+Status KittiCamera::load(const fs::path &data_dir) {
   const fs::path timestamps_path = data_dir / "timestamps.txt";
-
-  // Open timestamps file
-  const int num_rows = file_lines(timestamps_path.c_str());
-  FILE *fp = fopen(timestamps_path.c_str(), "r");
-  if (fp == NULL) {
-    KITTI_FATAL("Failed to open [%s]!\n", timestamps_path.c_str());
-  }
-
-  // Parse
-  assert(num_rows > 0);
-  for (int i = 0; i < num_rows; ++i) {
-    // Timestamp
-    char line[1024] = {0};
-    if (fgets(line, sizeof(line), fp) == NULL) {
-      const char *path = timestamps_path.c_str();
-      KITTI_FATAL("Failed to parse line %d in [%s]!\n", i, path);
-    }
-    timestamps.push_back(parse_dateline(line));
-
-    // Image path
+  ASSIGN_OR_RETURN(timestamps, load_timestamps(timestamps_path.c_str()));
+  for (size_t i = 0; i < timestamps.size(); ++i) {
     char image_path[1024] = {0};
-    sprintf(image_path, "%s/%s/%010d.png", data_dir.c_str(), "data", i);
+    const char *dir = data_dir.c_str();
+    sprintf(image_path, "%s/%s/%010zu.png", dir, "data", i);
     image_paths.push_back(image_path);
   }
-  fclose(fp);
+
+  return {};
 }
 
 ////////////////
 // KITTI OXTS //
 ////////////////
 
-KittiOxts::KittiOxts(const fs::path &data_dir) {
-  // Get number of measurements
-  char timestamps_path[1024] = {0};
-  sprintf(timestamps_path, "%s/timestamps.txt", data_dir.c_str());
-  const int num_rows = file_lines(timestamps_path);
+/** Parse the oxts entry `fp` of the measurement `i` */
+static Status parse_oxts_entry(FILE *fp,
+                               const char *entry_path,
+                               const int i,
+                               KittiOxts &oxts) {
+  char format[1024] = {0};
+  strcat(format, "%lf %lf %lf ");                     // GPS
+  strcat(format, "%lf %lf %lf ");                     // Attitude
+  strcat(format, "%lf %lf %lf %lf %lf ");             // Velocity
+  strcat(format, "%lf %lf %lf %lf %lf %lf ");         // Acceleration
+  strcat(format, "%lf %lf %lf %lf %lf %lf ");         // Angular Velocity
+  strcat(format, "%lf %lf %29s %29s %29s %29s %29s"); // Satellite tracking
+
+  char navstat_str[30] = {0}; // Navigation status
+  char numsats_str[30] = {0}; // Number of satelllites tracked by GPS
+  char posmode_str[30] = {0}; // Position mode
+  char velmode_str[30] = {0}; // Velocity mode
+  char orimode_str[30] = {0}; // Orientation mode
+  int retval = fscanf(fp,
+                      format,
+                      // GPS
+                      &oxts.lat[i],
+                      &oxts.lon[i],
+                      &oxts.alt[i],
+                      // Attitude
+                      &oxts.roll[i],
+                      &oxts.pitch[i],
+                      &oxts.yaw[i],
+                      // Velocity
+                      &oxts.vn[i],
+                      &oxts.ve[i],
+                      &oxts.vf[i],
+                      &oxts.vl[i],
+                      &oxts.vu[i],
+                      // Acceleration
+                      &oxts.ax[i],
+                      &oxts.ay[i],
+                      &oxts.az[i],
+                      &oxts.af[i],
+                      &oxts.al[i],
+                      &oxts.au[i],
+                      // Angular velocity
+                      &oxts.wx[i],
+                      &oxts.wy[i],
+                      &oxts.wz[i],
+                      &oxts.wf[i],
+                      &oxts.wl[i],
+                      &oxts.wu[i],
+                      // Satellite tracking
+                      &oxts.pos_accuracy[i],
+                      &oxts.vel_accuracy[i],
+                      navstat_str,
+                      numsats_str,
+                      posmode_str,
+                      velmode_str,
+                      orimode_str);
+  if (retval != 30) {
+    return STATUS_ERROR("Failed to parse [%s]!", entry_path);
+  }
+
+  // There's a bug in the KITTI OXTS data where in should be integer
+  // but sometimes its float. Here we are parsing the satellite
+  // tracking data as a string and converting it to integers.
+  oxts.navstat[i] = strtol(navstat_str, NULL, 10);
+  oxts.numsats[i] = strtol(numsats_str, NULL, 10);
+  oxts.posmode[i] = strtol(posmode_str, NULL, 10);
+  oxts.velmode[i] = strtol(velmode_str, NULL, 10);
+  oxts.orimode[i] = strtol(orimode_str, NULL, 10);
+
+  return {};
+}
+
+Status KittiOxts::load(const fs::path &data_dir) {
+  // Parse timestamps
+  const fs::path timestamps_path = data_dir / "timestamps.txt";
+  ASSIGN_OR_RETURN(timestamps, load_timestamps(timestamps_path.c_str()));
+  const size_t num_rows = timestamps.size();
 
   // Pre-allocate memory
   // -- GPS
@@ -248,123 +317,43 @@ KittiOxts::KittiOxts(const fs::path &data_dir) {
   velmode.resize(num_rows);      // Velocity mode
   orimode.resize(num_rows);      // Orientation mode
 
-  // -- Parse timestamps
-  {
-    FILE *fp = fopen(timestamps_path, "r");
+  // Parse oxts data
+  for (size_t i = 0; i < num_rows; ++i) {
+    char entry_path[1024] = {0};
+    const char *dir = data_dir.c_str();
+    sprintf(entry_path, "%s/%s/%010zu.txt", dir, "data", i);
+    FILE *fp = fopen(entry_path, "r");
     if (fp == NULL) {
-      KITTI_FATAL("Failed to open [%s]!\n", timestamps_path);
+      return STATUS_ERROR("Failed to open [%s]!", entry_path);
     }
-    for (int i = 0; i < num_rows; ++i) {
-      char line[1024] = {0};
-      if (fgets(line, sizeof(line), fp) == NULL) {
-        KITTI_FATAL("Failed to parse line %d in [%s]!\n", i, timestamps_path);
-      }
-      timestamps.push_back(parse_dateline(line));
-    }
+    const Status status = parse_oxts_entry(fp, entry_path, i, *this);
     fclose(fp);
+    RETURN_IF_ERROR(status);
   }
 
-  // -- Parse oxts data
-  {
-    char format[1024] = {0};
-    strcat(format, "%lf %lf %lf ");             // GPS
-    strcat(format, "%lf %lf %lf ");             // Attitude
-    strcat(format, "%lf %lf %lf %lf %lf ");     // Velocity
-    strcat(format, "%lf %lf %lf %lf %lf %lf "); // Acceleration
-    strcat(format, "%lf %lf %lf %lf %lf %lf "); // Angular Velocity
-    strcat(format, "%lf %lf %s %s %s %s %s");   // Satellite tracking
-
-    for (int i = 0; i < num_rows; ++i) {
-      // Open oxts entry
-      char entry_path[1024] = {0};
-      sprintf(entry_path, "%s/%s/%010d.txt", data_dir.c_str(), "data", i);
-      FILE *fp = fopen(entry_path, "r");
-      if (fp == NULL) {
-        KITTI_FATAL("Failed to open [%s]!\n", timestamps_path);
-      }
-
-      // Parse
-      char navstat_str[30] = {0}; // Navigation status
-      char numsats_str[30] = {0}; // Number of satelllites tracked by GPS
-      char posmode_str[30] = {0}; // Position mode
-      char velmode_str[30] = {0}; // Velocity mode
-      char orimode_str[30] = {0}; // Orientation mode
-      int retval = fscanf(fp,
-                          format,
-                          // GPS
-                          &lat[i],
-                          &lon[i],
-                          &alt[i],
-                          // Attitude
-                          &roll[i],
-                          &pitch[i],
-                          &yaw[i],
-                          // Velocity
-                          &vn[i],
-                          &ve[i],
-                          &vf[i],
-                          &vl[i],
-                          &vu[i],
-                          // Acceleration
-                          &ax[i],
-                          &ay[i],
-                          &az[i],
-                          &af[i],
-                          &al[i],
-                          &au[i],
-                          // Angular velocity
-                          &wx[i],
-                          &wy[i],
-                          &wz[i],
-                          &wf[i],
-                          &wl[i],
-                          &wu[i],
-                          // Satellite tracking
-                          &pos_accuracy[i],
-                          &vel_accuracy[i],
-                          navstat_str,
-                          numsats_str,
-                          posmode_str,
-                          velmode_str,
-                          orimode_str);
-
-      // There's a bug in the KITTI OXTS data where in should be integer
-      // but sometimes its float. Here we are parsing the satellite
-      // tracking data as a string and converting it to integers.
-      navstat[i] = strtol(navstat_str, NULL, 10);
-      numsats[i] = strtol(numsats_str, NULL, 10);
-      posmode[i] = strtol(posmode_str, NULL, 10);
-      velmode[i] = strtol(velmode_str, NULL, 10);
-      orimode[i] = strtol(orimode_str, NULL, 10);
-
-      if (retval != 30) {
-        KITTI_FATAL("Failed to parse [%s]\n", entry_path);
-      }
-      fclose(fp);
-    }
-  }
+  return {};
 }
 
 ///////////////////
 // KittiVelodyne //
 ///////////////////
 
-KittiVelodyne::KittiVelodyne(const fs::path &data_dir) {
+Status KittiVelodyne::load(const fs::path &data_dir) {
   // Setup timestamp paths
-  const fs::path timestamps_path = data_dir / "timestamps.txt";
-  const fs::path timestamps_start_path = data_dir / "timestamps_start.txt";
-  const fs::path timestamps_end_path = data_dir / "timestamps_end.txt";
+  const fs::path ts_path = data_dir / "timestamps.txt";
+  const fs::path ts_start_path = data_dir / "timestamps_start.txt";
+  const fs::path ts_end_path = data_dir / "timestamps_end.txt";
 
   // Load timestamps
-  timestamps = load_timestamps(timestamps_path.string().c_str());
-  timestamps_start = load_timestamps(timestamps_start_path.string().c_str());
-  timestamps_end = load_timestamps(timestamps_end_path.string().c_str());
+  ASSIGN_OR_RETURN(timestamps, load_timestamps(ts_path.c_str()));
+  ASSIGN_OR_RETURN(timestamps_start, load_timestamps(ts_start_path.c_str()));
+  ASSIGN_OR_RETURN(timestamps_end, load_timestamps(ts_end_path.c_str()));
 
   // Check velodyne data directory exists
   const fs::path velodyne_data_dir = data_dir / "data";
   if (!fs::exists(velodyne_data_dir) || !fs::is_directory(velodyne_data_dir)) {
     const std::string dir = velodyne_data_dir.string();
-    KITTI_FATAL("Velodyne data directory does not exist [%s]!\n", dir.c_str());
+    return STATUS_ERROR("Velodyne data dir does not exist [%s]!", dir.c_str());
   }
 
   // Build pcd_paths from .bin files in data directory
@@ -380,74 +369,72 @@ KittiVelodyne::KittiVelodyne(const fs::path &data_dir) {
   std::sort(bin_files.begin(), bin_files.end(), by_stem);
 
   pcd_paths = std::move(bin_files);
+  return {};
 }
 
-std::vector<std::array<float, 4>>
-KittiVelodyne::load_points(const fs::path &pcd_path) {
-  std::vector<std::array<float, 4>> result;
+using KittiPoints = std::vector<std::array<float, 4>>;
 
-  // Load pcd file
+/** Load the points of the binary pcd file `pcd_file` */
+static StatusOr<KittiPoints> load_bin_points(FILE *pcd_file,
+                                             const fs::path &pcd_path) {
+  // Get the size of the file to know how many points
+  fseek(pcd_file, 0, SEEK_END);
+  const long int file_size = ftell(pcd_file);
+  rewind(pcd_file);
+
+  // Read points from the file
+  const size_t num_points = file_size / (sizeof(float) * 4);
+  std::vector<float> points(4 * num_points);
+  const size_t point_size = sizeof(float) * 4;
+  const size_t n = fread(points.data(), point_size, num_points, pcd_file);
+  if (n != num_points) {
+    return STATUS_ERROR("Failed to read the points of [%s]!", pcd_path.c_str());
+  }
+
+  // Form results
+  KittiPoints result;
+  for (size_t i = 0; i < num_points; ++i) {
+    const auto x = points[i * 4 + 0];
+    const auto y = points[i * 4 + 1];
+    const auto z = points[i * 4 + 2];
+    const auto intensity = points[i * 4 + 3];
+    result.push_back({x, y, z, intensity});
+  }
+
+  return result;
+}
+
+/** Load the points of the text pcd file `pcd_file` */
+static StatusOr<KittiPoints> load_txt_points(FILE *pcd_file,
+                                             const fs::path &pcd_path) {
+  KittiPoints result;
+  const int num_rows = file_lines(pcd_path.c_str());
+  for (int i = 0; i < num_rows; ++i) {
+    float x, y, z, intensity = 0.0;
+    const char *fmt = "%f %f %f %f"; // x y z intensity
+    const int retval = fscanf(pcd_file, fmt, &x, &y, &z, &intensity);
+    if (retval != 4) {
+      const char *path = pcd_path.c_str();
+      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
+    }
+    result.push_back({x, y, z, intensity});
+  }
+
+  return result;
+}
+
+StatusOr<KittiPoints> KittiVelodyne::load_points(const fs::path &pcd_path) {
   FILE *pcd_file = fopen(pcd_path.c_str(), "rb");
-  if (!pcd_file) {
-    KITTI_LOG("Failed to open [%s]", pcd_path.c_str());
-    return result;
+  if (pcd_file == NULL) {
+    return STATUS_ERROR("Failed to open [%s]!", pcd_path.c_str());
   }
 
+  StatusOr<KittiPoints> result = KittiPoints{};
   if (pcd_path.extension() == ".bin") {
-    // Get the size of the file to know how many points
-    fseek(pcd_file, 0, SEEK_END);
-    const long int file_size = ftell(pcd_file);
-    rewind(pcd_file);
-
-    // Allocate memory for the points
-    const size_t num_points = file_size / (sizeof(float) * 4);
-    float *points = (float *) malloc(sizeof(float) * 4 * num_points);
-    if (!points) {
-      KITTI_LOG("Failed to allocate memory for points");
-      fclose(pcd_file);
-      return result;
-    }
-
-    // Read points from the file
-    const size_t point_size = sizeof(float) * 4;
-    const size_t read_count = fread(points, point_size, num_points, pcd_file);
-    if (read_count != num_points) {
-      KITTI_LOG("Failed to read all points");
-      free(points);
-      fclose(pcd_file);
-      return result;
-    }
-
-    // Form results
-    for (size_t i = 0; i < num_points; ++i) {
-      const auto x = points[i * 4 + 0];
-      const auto y = points[i * 4 + 1];
-      const auto z = points[i * 4 + 2];
-      const auto intensity = points[i * 4 + 3];
-      result.push_back({x, y, z, intensity});
-    }
-    free(points);
+    result = load_bin_points(pcd_file, pcd_path);
+  } else if (pcd_path.extension() == ".txt") {
+    result = load_txt_points(pcd_file, pcd_path);
   }
-
-  if (pcd_path.extension() == ".txt") {
-    const int num_rows = file_lines(pcd_path.c_str());
-
-    for (int i = 0; i < num_rows; ++i) {
-      float x, y, z, intensity = 0.0;
-      int retval = fscanf(pcd_file,
-                          "%f %f %f %f", // x y z intensity
-                          &x,
-                          &y,
-                          &z,
-                          &intensity);
-      if (retval != 4) {
-        KITTI_FATAL("Failed to parse line in [%s]", pcd_path.c_str());
-      }
-      result.push_back({x, y, z, intensity});
-    }
-  }
-
-  // Clean up
   fclose(pcd_file);
 
   return result;
@@ -457,100 +444,102 @@ KittiVelodyne::load_points(const fs::path &pcd_path) {
 // KittiCalib //
 ////////////////
 
-KittiCalib::KittiCalib(const fs::path &data_dir) {
-  // Load camera calibrations
-  {
-    char calib_cam_to_cam_path[1024] = {0};
-    sprintf(calib_cam_to_cam_path, "%s/calib_cam_to_cam.txt", data_dir.c_str());
-    FILE *fp = fopen(calib_cam_to_cam_path, "r");
-    if (fp == NULL) {
-      KITTI_FATAL("Failed to load [%s]\n", calib_cam_to_cam_path);
-    }
+/** Parse the camera calibrations of `fp`, a calib_cam_to_cam.txt file */
+static Status parse_cam_to_cam(FILE *fp, KittiCalib &calib) {
+  char calib_time[100] = {0};
+  RETURN_IF_ERROR(parse_value(fp, "calib_time", "string", &calib_time));
+  RETURN_IF_ERROR(parse_value(fp, "corner_dist", "double", &calib.corner_dist));
+  calib.calib_time_cam_to_cam = std::string{calib_time};
 
-    char calib_time[100] = {0};
-    parse_value(fp, "calib_time", "string", &calib_time);
-    parse_value(fp, "corner_dist", "double", &corner_dist);
-    calib_time_cam_to_cam = std::string{calib_time};
+  auto get = [&](const char *key, double *array, const int size) {
+    return parse_double_array(fp, key, array, size);
+  };
+  RETURN_IF_ERROR(get("S_00", calib.S_00, 2));
+  RETURN_IF_ERROR(get("K_00", calib.K_00, 9));
+  RETURN_IF_ERROR(get("D_00", calib.D_00, 5));
+  RETURN_IF_ERROR(get("R_00", calib.R_00, 9));
+  RETURN_IF_ERROR(get("T_00", calib.T_00, 3));
+  RETURN_IF_ERROR(get("S_rect_00", calib.S_rect_00, 2));
+  RETURN_IF_ERROR(get("R_rect_00", calib.R_rect_00, 9));
+  RETURN_IF_ERROR(get("P_rect_00", calib.P_rect_00, 12));
 
-    parse_double_array(fp, "S_00", S_00, 2);
-    parse_double_array(fp, "K_00", K_00, 9);
-    parse_double_array(fp, "D_00", D_00, 5);
-    parse_double_array(fp, "R_00", D_00, 9);
-    parse_double_array(fp, "T_00", T_00, 3);
-    parse_double_array(fp, "S_rect_00", S_rect_00, 2);
-    parse_double_array(fp, "R_rect_00", R_rect_00, 9);
-    parse_double_array(fp, "P_rect_00", P_rect_00, 12);
+  RETURN_IF_ERROR(get("S_01", calib.S_01, 2));
+  RETURN_IF_ERROR(get("K_01", calib.K_01, 9));
+  RETURN_IF_ERROR(get("D_01", calib.D_01, 5));
+  RETURN_IF_ERROR(get("R_01", calib.R_01, 9));
+  RETURN_IF_ERROR(get("T_01", calib.T_01, 3));
+  RETURN_IF_ERROR(get("S_rect_01", calib.S_rect_01, 2));
+  RETURN_IF_ERROR(get("R_rect_01", calib.R_rect_01, 9));
+  RETURN_IF_ERROR(get("P_rect_01", calib.P_rect_01, 12));
 
-    parse_double_array(fp, "S_01", S_01, 2);
-    parse_double_array(fp, "K_01", K_01, 9);
-    parse_double_array(fp, "D_01", D_01, 5);
-    parse_double_array(fp, "R_01", D_01, 9);
-    parse_double_array(fp, "T_01", T_01, 3);
-    parse_double_array(fp, "S_rect_01", S_rect_01, 2);
-    parse_double_array(fp, "R_rect_01", R_rect_01, 9);
-    parse_double_array(fp, "P_rect_01", P_rect_01, 12);
+  RETURN_IF_ERROR(get("S_02", calib.S_02, 2));
+  RETURN_IF_ERROR(get("K_02", calib.K_02, 9));
+  RETURN_IF_ERROR(get("D_02", calib.D_02, 5));
+  RETURN_IF_ERROR(get("R_02", calib.R_02, 9));
+  RETURN_IF_ERROR(get("T_02", calib.T_02, 3));
+  RETURN_IF_ERROR(get("S_rect_02", calib.S_rect_02, 2));
+  RETURN_IF_ERROR(get("R_rect_02", calib.R_rect_02, 9));
+  RETURN_IF_ERROR(get("P_rect_02", calib.P_rect_02, 12));
 
-    parse_double_array(fp, "S_02", S_02, 2);
-    parse_double_array(fp, "K_02", K_02, 9);
-    parse_double_array(fp, "D_02", D_02, 5);
-    parse_double_array(fp, "R_02", D_02, 9);
-    parse_double_array(fp, "T_02", T_02, 3);
-    parse_double_array(fp, "S_rect_02", S_rect_02, 2);
-    parse_double_array(fp, "R_rect_02", R_rect_02, 9);
-    parse_double_array(fp, "P_rect_02", P_rect_02, 12);
+  RETURN_IF_ERROR(get("S_03", calib.S_03, 2));
+  RETURN_IF_ERROR(get("K_03", calib.K_03, 9));
+  RETURN_IF_ERROR(get("D_03", calib.D_03, 5));
+  RETURN_IF_ERROR(get("R_03", calib.R_03, 9));
+  RETURN_IF_ERROR(get("T_03", calib.T_03, 3));
+  RETURN_IF_ERROR(get("S_rect_03", calib.S_rect_03, 2));
+  RETURN_IF_ERROR(get("R_rect_03", calib.R_rect_03, 9));
+  RETURN_IF_ERROR(get("P_rect_03", calib.P_rect_03, 12));
 
-    parse_double_array(fp, "S_03", S_03, 2);
-    parse_double_array(fp, "K_03", K_03, 9);
-    parse_double_array(fp, "D_03", D_03, 5);
-    parse_double_array(fp, "R_03", D_03, 9);
-    parse_double_array(fp, "T_03", T_03, 3);
-    parse_double_array(fp, "S_rect_03", S_rect_03, 2);
-    parse_double_array(fp, "R_rect_03", R_rect_03, 9);
-    parse_double_array(fp, "P_rect_03", P_rect_03, 12);
+  return {};
+}
 
-    fclose(fp);
+/** Parse the IMU to Velodyne extrinsics of `fp`, calib_imu_to_velo.txt */
+static Status parse_imu_to_velo(FILE *fp, KittiCalib &calib) {
+  char calib_time[100] = {0};
+  RETURN_IF_ERROR(parse_value(fp, "calib_time", "string", &calib_time));
+  RETURN_IF_ERROR(parse_double_array(fp, "R", calib.R_velo_imu, 9));
+  RETURN_IF_ERROR(parse_double_array(fp, "T", calib.T_velo_imu, 3));
+  calib.calib_time_imu_to_velo = std::string{calib_time};
+
+  return {};
+}
+
+/** Parse the Velodyne to camera extrinsics of `fp`, calib_velo_to_cam.txt */
+static Status parse_velo_to_cam(FILE *fp, KittiCalib &calib) {
+  char calib_time[100] = {0};
+  RETURN_IF_ERROR(parse_value(fp, "calib_time", "string", &calib_time));
+  RETURN_IF_ERROR(parse_double_array(fp, "R", calib.R_cam_velo, 9));
+  RETURN_IF_ERROR(parse_double_array(fp, "T", calib.T_cam_velo, 3));
+  RETURN_IF_ERROR(parse_double_array(fp, "delta_f", calib.delta_f, 2));
+  RETURN_IF_ERROR(parse_double_array(fp, "delta_c", calib.delta_c, 2));
+  calib.calib_time_velo_to_cam = std::string{calib_time};
+
+  return {};
+}
+
+/** Parse the calibration file `path` with `parser` */
+static Status parse_calib_file(const fs::path &path,
+                               Status (*parser)(FILE *, KittiCalib &),
+                               KittiCalib &calib) {
+  FILE *fp = fopen(path.c_str(), "r");
+  if (fp == NULL) {
+    return STATUS_ERROR("Failed to load [%s]!", path.c_str());
   }
+  const Status status = parser(fp, calib);
+  fclose(fp);
 
-  // Load IMU to Velodyne extrinsics
-  {
-    char calib_imu_to_velo_path[1024] = {0};
-    const char *dir = data_dir.c_str();
-    sprintf(calib_imu_to_velo_path, "%s/calib_imu_to_velo.txt", dir);
-    FILE *fp = fopen(calib_imu_to_velo_path, "r");
-    if (fp == NULL) {
-      KITTI_FATAL("Failed to load [%s]\n", calib_imu_to_velo_path);
-    }
+  return status;
+}
 
-    char calib_time[100] = {0};
-    parse_value(fp, "calib_time", "string", &calib_time);
-    parse_double_array(fp, "R", R_velo_imu, 9);
-    parse_double_array(fp, "T", T_velo_imu, 3);
-    calib_time_imu_to_velo = std::string{calib_time};
+Status KittiCalib::load(const fs::path &data_dir) {
+  const auto cam_to_cam = data_dir / "calib_cam_to_cam.txt";
+  const auto imu_to_velo = data_dir / "calib_imu_to_velo.txt";
+  const auto velo_to_cam = data_dir / "calib_velo_to_cam.txt";
+  RETURN_IF_ERROR(parse_calib_file(cam_to_cam, parse_cam_to_cam, *this));
+  RETURN_IF_ERROR(parse_calib_file(imu_to_velo, parse_imu_to_velo, *this));
+  RETURN_IF_ERROR(parse_calib_file(velo_to_cam, parse_velo_to_cam, *this));
 
-    fclose(fp);
-  }
-
-  // Load Velodyne to camera extrinsics
-  {
-    char calib_velo_to_cam_path[1024] = {0};
-    const char *dir = data_dir.c_str();
-    sprintf(calib_velo_to_cam_path, "%s/calib_velo_to_cam.txt", dir);
-
-    FILE *fp = fopen(calib_velo_to_cam_path, "r");
-    if (fp == NULL) {
-      KITTI_FATAL("Failed to load [%s]\n", calib_velo_to_cam_path);
-    }
-
-    char calib_time[100] = {0};
-    parse_value(fp, "calib_time", "string", &calib_time);
-    parse_double_array(fp, "R", R_cam_velo, 9);
-    parse_double_array(fp, "T", T_cam_velo, 3);
-    parse_double_array(fp, "delta_f", delta_f, 2);
-    parse_double_array(fp, "delta_c", delta_c, 2);
-    calib_time_velo_to_cam = std::string{calib_time};
-
-    fclose(fp);
-  }
+  return {};
 }
 
 void KittiCalib::print() {
@@ -613,8 +602,9 @@ void KittiCalib::print() {
 // Kitti Raw //
 ///////////////
 
-KittiRaw::KittiRaw(const fs::path &data_dir, const std::string &seq_name)
-    : seq_name{seq_name} {
+Status KittiRaw::load(const fs::path &data_dir, const std::string &seq_name) {
+  this->seq_name = seq_name;
+
   // Setup paths
   const auto image_00_path = data_dir / seq_name / "image_00";
   const auto image_01_path = data_dir / seq_name / "image_01";
@@ -624,13 +614,22 @@ KittiRaw::KittiRaw(const fs::path &data_dir, const std::string &seq_name)
   const auto oxts_path = data_dir / seq_name / "oxts";
 
   // Load data
-  image_00 = std::make_shared<KittiCamera>(image_00_path);
-  image_01 = std::make_shared<KittiCamera>(image_01_path);
-  image_02 = std::make_shared<KittiCamera>(image_02_path);
-  image_03 = std::make_shared<KittiCamera>(image_03_path);
-  oxts = std::make_shared<KittiOxts>(oxts_path);
-  velodyne = std::make_shared<KittiVelodyne>(velodyne_path);
-  calib = std::make_shared<KittiCalib>(data_dir);
+  image_00 = std::make_shared<KittiCamera>();
+  image_01 = std::make_shared<KittiCamera>();
+  image_02 = std::make_shared<KittiCamera>();
+  image_03 = std::make_shared<KittiCamera>();
+  oxts = std::make_shared<KittiOxts>();
+  velodyne = std::make_shared<KittiVelodyne>();
+  calib = std::make_shared<KittiCalib>();
+  RETURN_IF_ERROR(image_00->load(image_00_path));
+  RETURN_IF_ERROR(image_01->load(image_01_path));
+  RETURN_IF_ERROR(image_02->load(image_02_path));
+  RETURN_IF_ERROR(image_03->load(image_03_path));
+  RETURN_IF_ERROR(oxts->load(oxts_path));
+  RETURN_IF_ERROR(velodyne->load(velodyne_path));
+  RETURN_IF_ERROR(calib->load(data_dir));
+
+  return {};
 }
 
 } // namespace cartesian

@@ -14,9 +14,6 @@
 
 namespace cartesian {
 
-CalibCamera::CalibCamera(const std::string &config_file)
-    : CalibProblem{config_file} {}
-
 void CalibCamera::add_view(const std::map<int, CalibTargetMap> &measurements) {
   // Lambda function - Find the target with the most observations
   auto find_optimal_target = [](const std::map<int, CalibTargetMap> &m) {
@@ -155,21 +152,13 @@ ceres::Solver::Summary CalibCamera::optimize(const int max_iters) {
   return summary;
 }
 
-void CalibCamera::solve() {
+Status CalibCamera::solve() {
   // Pre-check
-  if (camera_data.size() == 0) {
-    FATAL("No camera data?");
-  }
-  if (camera_geometries.size() == 0) {
-    FATAL("No cameras added?");
-  }
-  if (target_geometries.size() == 0) {
-    FATAL("No targets added?");
-  }
+  RETURN_IF_ERROR(check_data());
 
   // Initialize intrinsics and extrinsics
-  initialize_camera_intrinsics();
-  initialize_camera_extrinsics();
+  RETURN_IF_ERROR(initialize_camera_intrinsics());
+  RETURN_IF_ERROR(initialize_camera_extrinsics());
 
   // Form timeline
   Timeline timeline;
@@ -215,6 +204,8 @@ void CalibCamera::solve() {
     std::cout << summary.FullReport() << std::endl << std::endl;
     print_summary(stdout);
   }
+
+  return {};
 }
 
 } // namespace cartesian

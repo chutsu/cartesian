@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include "../AssertStatus.hpp"
+
 #include "calib/CameraChain.hpp"
 #include "camera/CameraGeometry.hpp"
 #include "core/DataType.hpp"
@@ -31,7 +33,7 @@ static CameraGeometry::Ptr setup_euroc_camera0() {
 
   const int id = camera_index;
   const auto &model = camera_model;
-  return CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
+  return *CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
 }
 
 static CameraGeometry::Ptr setup_euroc_camera1() {
@@ -57,12 +59,13 @@ static CameraGeometry::Ptr setup_euroc_camera1() {
 
   const int id = camera_index;
   const auto &model = camera_model;
-  return CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
+  return *CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
 }
 
 TEST(CameraChain, construct) {
   // Load data
-  CalibProblem calib{TEST_CONFIG};
+  CalibProblem calib;
+  ASSERT_OK(calib.load(TEST_CONFIG));
   auto camera_data = calib.get_all_camera_data();
 
   // Setup camera geometries

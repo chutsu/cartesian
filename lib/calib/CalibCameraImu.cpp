@@ -5,11 +5,11 @@
 #include <utility>
 
 #include "../camera/CameraGeometry.hpp"
-#include "../core/Config.hpp"
 #include "../core/LinearAlgebra.hpp"
 #include "../core/Macros.hpp"
 #include "../core/Time.hpp"
 #include "../core/Transform.hpp"
+#include "../core/YamlConfig.hpp"
 #include "../imu/ImuGeometry.hpp"
 
 #include "CalibTargetGeometry.hpp"
@@ -17,25 +17,28 @@
 
 namespace cartesian {
 
-CalibCameraImu::CalibCameraImu(const std::string &config_file)
-    : CalibProblem{config_file} {
+Status CalibCameraImu::load(const std::string &config_file) {
+  RETURN_IF_ERROR(CalibProblem::load(config_file));
+
   // Parse the rolling shutter settings. `readout_time` [s] is the initial value
   // of the estimate, or the known value if `estimate_readout_time` is false.
   // Without `readout_time` the camera is a global shutter
-  config_t config{config_file};
+  ASSIGN_OR_RETURN(const YamlConfig config, YamlConfig::load(config_file));
   const bool has_readout_time = yaml_has_key(config, "readout_time");
   if (has_readout_time) {
-    parse(config, "readout_time", readout_time);
+    RETURN_IF_ERROR(parse(config, "readout_time", readout_time));
     if (readout_time < 0.0 || readout_time > 0.1) {
+      // Expected in [0, 0.1] s
       const double t = readout_time;
       const char *f = config_file.c_str();
-      FATAL("Invalid readout_time [%f] in [%s], expected [0, 0.1] s!", t, f);
+      return STATUS_ERROR("Invalid readout_time [%f] in [%s]!", t, f);
     }
   }
   estimate_readout_time = has_readout_time;
-  if (yaml_has_key(config, "estimate_readout_time")) {
-    parse(config, "estimate_readout_time", estimate_readout_time);
-  }
+  const auto key = "estimate_readout_time";
+  RETURN_IF_ERROR(parse(config, key, estimate_readout_time, true));
+
+  return {};
 }
 
 std::pair<int, int> CalibCameraImu::find_optimal_target() {
@@ -335,8 +338,7 @@ CalibCameraImu::create_camera_error(const timestamp_t ts_km1,
                                     const Vec2 &z_k) {
   (void) z_km1;
   if (use_readout_time() && estimate_time_delay == false) {
-    throw std::invalid_argument(
-        "CalibCameraImu: the readout time needs estimate_time_delay!");
+    FATAL("CalibCameraImu: the readout time needs estimate_time_delay!");
   }
   auto mode = CalibCameraImuFactor::STANDARD;
   if (estimate_time_delay) {

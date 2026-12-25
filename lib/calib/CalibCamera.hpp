@@ -33,7 +33,6 @@ struct CalibCamera : CalibProblem {
 
   /** Constructors */
   CalibCamera() = default;
-  CalibCamera(const std::string &config_file);
 
   /** Add camera calibration view */
   void add_view(const std::map<int, CalibTargetMap> &measurements);
@@ -44,8 +43,8 @@ struct CalibCamera : CalibProblem {
   /** Optimize the problem for at most `max_iters` iterations */
   ceres::Solver::Summary optimize(const int max_iters);
 
-  /** Solve */
-  void solve();
+  /** Solve, an error if there are no cameras, targets or camera data */
+  Status solve();
 };
 
 } // namespace cartesian

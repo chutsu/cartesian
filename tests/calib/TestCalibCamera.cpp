@@ -7,6 +7,8 @@
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 
+#include "../AssertStatus.hpp"
+
 #include "calib/CalibCamera.hpp"
 #include "core/DataType.hpp"
 #include "core/Geometry.hpp"
@@ -73,7 +75,8 @@ TEST(CalibCamera, solve_sim) {
     const auto &c = camera;
     const auto model = c.camera_model->type();
     const auto &res = c.resolution;
-    calib.add_camera(c.camera_id, model, res, c.intrinsic, c.extrinsic);
+    const auto &ext = c.extrinsic;
+    ASSERT_OK(calib.add_camera(c.camera_id, model, res, c.intrinsic, ext));
   }
 
   // -- Add targets
@@ -98,7 +101,7 @@ TEST(CalibCamera, solve_sim) {
   perturb_camera(calib.get_camera_geometry(1));
 
   // Solve
-  calib.solve();
+  ASSERT_OK(calib.solve());
 }
 
 /******************************************************************************
@@ -173,12 +176,13 @@ static void test_solve_sim(const Config &config) {
 
   // Calibrate from the default initial guess
   CalibCamera calib;
-  calib.add_camera(0, "BrownConrady4", gt.resolution, VecX{}, tf_vec());
+  const auto &res = gt.resolution;
+  ASSERT_OK(calib.add_camera(0, "BrownConrady4", res, VecX{}, tf_vec()));
   calib.add_target(config, tf_vec());
   for (const auto &view : views) {
     calib.add_camera_measurement(view->ts, 0, view);
   }
-  calib.solve();
+  ASSERT_OK(calib.solve());
 
   // Check the ground truth camera is recovered
   const VecX est = calib.get_camera_geometry(0)->intrinsic;
@@ -215,12 +219,13 @@ TEST(CalibCamera, solve_sliding_window) {
   // Calibrate with a sliding window of views
   CalibCamera calib;
   calib.window_size = window_size;
-  calib.add_camera(0, "BrownConrady4", gt.resolution, VecX{}, tf_vec());
+  const auto &res = gt.resolution;
+  ASSERT_OK(calib.add_camera(0, "BrownConrady4", res, VecX{}, tf_vec()));
   calib.add_target(config, tf_vec());
   for (const auto &view : views) {
     calib.add_camera_measurement(view->ts, 0, view);
   }
-  calib.solve();
+  ASSERT_OK(calib.solve());
 
   // Only the last views are left in the problem
   const timestamp_t ts_oldest = views[num_views - window_size]->ts;
@@ -260,12 +265,13 @@ TEST(CalibCamera, solve_sliding_window_all_views_fit) {
 
   CalibCamera calib;
   calib.window_size = 100;
-  calib.add_camera(0, "BrownConrady4", gt.resolution, VecX{}, tf_vec());
+  const auto &res = gt.resolution;
+  ASSERT_OK(calib.add_camera(0, "BrownConrady4", res, VecX{}, tf_vec()));
   calib.add_target(config, tf_vec());
   for (const auto &view : views) {
     calib.add_camera_measurement(view->ts, 0, view);
   }
-  calib.solve();
+  ASSERT_OK(calib.solve());
 
   ASSERT_EQ(calib.view_timestamps.size(), views.size());
   ASSERT_EQ(calib.poses.size(), views.size());
@@ -320,12 +326,12 @@ TEST(CalibCamera, solve_mei4_sim) {
   const auto views = simulate_views<Checkerboard>(gt, config, 30);
 
   CalibCamera calib;
-  calib.add_camera(0, "Mei4", gt.resolution, VecX{}, tf_vec());
+  ASSERT_OK(calib.add_camera(0, "Mei4", gt.resolution, VecX{}, tf_vec()));
   calib.add_target(config, tf_vec());
   for (const auto &view : views) {
     calib.add_camera_measurement(view->ts, 0, view);
   }
-  calib.solve();
+  ASSERT_OK(calib.solve());
 
   const auto &est = *calib.get_camera_geometry(0);
   ASSERT_EQ(est.intrinsic.size(), 9);
@@ -372,12 +378,12 @@ static void test_solve_model(const std::string &model,
   const auto views = simulate_views<Checkerboard>(gt, config, 30);
 
   CalibCamera calib;
-  calib.add_camera(0, model, gt.resolution, VecX{}, tf_vec());
+  ASSERT_OK(calib.add_camera(0, model, gt.resolution, VecX{}, tf_vec()));
   calib.add_target(config, tf_vec());
   for (const auto &view : views) {
     calib.add_camera_measurement(view->ts, 0, view);
   }
-  calib.solve();
+  ASSERT_OK(calib.solve());
 
   const auto &est = *calib.get_camera_geometry(0);
   ASSERT_EQ(est.intrinsic.size(), intrinsic.size());
@@ -473,7 +479,7 @@ TEST(CalibCamera, solve_checkerboard_and_aprilgrid) {
   charuco.cols = 9;
   charuco.square_size = 0.07;
   charuco.marker_size = 0.056;
-  ASSERT_ANY_THROW(calib.add_target(charuco, tf_vec()));
+  EXPECT_DEATH(calib.add_target(charuco, tf_vec()), "already exists");
 }
 
 /******************************************************************************
@@ -529,7 +535,9 @@ static void test_load_dataset(const std::string &name,
   const auto dir = make_dataset(name, target_yaml, board, num_views);
 
   // Detects the target in every image, and saves them to disk
-  CalibProblem problem{(dir / "config.yaml").string()};
+  const std::string config_path = dir / "config.yaml";
+  CalibProblem problem;
+  ASSERT_OK(problem.load(config_path));
   ASSERT_EQ(problem.get_num_targets(), 1);
   ASSERT_EQ(problem.camera_data.at(0).size(), num_views);
   for (const auto &[ts, targets] : problem.camera_data.at(0)) {
@@ -541,7 +549,8 @@ static void test_load_dataset(const std::string &name,
   // Loads the saved targets the next time
   fs::remove(dir / "cam0" / "data" / "100000000.png");
   fs::remove(dir / "cam0" / "data" / "200000000.png");
-  CalibProblem cached{(dir / "config.yaml").string()};
+  CalibProblem cached;
+  ASSERT_OK(cached.load(config_path));
   ASSERT_EQ(cached.camera_data.at(0).size(), num_views - 2);
   for (const auto &[ts, targets] : cached.camera_data.at(0)) {
     ASSERT_EQ(targets.at(0)->target_type, target_type);

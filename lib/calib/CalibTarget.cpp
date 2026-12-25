@@ -1,5 +1,7 @@
 #include "CalibTarget.hpp"
 
+#include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -45,7 +47,7 @@ int CalibTarget::save_corners(const fs::path &save_path,
                               const std::vector<std::string> &config) const {
   // Check save dir
   const auto dir_path = save_path.parent_path();
-  if (!fs::exists(dir_path) && fs::create_directories(dir_path)) {
+  if (!fs::exists(dir_path) && !fs::create_directories(dir_path)) {
     LOG_ERROR("Could not create dir [%s]!", dir_path.c_str());
     return -1;
   }
@@ -78,17 +80,16 @@ int CalibTarget::save_corners(const fs::path &save_path,
   return 0;
 }
 
-int CalibTarget::load(const fs::path &data_path,
-                      timestamp_t &ts,
-                      int &camera_id,
-                      std::string &target_type,
-                      int &target_id,
-                      std::map<std::string, std::string> &config,
-                      std::map<int, Vec2> &corners) {
+Status CalibTarget::load(const fs::path &data_path,
+                         timestamp_t &ts,
+                         int &camera_id,
+                         std::string &target_type,
+                         int &target_id,
+                         std::map<std::string, std::string> &config,
+                         std::map<int, Vec2> &corners) {
   std::ifstream file{data_path};
   if (file.is_open() == false) {
-    LOG_ERROR("Failed to open [%s]!", data_path.c_str());
-    return -1;
+    return STATUS_ERROR("Failed to open [%s]!", data_path.c_str());
   }
 
   // Parse "key value" lines until the blank line, then the corner lines
@@ -116,45 +117,91 @@ int CalibTarget::load(const fs::path &data_path,
       double kp_y = 0.0;
       if (!(ss >> id >> kp_x >> kp_y)) {
         const char *path = data_path.c_str();
-        LOG_ERROR("Failed to parse line [%s] in [%s]!", line.c_str(), path);
-        return -1;
+        const char *l = line.c_str();
+        return STATUS_ERROR("Failed to parse line [%s] in [%s]!", l, path);
       }
       corners[id] = Vec2{kp_x, kp_y};
     }
   }
 
   // Pop the generic fields, what remains is the target configuration
-  auto pop = [&](const std::string &key, std::string &value) {
-    if (config.count(key) == 0) {
-      return false;
-    }
-    value = config.at(key);
-    config.erase(key);
-    return true;
+  std::string ts_str;
+  int num_corners = 0;
+  const char *path = data_path.c_str();
+  auto error = [&](const Status &status) {
+    return STATUS_ERROR("Bad header in [%s]: %s", path, status.error.c_str());
   };
-  std::string ts_str, camera_id_str, target_id_str, num_str;
-  bool complete = pop("timestamp", ts_str);
-  complete = complete && pop("camera_id", camera_id_str);
-  complete = complete && pop("target_type", target_type);
-  complete = complete && pop("target_id", target_id_str);
-  complete = complete && pop("corners_detected", num_str);
-  if (!complete) {
-
-    LOG_ERROR("Incomplete header in [%s]!", data_path.c_str());
-    return -1;
+  for (const Status &status :
+       {get_field(config, "timestamp", ts_str),
+        get_field(config, "camera_id", camera_id),
+        get_field(config, "target_type", target_type),
+        get_field(config, "target_id", target_id),
+        get_field(config, "corners_detected", num_corners)}) {
+    if (status.ok() == false) {
+      return error(status);
+    }
+  }
+  for (const auto key : {"timestamp",
+                         "camera_id",
+                         "target_type",
+                         "target_id",
+                         "corners_detected"}) {
+    config.erase(key);
+  }
+  if (std::all_of(ts_str.begin(), ts_str.end(), ::isdigit) == false) {
+    return STATUS_ERROR("Bad timestamp [%s] in [%s]!", ts_str.c_str(), path);
   }
   ts = std::stoll(ts_str);
-  camera_id = std::stoi(camera_id_str);
-  target_id = std::stoi(target_id_str);
-  if (static_cast<size_t>(std::stoi(num_str)) != corners.size()) {
-    const char *n = num_str.c_str();
-    const char *path = data_path.c_str();
+  if (static_cast<size_t>(num_corners) != corners.size()) {
     const size_t m = corners.size();
-    LOG_ERROR("Expected %s corners but found %zu in [%s]!", n, m, path);
-    return -1;
+    const int n = num_corners;
+    return STATUS_ERROR("Expected %d corners but found %zu in [%s]!",
+                        n,
+                        m,
+                        path);
   }
 
-  return 0;
+  return {};
+}
+
+Status CalibTarget::get_field(const std::map<std::string, std::string> &config,
+                              const std::string &key,
+                              std::string &value) {
+  if (config.count(key) == 0) {
+    return STATUS_ERROR("Missing [%s]!", key.c_str());
+  }
+  value = config.at(key);
+  return {};
+}
+
+Status CalibTarget::get_field(const std::map<std::string, std::string> &config,
+                              const std::string &key,
+                              int &value) {
+  std::string str;
+  RETURN_IF_ERROR(get_field(config, key, str));
+  char *end = nullptr;
+  const long x = strtol(str.c_str(), &end, 10);
+  if (str.empty() || *end != '\0') {
+    return STATUS_ERROR("[%s] is not an integer [%s]!",
+                        key.c_str(),
+                        str.c_str());
+  }
+  value = static_cast<int>(x);
+  return {};
+}
+
+Status CalibTarget::get_field(const std::map<std::string, std::string> &config,
+                              const std::string &key,
+                              double &value) {
+  std::string str;
+  RETURN_IF_ERROR(get_field(config, key, str));
+  char *end = nullptr;
+  const double x = strtod(str.c_str(), &end);
+  if (str.empty() || *end != '\0') {
+    return STATUS_ERROR("[%s] is not a number [%s]!", key.c_str(), str.c_str());
+  }
+  value = x;
+  return {};
 }
 
 } // namespace cartesian

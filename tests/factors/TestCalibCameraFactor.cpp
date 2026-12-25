@@ -94,7 +94,7 @@ static CameraGeometry::Ptr setup_camera_geometry(const int camera_id,
 
   const int id = camera_id;
   const auto &model = camera_model;
-  return CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
+  return *CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
 }
 
 static AprilGridConfig setup_aprilgrid_config() {

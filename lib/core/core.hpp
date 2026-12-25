@@ -7,7 +7,6 @@
 
 #include "Algebra.hpp"
 #include "Colormap.hpp"
-#include "Config.hpp"
 #include "Data.hpp"
 #include "DataType.hpp"
 #include "Filesystem.hpp"
@@ -21,6 +20,9 @@
 #include "SE3.hpp"
 #include "SO3.hpp"
 #include "Statistics.hpp"
+#include "Status.hpp"
+#include "StatusOr.hpp"
 #include "Time.hpp"
 #include "Transform.hpp"
 #include "TransformChain.hpp"
+#include "YamlConfig.hpp"

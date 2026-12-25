@@ -8,6 +8,7 @@
 
 #include "../core/DataType.hpp"
 #include "../core/LinearAlgebra.hpp"
+#include "../core/Status.hpp"
 #include "../timeline/timeline.hpp"
 
 namespace cartesian {
@@ -16,8 +17,6 @@ namespace cartesian {
  * Euroc IMU data
  */
 struct EurocImu {
-  bool ok = false;
-
   // Data
   fs::path data_dir;
   timestamps_t timestamps;
@@ -34,8 +33,9 @@ struct EurocImu {
   double accel_noise_density = 0.0;
   double accel_random_walk = 0.0;
 
-  EurocImu() = default;
-  EurocImu(const fs::path &data_dir_);
+  /** Load the IMU data of `data_dir`, e.g. mav0/imu0 */
+  Status load(const fs::path &data_dir);
+
   void print() const;
 };
 
@@ -43,8 +43,6 @@ struct EurocImu {
  * Euroc camera data
  */
 struct EurocCamera {
-  bool ok = false;
-
   // Data
   fs::path data_dir;
   timestamps_t timestamps;
@@ -61,8 +59,12 @@ struct EurocCamera {
   std::string distortion_model;
   Vec4 distortion_coefficients = zeros(4, 1);
 
-  EurocCamera() = default;
-  EurocCamera(const fs::path &data_dir_, bool is_calib_data = false);
+  /**
+   * Load the camera data of `data_dir`, e.g. mav0/cam0. The sensor.yaml of a
+   * calibration sequence, `is_calib_data`, may not have the camera model.
+   */
+  Status load(const fs::path &data_dir, const bool is_calib_data = false);
+
   void print() const;
 };
 
@@ -70,8 +72,6 @@ struct EurocCamera {
  * Euroc ground truth
  */
 struct EurocGroundTruth {
-  bool ok = false;
-
   // Data
   std::string data_dir;
   timestamps_t timestamps;
@@ -81,15 +81,14 @@ struct EurocGroundTruth {
   Vec3s b_w_RS_S;
   Vec3s b_a_RS_S;
 
-  EurocGroundTruth() = default;
-  EurocGroundTruth(const fs::path &data_dir_);
+  /** Load the ground truth of `data_dir`, e.g. state_groundtruth_estimate0 */
+  Status load(const fs::path &data_dir);
 };
 
 /**
  * Euroc data
  */
 struct EurocData {
-  bool ok = false;
   fs::path data_path;
 
   EurocImu imu_data;
@@ -108,8 +107,8 @@ struct EurocData {
   std::map<timestamp_t, double> time;
   Timeline timeline;
 
-  EurocData() = default;
-  EurocData(const fs::path &data_path);
+  /** Load the sequence of `data_path`, the directory with mav0 */
+  Status load(const fs::path &data_path);
 
   void reset();
   timestamp_t min_timestamp() const;
@@ -120,7 +119,6 @@ struct EurocData {
  * Euroc calibration target
  */
 struct EurocTarget {
-  bool ok = false;
   fs::path file_path;
 
   std::string type;
@@ -129,8 +127,8 @@ struct EurocTarget {
   double tag_size = 0.0;
   double tag_spacing = 0.0;
 
-  EurocTarget() = default;
-  EurocTarget(const fs::path &target_file);
+  /** Load the calibration target config `target_file` */
+  Status load(const fs::path &target_file);
 
   void print() const;
 };
@@ -139,8 +137,6 @@ struct EurocTarget {
  * Euroc calibration data
  */
 struct EurocCalib {
-  bool ok = false;
-
   // Settings
   fs::path data_path;
   bool imshow = false;
@@ -152,7 +148,9 @@ struct EurocCalib {
   EurocTarget calib_target;
   cv::Size image_size;
 
-  EurocCalib(const fs::path &data_path);
+  /** Load the calibration sequence of `data_path`, the directory with mav0 */
+  Status load(const fs::path &data_path);
+
   Timeline timeline();
 };
 

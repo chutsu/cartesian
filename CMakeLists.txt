@@ -112,7 +112,6 @@ add_library(
   # core
   lib/core/Algebra.cpp
   lib/core/Colormap.cpp
-  lib/core/Config.cpp
   lib/core/Data.cpp
   lib/core/Filesystem.cpp
   lib/core/Geometry.cpp
@@ -124,9 +123,11 @@ add_library(
   lib/core/SE3.cpp
   lib/core/SO3.cpp
   lib/core/Statistics.cpp
+  lib/core/Status.cpp
   lib/core/Time.cpp
   lib/core/Transform.cpp
   lib/core/TransformChain.cpp
+  lib/core/YamlConfig.cpp
   # cv
   lib/cv/FeatureGrid.cpp
   lib/cv/GridDetector.cpp
@@ -245,6 +246,7 @@ add_executable(unittests
   tests/core/TestPlane.cpp
   tests/core/TestSO3.cpp
   tests/core/TestSE3.cpp
+  tests/core/TestStatus.cpp
   tests/core/TestTransformChain.cpp
   # sim
   tests/sim/TestSimPoseSampling.cpp

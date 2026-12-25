@@ -45,16 +45,23 @@ void AprilGridConfig::print(FILE *fp) const {
   fprintf(fp, "\n");
 }
 
-void AprilGridConfig::parse(const config_t &config, const std::string &prefix) {
-  ::cartesian::parse(config, prefix + ".tag_rows", tag_rows);
-  ::cartesian::parse(config, prefix + ".tag_cols", tag_cols);
-  ::cartesian::parse(config, prefix + ".tag_size", tag_size);
-  ::cartesian::parse(config, prefix + ".tag_spacing", tag_spacing);
-  ::cartesian::parse(config, prefix + ".tag_id_offset", tag_id_offset, true);
+Status AprilGridConfig::parse(const YamlConfig &config,
+                              const std::string &prefix) {
+  auto get = [&](const char *name, auto &value, const bool optional = false) {
+    return ::cartesian::parse(config, prefix + "." + name, value, optional);
+  };
+  RETURN_IF_ERROR(get("tag_rows", tag_rows));
+  RETURN_IF_ERROR(get("tag_cols", tag_cols));
+  RETURN_IF_ERROR(get("tag_size", tag_size));
+  RETURN_IF_ERROR(get("tag_spacing", tag_spacing));
+  RETURN_IF_ERROR(get("tag_id_offset", tag_id_offset, true));
+  return {};
 }
 
-CalibTarget::Ptr AprilGridConfig::load(const fs::path &csv_path) const {
-  return AprilGrid::load(csv_path);
+StatusOr<CalibTarget::Ptr>
+AprilGridConfig::load(const fs::path &csv_path) const {
+  ASSIGN_OR_RETURN(const auto target, AprilGrid::load(csv_path));
+  return target;
 }
 
 std::vector<CalibTargetDetector::Ptr> AprilGridConfig::create_detectors(

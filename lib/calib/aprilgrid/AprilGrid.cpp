@@ -222,10 +222,11 @@ int AprilGrid::save(const fs::path &save_path) const {
   return 0;
 }
 
-static void aprilgrid_parse_line(FILE *fp,
-                                 const char *key,
-                                 const char *value_type,
-                                 void *value) {
+/** Parse the "key value" line of `key` in `fp` into `value` of `value_type` */
+static Status aprilgrid_parse_line(FILE *fp,
+                                   const char *key,
+                                   const char *value_type,
+                                   void *value) {
   assert(fp != NULL);
   assert(key != NULL);
   assert(value_type != NULL);
@@ -235,7 +236,7 @@ static void aprilgrid_parse_line(FILE *fp,
   const size_t buf_len = 1024;
   char buf[1024] = {0};
   if (fgets(buf, buf_len, fp) == NULL) {
-    FATAL("Failed to parse [%s]\n", key);
+    return STATUS_ERROR("Failed to parse [%s]!", key);
   }
 
   // Split key-value
@@ -244,15 +245,11 @@ static void aprilgrid_parse_line(FILE *fp,
   char *value_str = strtok(NULL, delim);
 
   // Check key matches
-  if (strcmp(key_str, key) != 0) {
-    FATAL("Failed to parse [%s]\n", key);
+  if (key_str == NULL || value_str == NULL || strcmp(key_str, key) != 0) {
+    return STATUS_ERROR("Failed to parse [%s]!", key);
   }
 
   // Typecase value
-  if (value_type == NULL) {
-    FATAL("Value type not set!\n");
-  }
-
   if (strcmp(value_type, "uint64_t") == 0) {
     *(uint64_t *) value = atol(value_str);
   } else if (strcmp(value_type, "int") == 0) {
@@ -262,8 +259,10 @@ static void aprilgrid_parse_line(FILE *fp,
   } else if (strcmp(value_type, "string") == 0) {
     *(std::string *) value = std::string(value_str);
   } else {
-    FATAL("Invalid value type [%s]\n", value_type);
+    FATAL("Invalid value type [%s]!", value_type);
   }
+
+  return {};
 }
 
 static void aprilgrid_parse_skip_line(FILE *fp) {
@@ -274,29 +273,28 @@ static void aprilgrid_parse_skip_line(FILE *fp) {
   UNUSED(retval);
 }
 
-AprilGrid::Ptr AprilGrid::load(const fs::path &data_path) {
-  // Open file for loading
-  FILE *fp = fopen(data_path.c_str(), "r");
-  if (fp == NULL) {
-    FATAL("Failed to open [%s]!\n", data_path.c_str());
-  }
-
+/** Parse the AprilGrid file `fp` of `data_path` */
+static StatusOr<AprilGrid::Ptr> aprilgrid_parse(FILE *fp,
+                                                const fs::path &data_path) {
   // Parse configuration
   timestamp_t ts = 0;
   int camera_id = 0;
   std::string target_type;
   AprilGridConfig config;
   int corners_detected = 0;
-  aprilgrid_parse_line(fp, "timestamp", "uint64_t", &ts);
-  aprilgrid_parse_line(fp, "camera_id", "int", &camera_id);
-  aprilgrid_parse_line(fp, "target_type", "string", &target_type);
-  aprilgrid_parse_line(fp, "target_id", "int", &config.target_id);
-  aprilgrid_parse_line(fp, "tag_rows", "int", &config.tag_rows);
-  aprilgrid_parse_line(fp, "tag_cols", "int", &config.tag_cols);
-  aprilgrid_parse_line(fp, "tag_size", "double", &config.tag_size);
-  aprilgrid_parse_line(fp, "tag_spacing", "double", &config.tag_spacing);
-  aprilgrid_parse_line(fp, "tag_id_offset", "int", &config.tag_id_offset);
-  aprilgrid_parse_line(fp, "corners_detected", "int", &corners_detected);
+  auto parse_line = [&](const char *key, const char *type, void *value) {
+    return aprilgrid_parse_line(fp, key, type, value);
+  };
+  RETURN_IF_ERROR(parse_line("timestamp", "uint64_t", &ts));
+  RETURN_IF_ERROR(parse_line("camera_id", "int", &camera_id));
+  RETURN_IF_ERROR(parse_line("target_type", "string", &target_type));
+  RETURN_IF_ERROR(parse_line("target_id", "int", &config.target_id));
+  RETURN_IF_ERROR(parse_line("tag_rows", "int", &config.tag_rows));
+  RETURN_IF_ERROR(parse_line("tag_cols", "int", &config.tag_cols));
+  RETURN_IF_ERROR(parse_line("tag_size", "double", &config.tag_size));
+  RETURN_IF_ERROR(parse_line("tag_spacing", "double", &config.tag_spacing));
+  RETURN_IF_ERROR(parse_line("tag_id_offset", "int", &config.tag_id_offset));
+  RETURN_IF_ERROR(parse_line("corners_detected", "int", &corners_detected));
   aprilgrid_parse_skip_line(fp);
   aprilgrid_parse_skip_line(fp);
   auto grid = std::make_shared<AprilGrid>(ts, camera_id, config);
@@ -312,18 +310,27 @@ AprilGrid::Ptr AprilGrid::load(const fs::path &data_path) {
     const char *fmt = scan_format;
     const int n = fscanf(fp, fmt, &tid, &ci, &z[0], &z[1], &p[0], &p[1], &p[2]);
     if (n != 7) {
-      FATAL("Failed to parse data line %d in [%s]\n", i, data_path.c_str());
+      const char *path = data_path.c_str();
+      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
     }
     grid->add(tid, ci, {z[0], z[1]});
   }
 
-  // Clean up
+  return grid;
+}
+
+StatusOr<AprilGrid::Ptr> AprilGrid::load(const fs::path &data_path) {
+  FILE *fp = fopen(data_path.c_str(), "r");
+  if (fp == NULL) {
+    return STATUS_ERROR("Failed to open [%s]!", data_path.c_str());
+  }
+  const auto grid = aprilgrid_parse(fp, data_path);
   fclose(fp);
 
   return grid;
 }
 
-std::vector<CalibTarget::Ptr>
+StatusOr<std::vector<CalibTarget::Ptr>>
 AprilGrid::load_directory(const fs::path &dir_path) {
   std::vector<fs::path> csv_files;
   for (const auto &csv_file : fs::directory_iterator(dir_path)) {
@@ -333,8 +340,8 @@ AprilGrid::load_directory(const fs::path &dir_path) {
 
   std::vector<CalibTarget::Ptr> grids;
   for (const auto &grid_csv : csv_files) {
-    const auto csv_path = dir_path / grid_csv;
-    grids.push_back(AprilGrid::load(grid_csv));
+    ASSIGN_OR_RETURN(const auto grid, AprilGrid::load(grid_csv));
+    grids.push_back(grid);
   }
 
   return grids;

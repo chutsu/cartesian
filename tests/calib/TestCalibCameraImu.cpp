@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include "../AssertStatus.hpp"
+
 #include "calib/CalibCameraImu.hpp"
 #include "core/DataType.hpp"
 #include "core/SO3.hpp"
@@ -37,7 +39,8 @@ static ExpResult run_calibration(const double gt_time_delay,
     const auto &c = camera;
     const auto model = c.camera_model->type();
     const auto &res = c.resolution;
-    calib.add_camera(c.camera_id, model, res, c.intrinsic, c.extrinsic);
+    const auto &ext = c.extrinsic;
+    EXPECT_OK(calib.add_camera(c.camera_id, model, res, c.intrinsic, ext));
   }
   for (auto &[imu_id, imu] : sim.imus) {
     calib.add_imu(imu_id, imu.imu_params, imu.extrinsic);

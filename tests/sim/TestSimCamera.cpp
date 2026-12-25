@@ -1,6 +1,6 @@
-#include <stdexcept>
-
 #include <gtest/gtest.h>
+
+#include "../AssertStatus.hpp"
 
 #include "camera/CameraModel.hpp"
 #include "core/DataType.hpp"
@@ -54,12 +54,14 @@ TEST(SimCamera, make_camera_fov) {
   SimCamera sim_camera;
   const Vec2i res = sim_camera.resolution;
   for (const auto &type : CameraModel::types()) {
-    const auto model = CameraModel::create(type);
+    const auto model = *CameraModel::create(type);
     const VecX params = model->default_params(res);
     const VecX tail = params.tail(params.size() - 4);
     for (const double fov : {60.0, 90.0, 120.0}) {
       sim_camera.fov = fov;
-      const auto camera = sim_camera.make_camera(type, tail);
+      const auto made = sim_camera.make_camera(type, tail);
+      ASSERT_OK(made);
+      const CameraGeometry &camera = *made;
       ASSERT_EQ(camera.camera_model->type(), type);
       ASSERT_LT((camera.intrinsic.tail(tail.size()) - tail).norm(), 1e-12);
       check_fov(camera, fov);
@@ -73,13 +75,17 @@ TEST(SimCamera, make_camera_with_distortion) {
   VecX tail(5);
   tail << 0.01, -0.002, 0.0005, 0.0, 0.0;
   const auto camera = sim_camera.make_camera("KannalaBrandt5", tail);
-  check_fov(camera, 200.0);
+  ASSERT_OK(camera);
+  check_fov(*camera, 200.0);
 
   // A pinhole camera cannot see 180 degrees or more
   sim_camera.fov = 180.0;
   const VecX dist = VecX::Zero(5);
   const std::string model = "BrownConrady5";
-  ASSERT_THROW(sim_camera.make_camera(model, dist), std::runtime_error);
+  ASSERT_NOT_OK(sim_camera.make_camera(model, dist));
+
+  // The parameters must have the size of the model
+  ASSERT_NOT_OK(sim_camera.make_camera("KannalaBrandt4", dist));
 }
 
 TEST(SimCamera, principal_point_and_focal_ratio) {

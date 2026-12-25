@@ -1,8 +1,7 @@
 #include "CeresFactor.hpp"
 
-#include <stdexcept>
-
 #include "../core/DataType.hpp"
+#include "../core/Macros.hpp"
 #include "../factors/Factor.hpp"
 
 namespace cartesian {
@@ -70,7 +69,7 @@ bool CeresFactor::Evaluate(double const *const *params,
       J.setZero();
       J.leftCols(local_size) = min_jacs[i];
     } else {
-      throw std::logic_error("Not implemented!");
+      FATAL("Not implemented!");
     }
   }
 

@@ -47,7 +47,7 @@ static CameraGeometry::Ptr setup_camera_geometry(const int camera_index,
 
   const int id = camera_index;
   const auto &model = camera_model;
-  return CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
+  return *CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
 }
 
 TEST(CameraFactor, evaluate) {
@@ -86,7 +86,7 @@ TEST(CameraFactor, every_camera_model) {
   auto cam_ext = setup_camera_extrinsic();
   const Vec2i res{752, 480};
   for (const auto &type : CameraModel::types()) {
-    auto cam_geom = CameraGeometry::create(0, type, res, VecX{}, cam_ext);
+    auto cam_geom = *CameraGeometry::create(0, type, res, VecX{}, cam_ext);
     const auto camera = cam_geom->camera_model;
     const Mat4 T_WB = tf(pose);
     const Mat4 T_BCi = tf(cam_ext);

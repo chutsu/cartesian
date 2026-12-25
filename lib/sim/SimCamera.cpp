@@ -80,19 +80,26 @@ CameraGeometry SimCamera::make_kannala_brandt4(const Vec4 &dist) const {
   return make(*this, "KannalaBrandt4", edge, dist);
 }
 
-CameraGeometry SimCamera::make_camera(const std::string &model,
-                                      const VecX &tail) const {
+StatusOr<CameraGeometry> SimCamera::make_camera(const std::string &model,
+                                                const VecX &tail) const {
   // Distorted radius of the horizontal image edge: the projection of the ray
   // at half the field of view, with a unit focal length
-  const auto camera_model = CameraModel::create(model);
+  ASSIGN_OR_RETURN(const auto camera_model, CameraModel::create(model));
   VecX params(4 + tail.size());
   params << 1.0, 1.0, 0.0, 0.0, tail;
+  if (params.size() != camera_model->num_params()) {
+    const char *m = model.c_str();
+    const int n = camera_model->num_params();
+    const int size = params.size();
+    return STATUS_ERROR("%s has %d parameters, not %d!", m, n, size);
+  }
   const double half_fov = deg2rad(fov / 2.0);
   const Vec3 ray{sin(half_fov), 0.0, cos(half_fov)};
   const Vec2i res{1 << 30, 1 << 30}; // Holds every projection
   Vec2 z;
   if (camera_model->project(res, params, ray, z) != 0) {
-    FATAL("%s camera cannot see a %.0f deg fov!", model.c_str(), fov);
+    const char *m = model.c_str();
+    return STATUS_ERROR("%s camera cannot see a %.0f deg fov!", m, fov);
   }
   return make(*this, model, z.x(), tail);
 }

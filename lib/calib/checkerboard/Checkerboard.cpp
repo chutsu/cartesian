@@ -2,8 +2,6 @@
 
 #include <opencv2/imgproc.hpp>
 
-#include "../../core/Macros.hpp"
-
 #include "CheckerboardDetector.hpp"
 
 namespace cartesian {
@@ -30,28 +28,27 @@ int Checkerboard::save(const fs::path &save_path) const {
                                         std::to_string(config.square_size)});
 }
 
-Checkerboard::Ptr Checkerboard::load(const fs::path &data_path) {
+StatusOr<Checkerboard::Ptr> Checkerboard::load(const fs::path &data_path) {
   timestamp_t ts = 0;
   int camera_id = 0;
   std::string target_type;
   CheckerboardConfig config;
   std::map<std::string, std::string> fields;
   std::map<int, Vec2> corners;
-  if (CalibTarget::load(data_path,
-                        ts,
-                        camera_id,
-                        target_type,
-                        config.target_id,
-                        fields,
-                        corners) != 0) {
-    FATAL("Failed to load [%s]!", data_path.c_str());
-  }
+  RETURN_IF_ERROR(CalibTarget::load(data_path,
+                                    ts,
+                                    camera_id,
+                                    target_type,
+                                    config.target_id,
+                                    fields,
+                                    corners));
+  const char *path = data_path.c_str();
   if (target_type != "checkerboard") {
-    FATAL("[%s] is not a checkerboard!", data_path.c_str());
+    return STATUS_ERROR("[%s] is not a checkerboard!", path);
   }
-  config.rows = std::stoi(fields.at("rows"));
-  config.cols = std::stoi(fields.at("cols"));
-  config.square_size = std::stod(fields.at("square_size"));
+  RETURN_IF_ERROR(get_field(fields, "rows", config.rows));
+  RETURN_IF_ERROR(get_field(fields, "cols", config.cols));
+  RETURN_IF_ERROR(get_field(fields, "square_size", config.square_size));
 
   auto target = std::make_shared<Checkerboard>(ts, camera_id, config);
   for (const auto &[id, kp] : corners) {

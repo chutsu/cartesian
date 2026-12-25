@@ -2,8 +2,6 @@
 
 #include <algorithm>
 
-#include "../core/Macros.hpp"
-
 #include "BrownConrady4.hpp"
 #include "BrownConrady5.hpp"
 #include "DoubleSphere.hpp"
@@ -50,14 +48,14 @@ static const std::vector<CameraModel::Ptr (*)()> camera_models{
     make_model<UCM>,
 };
 
-CameraModel::Ptr CameraModel::create(const std::string &type) {
+StatusOr<CameraModel::Ptr> CameraModel::create(const std::string &type) {
   for (const auto &make : camera_models) {
     auto model = make();
     if (model->type() == type) {
       return model;
     }
   }
-  FATAL("Unsupported camera model [%s]", type.c_str());
+  return STATUS_ERROR("Unsupported camera model [%s]!", type.c_str());
 }
 
 std::vector<std::string> CameraModel::types() {

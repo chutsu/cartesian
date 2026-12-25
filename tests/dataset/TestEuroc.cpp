@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include "../AssertStatus.hpp"
+
 #include "core/DataType.hpp"
 #include "core/LinearAlgebra.hpp"
 #include "dataset/Euroc.hpp"
@@ -161,7 +163,8 @@ struct EurocTestData {
 
 TEST(Euroc, load_imu) {
   EurocTestData test_data;
-  EurocImu data(test_data.imu_dir);
+  EurocImu data;
+  ASSERT_OK(data.load(test_data.imu_dir));
 
   ASSERT_TRUE(data.timestamps.size() == 1);
   ASSERT_TRUE(data.timestamps[0] == 1);
@@ -183,7 +186,8 @@ TEST(Euroc, load_imu) {
 
 TEST(Euroc, load_camera) {
   EurocTestData test_data;
-  EurocCamera data(test_data.cam0_dir, 0);
+  EurocCamera data;
+  ASSERT_OK(data.load(test_data.cam0_dir));
 
   ASSERT_EQ(data.timestamps.size(), 1);
   ASSERT_EQ(data.timestamps[0], 1403636579763555584);
@@ -205,7 +209,8 @@ TEST(Euroc, load_camera) {
 
 TEST(Euroc, load_ground_truth) {
   EurocTestData test_data;
-  EurocGroundTruth data{test_data.gnd_dir};
+  EurocGroundTruth data;
+  ASSERT_OK(data.load(test_data.gnd_dir));
 
   ASSERT_TRUE(data.timestamps.size() == 1);
   ASSERT_TRUE(data.timestamps[0] == 1);
@@ -229,12 +234,14 @@ TEST(Euroc, load_ground_truth) {
 
 TEST(Euroc, load_sequence) {
   EurocTestData test_data;
-  EurocData data{test_data.data_dir};
+  EurocData data;
+  ASSERT_OK(data.load(test_data.data_dir));
 }
 
 TEST(Euroc, load_calib_target) {
   EurocTestData test_data;
-  EurocTarget data{test_data.target_config_path};
+  EurocTarget data;
+  ASSERT_OK(data.load(test_data.target_config_path));
 
   ASSERT_EQ(data.type, "aprilgrid");
   ASSERT_EQ(data.tag_rows, 6);
@@ -245,7 +252,8 @@ TEST(Euroc, load_calib_target) {
 
 TEST(Euroc, load_calib) {
   EurocTestData test_data;
-  EurocCalib data{test_data.data_dir};
+  EurocCalib data;
+  ASSERT_OK(data.load(test_data.data_dir));
 }
 
 } // namespace cartesian

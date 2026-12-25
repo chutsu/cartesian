@@ -22,7 +22,7 @@ struct Checkerboard : CalibTarget {
   int save(const fs::path &save_path) const override;
 
   /** Load a checkerboard saved by `save`, fatal if it fails */
-  static Checkerboard::Ptr load(const fs::path &data_path);
+  static StatusOr<Checkerboard::Ptr> load(const fs::path &data_path);
 
   /** Draw the detected corners on `image` */
   cv::Mat draw(const cv::Mat &image,

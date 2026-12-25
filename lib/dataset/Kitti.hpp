@@ -13,29 +13,12 @@
 #include <vector>
 
 #include "../core/DataType.hpp"
+#include "../core/Macros.hpp"
+#include "../core/StatusOr.hpp"
 
 namespace cartesian {
 
 namespace fs = std::filesystem;
-
-/**
- * Fatal
- *
- * @param[in] M Message
- * @param[in] ... Varadic arguments
- */
-#ifndef KITTI_FATAL
-#define KITTI_FATAL(...)                                                       \
-  do {                                                                         \
-    fprintf(stderr,                                                            \
-            "[KITTI_FATAL] [%s:%d:%s()]: ",                                    \
-            __FILE__,                                                          \
-            __LINE__,                                                          \
-            __func__);                                                         \
-    fprintf(stderr, __VA_ARGS__);                                              \
-  } while (0);                                                                 \
-  exit(-1)
-#endif
 
 #ifndef KITTI_LOG
 #define KITTI_LOG(...)                                                         \
@@ -59,7 +42,8 @@ struct KittiCamera {
   std::vector<int64_t> timestamps;
   std::vector<fs::path> image_paths;
 
-  KittiCamera(const fs::path &data_dir);
+  /** Load the camera data of `data_dir`, e.g. image_00 */
+  Status load(const fs::path &data_dir);
 };
 
 ////////////////
@@ -114,7 +98,8 @@ struct KittiOxts {
   std::vector<int> velmode;         // Velocity mode
   std::vector<int> orimode;         // Orientation mode
 
-  KittiOxts(const fs::path &data_dir);
+  /** Load the oxts data of `data_dir` */
+  Status load(const fs::path &data_dir);
 };
 
 ////////////////////
@@ -129,9 +114,11 @@ struct KittiVelodyne {
   std::vector<int64_t> timestamps_end;
   std::vector<fs::path> pcd_paths;
 
-  KittiVelodyne(const fs::path &data_dir);
+  /** Load the Velodyne data of `data_dir`, e.g. velodyne_points */
+  Status load(const fs::path &data_dir);
 
-  static std::vector<std::array<float, 4>>
+  /** Load the points, x y z intensity, of a .bin or .txt pcd file */
+  static StatusOr<std::vector<std::array<float, 4>>>
   load_points(const fs::path &pcd_path);
 };
 
@@ -191,7 +178,8 @@ struct KittiCalib {
   double delta_f[2];
   double delta_c[2];
 
-  KittiCalib(const fs::path &data_dir);
+  /** Load the calibration files of `data_dir` */
+  Status load(const fs::path &data_dir);
 
   void print();
 };
@@ -210,7 +198,8 @@ struct KittiRaw {
   KittiVelodyne::Ptr velodyne;
   KittiCalib::Ptr calib;
 
-  KittiRaw(const fs::path &data_dir, const std::string &seq_name);
+  /** Load the sequence `seq_name` of `data_dir` */
+  Status load(const fs::path &data_dir, const std::string &seq_name);
 };
 
 } // namespace cartesian

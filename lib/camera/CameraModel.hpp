@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "../core/DataType.hpp"
+#include "../core/StatusOr.hpp"
 
 namespace cartesian {
 
@@ -23,8 +24,11 @@ struct CameraModel {
 
   virtual ~CameraModel() = default;
 
-  /** Create the camera model of `type`, e.g. "KannalaBrandt4" */
-  static CameraModel::Ptr create(const std::string &type);
+  /**
+   * Create the camera model of `type`, e.g. "KannalaBrandt4", an error if
+   * there is no such model
+   */
+  static StatusOr<CameraModel::Ptr> create(const std::string &type);
 
   /** Types of all the camera models, as `create` takes them */
   static std::vector<std::string> types();

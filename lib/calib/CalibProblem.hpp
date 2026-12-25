@@ -65,8 +65,13 @@ struct CalibProblem {
   TiltManifold tilt_plus;
 
   CalibProblem();
-  CalibProblem(const std::string &config_path_);
   virtual ~CalibProblem() = default;
+
+  /**
+   * Load the calibration config `config_path`: the targets, the cameras and
+   * the IMU, and their data
+   */
+  virtual Status load(const std::string &config_path);
 
   /*****************************************************************************
    * SETUP METHODS
@@ -79,22 +84,25 @@ struct CalibProblem {
    * LOAD METHODS
    ****************************************************************************/
 
-  /** Load Camera Data */
-  void load_camera_data(const int camera_id);
+  /**
+   * Load the camera data, detect the targets in the images of the camera, or
+   * load the detections of a previous run
+   */
+  Status load_camera_data(const int camera_id);
 
   /** Load IMU Data */
-  void load_imu_data(const int imu_id);
+  Status load_imu_data(const int imu_id);
 
   /*****************************************************************************
    * CAMERA METHODS
    ****************************************************************************/
 
-  /** Add Camera */
-  void add_camera(const int camera_id,
-                  const std::string &camera_model,
-                  const Vec2i &resolution,
-                  const VecX &intrinsic,
-                  const Vec7 &extrinsic);
+  /** Add Camera, an error if there is no such model, see `CameraGeometry` */
+  Status add_camera(const int camera_id,
+                    const std::string &camera_model,
+                    const Vec2i &resolution,
+                    const VecX &intrinsic,
+                    const Vec7 &extrinsic);
 
   /** Add camera measurement */
   void add_camera_measurement(const timestamp_t ts,
@@ -121,11 +129,14 @@ struct CalibProblem {
   /** Get camera geometry */
   CameraGeometry::Ptr &get_camera_geometry(const int camera_id);
 
+  /** Check that there are cameras, targets and camera data to calibrate */
+  Status check_data() const;
+
   /** Initialize camera intrinsic */
-  void initialize_camera_intrinsics();
+  Status initialize_camera_intrinsics();
 
   /** Initialize camera extrinsic */
-  void initialize_camera_extrinsics();
+  Status initialize_camera_extrinsics();
 
   /*****************************************************************************
    * IMU METHODS
@@ -269,7 +280,7 @@ struct CalibProblem {
   void print_summary(FILE *fp, const bool max_digits = false) const;
 
   /** Save results */
-  void save_results(const std::string &save_path) const;
+  Status save_results(const std::string &save_path) const;
 };
 
 } // namespace cartesian

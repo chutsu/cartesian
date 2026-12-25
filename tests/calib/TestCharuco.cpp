@@ -4,6 +4,8 @@
 #include <opencv2/calib3d.hpp>
 #include <opencv2/imgproc.hpp>
 
+#include "../AssertStatus.hpp"
+
 #include "calib/charuco/Charuco.hpp"
 #include "calib/charuco/CharucoDetector.hpp"
 #include "core/DataType.hpp"
@@ -77,7 +79,8 @@ TEST(Charuco, object_points) {
 TEST(Charuco, bad_dictionary) {
   auto config = test_config();
   config.dictionary = "DICT_DOES_NOT_EXIST";
-  ASSERT_ANY_THROW(config.get_object_points());
+  ASSERT_NOT_OK(config.check_dictionary());
+  EXPECT_DEATH(config.get_object_points(), "DICT_DOES_NOT_EXIST");
 }
 
 TEST(Charuco, save_load) {
@@ -87,7 +90,9 @@ TEST(Charuco, save_load) {
   target.add(30, Vec2{300.125, 40.0625});
   ASSERT_EQ(target.save(path), 0);
 
-  const auto loaded = Charuco::load(path);
+  const auto result = Charuco::load(path);
+  ASSERT_OK(result);
+  const auto loaded = *result;
   ASSERT_EQ(loaded->ts, 42);
   ASSERT_EQ(loaded->camera_id, 1);
   ASSERT_EQ(loaded->target_type, "charuco");
@@ -100,6 +105,9 @@ TEST(Charuco, save_load) {
   const Vec2 expected{300.125, 40.0625};
   ASSERT_NEAR((loaded->keypoints.at(30) - expected).norm(), 0.0, 1e-9);
   fs::remove(path);
+
+  // A missing file is an error
+  ASSERT_NOT_OK(Charuco::load(path));
 }
 
 TEST(CharucoDetector, detect) {

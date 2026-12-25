@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "DataType.hpp"
+#include "StatusOr.hpp"
 
 namespace cartesian {
 
@@ -339,46 +340,46 @@ struct ordered_set_t {
 };
 
 /* Save vector of size 3 `y` with timestamps `ts` to `save_path`. */
-void save_data(const std::string &save_path,
-               const timestamps_t &ts,
-               const Vec3s &y);
+Status save_data(const std::string &save_path,
+                 const timestamps_t &ts,
+                 const Vec3s &y);
 
 /* Save quaternions with timestamps `ts` to `save_path`. */
-void save_data(const std::string &save_path,
-               const timestamps_t &ts,
-               const Quats &y);
+Status save_data(const std::string &save_path,
+                 const timestamps_t &ts,
+                 const Quats &y);
 
 /**
  * Save 3D features to csv file defined in `path`.
  */
-void save_features(const std::string &path, const Vec3s &features);
+Status save_features(const std::string &path, const Vec3s &features);
 
 /**
  * Save poses to csv file in `path`.
  */
-void save_poses(const std::string &path,
-                const timestamps_t &timestamps,
-                const Mat4s &poses);
+Status save_poses(const std::string &path,
+                  const timestamps_t &timestamps,
+                  const Mat4s &poses);
 
 /**
  * Save extrinsics to csv file in `path`.
  */
-void save_extrinsics(const std::string &path, const Mat4 &ext);
+Status save_extrinsics(const std::string &path, const Mat4 &ext);
 
 /**
  * Save IMU measurements
  */
-void save_imu_data(const std::string &path,
-                   const timestamps_t &imu_ts,
-                   const Vec3s &imu_acc,
-                   const Vec3s &imu_gyr);
+Status save_imu_data(const std::string &path,
+                     const timestamps_t &imu_ts,
+                     const Vec3s &imu_acc,
+                     const Vec3s &imu_gyr);
 
-/** Load pose */
-Mat4 load_pose(const std::string &fpath);
+/** Load the first pose of the poses file `fpath`, see `load_poses` */
+StatusOr<Mat4> load_pose(const std::string &fpath);
 
 /** Load poses */
-void load_poses(const std::string &fpath,
-                timestamps_t &timestamps,
-                Mat4s &poses);
+Status load_poses(const std::string &fpath,
+                  timestamps_t &timestamps,
+                  Mat4s &poses);
 
 } // namespace cartesian

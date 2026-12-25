@@ -4,12 +4,12 @@
 
 #include "../camera/CameraGeometry.hpp"
 #include "../camera/CameraModel.hpp"
-#include "../core/Config.hpp"
 #include "../core/Data.hpp"
 #include "../core/Filesystem.hpp"
 #include "../core/LinearAlgebra.hpp"
 #include "../core/Macros.hpp"
 #include "../core/Transform.hpp"
+#include "../core/YamlConfig.hpp"
 #include "../imu/ImuGeometry.hpp"
 
 #include "CalibTargetChain.hpp"
@@ -24,16 +24,14 @@ CalibProblem::CalibProblem() {
   setup_solver();
 }
 
-CalibProblem::CalibProblem(const std::string &config_path_)
-    : config_path{config_path_} {
-  // Setup solver
-  setup_solver();
+Status CalibProblem::load(const std::string &config_path) {
+  this->config_path = config_path;
 
   // Parse config
-  config_t config{config_path};
+  ASSIGN_OR_RETURN(const YamlConfig config, YamlConfig::load(config_path));
 
   // -- Parse data settings
-  parse(config, "data_path", data_path);
+  RETURN_IF_ERROR(parse(config, "data_path", data_path));
 
   // -- Parse calibration target settings
   for (int target_id = 0; target_id < 100; target_id++) {
@@ -44,8 +42,9 @@ CalibProblem::CalibProblem(const std::string &config_path_)
     }
 
     // Load calibration target config
-    const auto target_cfg = CalibTargetConfig::parse(config, prefix, target_id);
-    add_target(*target_cfg, tf_vec());
+    const auto parsed = CalibTargetConfig::parse(config, prefix, target_id);
+    RETURN_IF_ERROR(parsed);
+    add_target(**parsed, tf_vec());
   }
 
   // -- Parse camera settings
@@ -59,26 +58,18 @@ CalibProblem::CalibProblem(const std::string &config_path_)
     // Parse
     Vec2i resolution;
     std::string camera_model;
-    parse(config, prefix + ".resolution", resolution);
-    parse(config, prefix + ".camera_model", camera_model);
-
     VecX intrinsic;
-    if (yaml_has_key(config, prefix + ".intrinsic")) {
-      parse(config, prefix + ".intrinsic", intrinsic);
-    }
+    Vec7 extrinsic = tf_vec();
+    RETURN_IF_ERROR(parse(config, prefix + ".resolution", resolution));
+    RETURN_IF_ERROR(parse(config, prefix + ".camera_model", camera_model));
+    RETURN_IF_ERROR(parse(config, prefix + ".intrinsic", intrinsic, true));
+    RETURN_IF_ERROR(parse(config, prefix + ".extrinsic", extrinsic, true));
 
-    Vec7 extrinsic;
-    if (yaml_has_key(config, prefix + ".extrinsic")) {
-      parse(config, prefix + ".extrinsic", extrinsic);
-    } else {
-      extrinsic << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0;
-    }
-
-    // Add camera
-    add_camera(camera_id, camera_model, resolution, intrinsic, extrinsic);
-
-    // Load camera data
-    load_camera_data(camera_id);
+    // Add camera and load its data
+    const auto &model = camera_model;
+    const auto &res = resolution;
+    RETURN_IF_ERROR(add_camera(camera_id, model, res, intrinsic, extrinsic));
+    RETURN_IF_ERROR(load_camera_data(camera_id));
   }
 
   // -- Parse IMU settings
@@ -86,22 +77,24 @@ CalibProblem::CalibProblem(const std::string &config_path_)
     const int imu_id = 0;
     const std::string prefix = "imu" + std::to_string(imu_id);
     if (yaml_has_key(config, prefix) == 0) {
-      return;
+      return {};
     }
 
-    ImuParams imu_params;
-    parse(config, prefix + ".acc_noise_density", imu_params.acc_noise_density);
-    parse(config, prefix + ".gyr_noise_density", imu_params.gyr_noise_density);
-    parse(config, prefix + ".random_walk_acc", imu_params.bias_walk_acc);
-    parse(config, prefix + ".random_walk_gyr", imu_params.bias_walk_gyr);
-
-    Vec7 extrinsic;
-    extrinsic << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0;
-    add_imu(imu_id, imu_params, extrinsic);
+    ImuParams imu;
+    auto get = [&](const char *name, double &value) {
+      return parse(config, prefix + "." + name, value);
+    };
+    RETURN_IF_ERROR(get("acc_noise_density", imu.acc_noise_density));
+    RETURN_IF_ERROR(get("gyr_noise_density", imu.gyr_noise_density));
+    RETURN_IF_ERROR(get("random_walk_acc", imu.bias_walk_acc));
+    RETURN_IF_ERROR(get("random_walk_gyr", imu.bias_walk_gyr));
+    add_imu(imu_id, imu, tf_vec());
 
     // Load IMU data
-    load_imu_data(imu_id);
+    RETURN_IF_ERROR(load_imu_data(imu_id));
   }
+
+  return {};
 }
 
 /*******************************************************************************
@@ -120,7 +113,7 @@ void CalibProblem::setup_solver() {
  * LOAD METHODS
  ******************************************************************************/
 
-void CalibProblem::load_camera_data(const int camera_id) {
+Status CalibProblem::load_camera_data(const int camera_id) {
   // Setup the detectors of the calibration targets, per target type
   std::map<std::string, std::vector<const CalibTargetConfig *>> configs;
   for (const auto &[target_id, config] : target_configs) {
@@ -149,13 +142,21 @@ void CalibProblem::load_camera_data(const int camera_id) {
 
     // Create target dir
     if (system(("mkdir -p " + target_dir.string()).c_str()) != 0) {
-      FATAL("Failed to create dir [%s]", target_dir.c_str());
+      return STATUS_ERROR("Failed to create dir [%s]!", target_dir.c_str());
     }
   }
 
-  // Get image files
+  // Get image files, their names are their timestamps
+  if (fs::is_directory(camera_dir) == false) {
+    return STATUS_ERROR("No camera data dir [%s]!", camera_dir.c_str());
+  }
   std::vector<fs::path> image_paths;
   for (const auto &path : fs::directory_iterator(camera_dir)) {
+    const std::string ts_str = path.path().stem();
+    if (std::all_of(ts_str.begin(), ts_str.end(), ::isdigit) == false) {
+      const char *p = path.path().c_str();
+      return STATUS_ERROR("Invalid image file [%s]!", p);
+    }
     image_paths.push_back(path);
   }
   sort(image_paths.begin(), image_paths.end());
@@ -171,9 +172,6 @@ void CalibProblem::load_camera_data(const int camera_id) {
       const fs::path image_path = image_paths[k];
       const std::string ts_str = image_path.stem();
       const timestamp_t ts = std::stoull(ts_str);
-      if (std::all_of(ts_str.begin(), ts_str.end(), ::isdigit) == false) {
-        FATAL("Invalid image file: [%s]!", image_path.c_str());
-      }
 
       // Detect and save every calibration target, also the ones not found
       const auto &image = cv::imread(image_path, cv::IMREAD_GRAYSCALE);
@@ -204,10 +202,6 @@ void CalibProblem::load_camera_data(const int camera_id) {
     const fs::path image_path = image_paths[k];
     const std::string ts_str = image_path.stem();
     const timestamp_t ts = std::stoull(ts_str);
-    const fs::path target_fname = ts_str + ".csv";
-    if (std::all_of(ts_str.begin(), ts_str.end(), ::isdigit) == false) {
-      FATAL("Invalid image file: [%s]!", image_path.c_str());
-    }
 
     for (const auto &[target_id, _] : target_geometries) {
       const fs::path target_prefix = "target" + std::to_string(target_id);
@@ -215,7 +209,8 @@ void CalibProblem::load_camera_data(const int camera_id) {
       const fs::path target_csv = target_dir / (ts_str + ".csv");
 
       // Load calibration target
-      const auto calib_target = target_configs.at(target_id)->load(target_csv);
+      const auto &config = target_configs.at(target_id);
+      ASSIGN_OR_RETURN(const auto calib_target, config->load(target_csv));
 
       // Add camera measurement
       add_camera_measurement(ts, camera_id, calib_target);
@@ -224,9 +219,11 @@ void CalibProblem::load_camera_data(const int camera_id) {
   if (verbose) {
     print_progress(1.0);
   }
+
+  return {};
 }
 
-void CalibProblem::load_imu_data(const int imu_id) {
+Status CalibProblem::load_imu_data(const int imu_id) {
   // Setup
   const std::string imu_string = "imu" + std::to_string(imu_id);
   const fs::path imu_path = data_path / imu_string / "data.csv";
@@ -234,9 +231,13 @@ void CalibProblem::load_imu_data(const int imu_id) {
   // Open IMU data.csv
   FILE *imu_csv = fopen(imu_path.c_str(), "r");
   if (imu_csv == nullptr) {
-    FATAL("IMU data not found [%s]!", imu_path.c_str());
+    return STATUS_ERROR("IMU data not found [%s]!", imu_path.c_str());
   }
-  skip_line(imu_csv); // Skip header
+  const Status header = skip_line(imu_csv);
+  if (header.ok() == false) {
+    fclose(imu_csv);
+    return header;
+  }
 
   // Parse csv file
   const std::string desc = "Loading " + imu_string + " data: ";
@@ -259,8 +260,9 @@ void CalibProblem::load_imu_data(const int imu_id) {
     FILE *fp = imu_csv;
     const int n = fscanf(fp, fmt, &ts, w, w + 1, w + 2, a, a + 1, a + 2);
     if (n != 7) {
-
-      FATAL("Failed to parse data line %d in [%s]\n", i, imu_path.c_str());
+      fclose(imu_csv);
+      const char *path = imu_path.c_str();
+      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
     }
 
     // Add to imu buffer
@@ -270,24 +272,30 @@ void CalibProblem::load_imu_data(const int imu_id) {
     print_progress(1.0);
   }
 
+  fclose(imu_csv);
+
   // Add imu data
   imu_data[imu_id] = imu_buffer;
+  return {};
 }
 
 /*******************************************************************************
  * CAMERA METHODS
  ******************************************************************************/
 
-void CalibProblem::add_camera(const int camera_id,
-                              const std::string &camera_model,
-                              const Vec2i &resolution,
-                              const VecX &intrinsic,
-                              const Vec7 &extrinsic) {
+Status CalibProblem::add_camera(const int camera_id,
+                                const std::string &camera_model,
+                                const Vec2i &resolution,
+                                const VecX &intrinsic,
+                                const Vec7 &extrinsic) {
   // Add camera geometry
   const auto &model = camera_model;
   const auto &res = resolution;
   const int id = camera_id;
-  auto camera = CameraGeometry::create(id, model, res, intrinsic, extrinsic);
+  const auto &ext = extrinsic;
+  const auto created = CameraGeometry::create(id, model, res, intrinsic, ext);
+  RETURN_IF_ERROR(created);
+  const auto camera = *created;
   camera_geometries[camera_id] = camera;
 
   // Add camera intrinsic
@@ -300,6 +308,8 @@ void CalibProblem::add_camera(const int camera_id,
   if (camera_id == 0) {
     problem->SetParameterBlockConstant(camera->extrinsic.data());
   }
+
+  return {};
 }
 
 void CalibProblem::add_camera_measurement(
@@ -341,17 +351,22 @@ CameraGeometry::Ptr &CalibProblem::get_camera_geometry(const int camera_id) {
   return camera_geometries.at(camera_id);
 }
 
-void CalibProblem::initialize_camera_intrinsics() {
-  // Pre-check
+Status CalibProblem::check_data() const {
   if (camera_data.size() == 0) {
-    FATAL("No camera data?");
+    return STATUS_ERROR("No camera data!");
   }
   if (camera_geometries.size() == 0) {
-    FATAL("No cameras added?");
+    return STATUS_ERROR("No cameras added!");
   }
   if (target_geometries.size() == 0) {
-    FATAL("No targets added?");
+    return STATUS_ERROR("No targets added!");
   }
+  return {};
+}
+
+Status CalibProblem::initialize_camera_intrinsics() {
+  // Pre-check
+  RETURN_IF_ERROR(check_data());
 
   // Initialize camera intrinsics
   std::map<int, std::map<int, Vec3>> target_points;
@@ -361,28 +376,22 @@ void CalibProblem::initialize_camera_intrinsics() {
   auto &data = get_all_camera_data();
   auto &cameras = get_all_camera_geometries();
   CalibInit::initialize_camera_intrinsics(data, target_points, cameras);
+
+  return {};
 }
 
-void CalibProblem::initialize_camera_extrinsics() {
+Status CalibProblem::initialize_camera_extrinsics() {
   // Pre-check
   if (get_num_cameras() < 2) {
-    return;
+    return {};
   }
-  if (camera_data.size() == 0) {
-    FATAL("No camera data?");
-  }
-  if (camera_geometries.size() == 0) {
-    FATAL("No cameras added?");
-  }
-  if (target_geometries.size() == 0) {
-    FATAL("No targets added?");
-  }
+  RETURN_IF_ERROR(check_data());
 
   // Initialize camera extrinsics
   auto &data = get_all_camera_data();
   auto &cameras = get_all_camera_geometries();
   auto &targets = get_all_target_geometries();
-  CalibInit::initialize_camera_extrinsics(data, cameras, targets);
+  return CalibInit::initialize_camera_extrinsics(data, cameras, targets);
 }
 
 /*******************************************************************************
@@ -657,10 +666,10 @@ void CalibProblem::print_summary(FILE *fp, const bool max_digits) const {
   print_target_geometries(fp, max_digits);
 }
 
-void CalibProblem::save_results(const std::string &save_path) const {
+Status CalibProblem::save_results(const std::string &save_path) const {
   FILE *fp = fopen(save_path.c_str(), "w");
   if (fp == NULL) {
-    FATAL("Failed to open file [%s]", save_path.c_str());
+    return STATUS_ERROR("Failed to open [%s]!", save_path.c_str());
   }
 
   print_settings(fp);
@@ -668,6 +677,7 @@ void CalibProblem::save_results(const std::string &save_path) const {
   print_camera_geometries(fp, true);
 
   fclose(fp);
+  return {};
 }
 
 } // namespace cartesian

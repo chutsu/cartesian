@@ -181,7 +181,7 @@ void CalibInit::initialize_camera_intrinsics(
   }
 }
 
-void CalibInit::initialize_camera_extrinsics(
+Status CalibInit::initialize_camera_extrinsics(
     const std::map<int, CalibTargetData> cam_data,
     std::map<int, CameraGeometry::Ptr> &cam_geoms,
     std::map<int, CalibTargetGeometry::Ptr> &target_geoms,
@@ -191,7 +191,8 @@ void CalibInit::initialize_camera_extrinsics(
   for (auto &[camera_id, camera_geometry] : cam_geoms) {
     Mat4 T_CiCj;
     if (camchain.find(0, camera_id, T_CiCj) != 0) {
-      FATAL("No observations between camera0 and camera%d\n", camera_id);
+      const int id = camera_id;
+      return STATUS_ERROR("No observations between camera0 and camera%d!", id);
     }
     camera_geometry->set_extrinsic(T_CiCj);
   }
@@ -201,7 +202,8 @@ void CalibInit::initialize_camera_extrinsics(
   for (auto &[target_id, t_geom] : target_geoms) {
     Mat4 T_T0Tj;
     if (camchain.find(0, target_id, T_T0Tj) != 0) {
-      FATAL("No observations between target0 and target%d\n", target_id);
+      const int id = target_id;
+      return STATUS_ERROR("No observations between target0 and target%d!", id);
     }
     t_geom->set_extrinsic(T_T0Tj);
   }
@@ -338,6 +340,8 @@ void CalibInit::initialize_camera_extrinsics(
   // printf("mean reproj error: %f\n", mean(reproj_errors));
   // printf("rmse reproj error: %f\n", rmse(reproj_errors));
   // printf("median reproj error: %f\n", median(reproj_errors));
+
+  return {};
 }
 
 Mat4 CalibInit::initialize_camera_imu_extrinsic(

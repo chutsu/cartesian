@@ -122,7 +122,7 @@ static CameraGeometry::Ptr setup_camera_geometry(const int camera_index,
 
   const int id = camera_index;
   const auto &model = camera_model;
-  return CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
+  return *CameraGeometry::create(id, model, resolution, intrinsic, extrinsic);
 }
 
 static AprilGridConfig setup_aprilgrid_config() {
@@ -280,7 +280,7 @@ TEST(CalibCameraImuFactor, every_camera_model) {
   const VecX ext = setup_camera_extrinsic();
   for (const auto &type : CameraModel::types()) {
     SCOPED_TRACE(type);
-    check_standard_factor(CameraGeometry::create(0, type, res, VecX{}, ext));
+    check_standard_factor(*CameraGeometry::create(0, type, res, VecX{}, ext));
   }
 }
 
@@ -584,7 +584,8 @@ TEST(CalibCameraImuFactor, readout_time_needs_pose_interp) {
   RollingShutterSetup setup;
   double readout = 0.03;
   double td = 0.0;
-  ASSERT_THROW(CalibCameraImuFactor::create(CalibCameraImuFactor::STANDARD,
+  const auto mode = CalibCameraImuFactor::STANDARD;
+  EXPECT_DEATH(CalibCameraImuFactor::create(mode,
                                             0,
                                             1e8,
                                             setup.camera_geometry,
@@ -598,7 +599,7 @@ TEST(CalibCameraImuFactor, readout_time_needs_pose_interp) {
                                             setup.keypoints[0],
                                             eye(2),
                                             &readout),
-               std::invalid_argument);
+               "POSE_INTERP");
 }
 
 } // namespace cartesian

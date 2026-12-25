@@ -29,10 +29,10 @@
 #include <opencv2/imgproc.hpp>
 
 #include "camera/CameraGeometry.hpp"
-#include "core/Config.hpp"
 #include "core/DataType.hpp"
 #include "core/Statistics.hpp"
 #include "core/Transform.hpp"
+#include "core/YamlConfig.hpp"
 #include "sim/SimCamera.hpp"
 #include "sim/SimPoseSampling.hpp"
 #include "sim/SimRenderer.hpp"
@@ -75,26 +75,31 @@ struct Settings {
   // Evaluation
   double outlier_px; // Corner error larger than this is an outlier
 
-  Settings(const std::string &config_file) {
-    config_t config{config_file};
-    parse(config, "output_dir", output_dir);
-    parse(config, "save_images", save_images);
-    parse(config, "num_poses", num_poses);
-    parse(config, "seed", seed);
-    parse(config, "refine_corners.aprilgrid", refine_corners.aprilgrid);
-    parse(config, "refine_corners.checkerboard", refine_corners.checkerboard);
-    parse(config, "refine_corners.charuco", refine_corners.charuco);
-    parse(config, "apriltag_detectors", apriltag_detectors, false);
-    parse(config, "camera.fov", fov);
-    parse(config, "camera.distort", distort);
-    parse(config, "poses.min_dist", min_dist);
-    parse(config, "poses.max_dist", max_dist);
-    parse(config, "poses.max_tilt", max_tilt);
-    parse(config, "render.supersample", supersample);
-    parse(config, "render.margin", margin);
-    parse(config, "render.blur_sigma", blur_sigma);
-    parse(config, "render.noise_sigma", noise_sigma);
-    parse(config, "evaluation.outlier_px", outlier_px);
+  /** Load the settings of the config file `config_file` */
+  Status load(const std::string &config_file) {
+    ASSIGN_OR_RETURN(const YamlConfig config, YamlConfig::load(config_file));
+    RETURN_IF_ERROR(parse(config, "output_dir", output_dir));
+    RETURN_IF_ERROR(parse(config, "save_images", save_images));
+    RETURN_IF_ERROR(parse(config, "num_poses", num_poses));
+    RETURN_IF_ERROR(parse(config, "seed", seed));
+    auto &refine = refine_corners;
+    const std::string rc = "refine_corners.";
+    RETURN_IF_ERROR(parse(config, rc + "aprilgrid", refine.aprilgrid));
+    RETURN_IF_ERROR(parse(config, rc + "checkerboard", refine.checkerboard));
+    RETURN_IF_ERROR(parse(config, rc + "charuco", refine.charuco));
+    RETURN_IF_ERROR(parse(config, "apriltag_detectors", apriltag_detectors));
+    RETURN_IF_ERROR(parse(config, "camera.fov", fov));
+    RETURN_IF_ERROR(parse(config, "camera.distort", distort));
+    RETURN_IF_ERROR(parse(config, "poses.min_dist", min_dist));
+    RETURN_IF_ERROR(parse(config, "poses.max_dist", max_dist));
+    RETURN_IF_ERROR(parse(config, "poses.max_tilt", max_tilt));
+    RETURN_IF_ERROR(parse(config, "render.supersample", supersample));
+    RETURN_IF_ERROR(parse(config, "render.margin", margin));
+    RETURN_IF_ERROR(parse(config, "render.blur_sigma", blur_sigma));
+    RETURN_IF_ERROR(parse(config, "render.noise_sigma", noise_sigma));
+    RETURN_IF_ERROR(parse(config, "evaluation.outlier_px", outlier_px));
+
+    return {};
   }
 };
 
@@ -282,7 +287,12 @@ int main(int argc, char *argv[]) {
     printf("Usage: %s <config.yaml>\n", argv[0]);
     return -1;
   }
-  const Settings settings{argv[1]};
+  Settings settings;
+  const Status status = settings.load(argv[1]);
+  if (status.ok() == false) {
+    LOG_ERROR("%s", status.error.c_str());
+    return -1;
+  }
   fs::create_directories(settings.output_dir);
 
   // Setup

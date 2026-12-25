@@ -11,18 +11,36 @@
 
 namespace cartesian {
 
+/** Check that `intrinsic` are the parameters of `model`, or empty */
+static Status check_intrinsic(const CameraModel &model, const VecX &intrinsic) {
+  const int n = model.num_params();
+  const int size = intrinsic.size();
+  if (size != 0 && size != n) {
+    const auto type = model.type();
+    return STATUS_ERROR("%s has %d parameters, not %d!", type.c_str(), n, size);
+  }
+  return {};
+}
+
+/** Camera model of `type`, fatal if there is none */
+static CameraModel::Ptr camera_model_of(const std::string &type) {
+  const auto model = CameraModel::create(type);
+  if (model.ok() == false) {
+    FATAL("%s", model.status.error.c_str());
+  }
+  return *model;
+}
+
 /** Intrinsics of `model`, the default ones if `intrinsic` is empty */
 static VecX init_intrinsic(const CameraModel &model,
                            const Vec2i &res,
                            const VecX &intrinsic) {
+  const Status status = check_intrinsic(model, intrinsic);
+  if (status.ok() == false) {
+    FATAL("%s", status.error.c_str());
+  }
   if (intrinsic.size() == 0) {
     return model.default_params(res);
-  }
-  if (intrinsic.size() != model.num_params()) {
-    const auto type = model.type();
-    const int n = model.num_params();
-    const int size = intrinsic.size();
-    FATAL("%s has %d parameters, not %d!", type.c_str(), n, size);
   }
   return intrinsic;
 }
@@ -32,17 +50,19 @@ CameraGeometry::CameraGeometry(const int camera_id,
                                const Vec2i &resolution,
                                const VecX &intrinsic,
                                const VecX &extrinsic)
-    : camera_id{camera_id}, camera_model{CameraModel::create(model)},
+    : camera_id{camera_id}, camera_model{camera_model_of(model)},
       resolution{resolution}, intrinsic{init_intrinsic(*camera_model,
                                                        resolution,
                                                        intrinsic)},
       extrinsic{extrinsic} {}
 
-CameraGeometry::Ptr CameraGeometry::create(const int camera_id,
-                                           const std::string &model,
-                                           const Vec2i &resolution,
-                                           const VecX &intrinsic,
-                                           const VecX &extrinsic) {
+StatusOr<CameraGeometry::Ptr> CameraGeometry::create(const int camera_id,
+                                                     const std::string &model,
+                                                     const Vec2i &resolution,
+                                                     const VecX &intrinsic,
+                                                     const VecX &extrinsic) {
+  ASSIGN_OR_RETURN(const auto camera_model, CameraModel::create(model));
+  RETURN_IF_ERROR(check_intrinsic(*camera_model, intrinsic));
   return std::make_shared<CameraGeometry>(camera_id,
                                           model,
                                           resolution,

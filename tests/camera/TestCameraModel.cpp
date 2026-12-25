@@ -1,8 +1,9 @@
 #include <algorithm>
-#include <stdexcept>
 #include <string>
 
 #include <gtest/gtest.h>
+
+#include "../AssertStatus.hpp"
 
 #include "camera/CameraGeometry.hpp"
 #include "camera/CameraModel.hpp"
@@ -31,9 +32,10 @@ TEST(CameraModel, pinhole_pixel) {
 TEST(CameraModel, create) {
   for (const auto &type : CameraModel::types()) {
     const auto model = CameraModel::create(type);
-    ASSERT_EQ(model->type(), type);
+    ASSERT_OK(model);
+    ASSERT_EQ((*model)->type(), type);
   }
-  ASSERT_THROW(CameraModel::create("Unknown"), std::runtime_error);
+  ASSERT_NOT_OK(CameraModel::create("Unknown"));
 }
 
 TEST(CameraModel, default_params) {
@@ -42,7 +44,7 @@ TEST(CameraModel, default_params) {
   const Vec2i res{752, 480};
   const Vec3 p{0.01, -0.02, 1.0};
   for (const auto &type : CameraModel::types()) {
-    const auto model = CameraModel::create(type);
+    const auto model = *CameraModel::create(type);
     const VecX params = model->default_params(res);
     ASSERT_EQ(params.size(), model->num_params()) << type;
 
@@ -57,7 +59,7 @@ TEST(CameraModel, jacobian_sizes) {
   const Vec2i res{752, 480};
   const Vec3 p{0.1, -0.2, 1.0};
   for (const auto &type : CameraModel::types()) {
-    const auto model = CameraModel::create(type);
+    const auto model = *CameraModel::create(type);
     const VecX params = model->default_params(res);
     const MatX J_point = model->project_jacobian(params, p);
     const MatX J_params = model->params_jacobian(params, p);
@@ -74,7 +76,7 @@ TEST(CameraModel, undistort) {
   const Vec2i res{752, 480};
   const Vec3 p{0.3, -0.2, 1.0};
   for (const auto &type : CameraModel::types()) {
-    const auto model = CameraModel::create(type);
+    const auto model = *CameraModel::create(type);
     const VecX params = model->default_params(res);
     Vec2 z;
     ASSERT_EQ(model->project(res, params, p, z), 0) << type;
@@ -94,9 +96,11 @@ TEST(CameraModel, camera_geometry) {
     ASSERT_EQ(camera.intrinsic.size(), model->num_params());
     ASSERT_LT((camera.intrinsic - model->default_params(res)).norm(), 1e-12);
 
-    // The intrinsics must have the size of the model
+    // The intrinsics must have the size of the model, an error of `create` and
+    // fatal in the constructor
     const VecX wrong = VecX::Zero(model->num_params() + 1);
-    ASSERT_THROW(CameraGeometry(0, type, res, wrong), std::runtime_error);
+    ASSERT_NOT_OK(CameraGeometry::create(0, type, res, wrong));
+    EXPECT_DEATH(CameraGeometry(0, type, res, wrong), "parameters");
   }
 }
 

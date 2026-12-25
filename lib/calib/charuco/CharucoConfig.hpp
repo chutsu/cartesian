@@ -5,8 +5,8 @@
 #include <opencv2/objdetect.hpp>
 #include <opencv2/objdetect/charuco_detector.hpp>
 
-#include "../../core/Config.hpp"
 #include "../../core/DataType.hpp"
+#include "../../core/YamlConfig.hpp"
 #include "../CalibTargetConfig.hpp"
 
 namespace cartesian {
@@ -33,6 +33,9 @@ struct CharucoConfig : CalibTargetConfig {
   /** Get the inner corners (corner id -> p_B) in the board frame, y up */
   std::map<int, Vec3> get_board_points() const;
 
+  /** Check that `dictionary` is an OpenCV ArUco dictionary */
+  Status check_dictionary() const;
+
   // CALIB TARGET //////////////////////////////////////////////////////////////
 
   /** Get object points (corner id -> p_T), as OpenCV's CharucoBoard */
@@ -48,10 +51,10 @@ struct CharucoConfig : CalibTargetConfig {
   void print(FILE *fp) const override;
 
   /** Parse the fields at `prefix`, the dictionary is optional */
-  void parse(const config_t &config, const std::string &prefix) override;
+  Status parse(const YamlConfig &config, const std::string &prefix) override;
 
   /** Load a ChArUco detection saved by `Charuco::save` */
-  CalibTarget::Ptr load(const fs::path &csv_path) const override;
+  StatusOr<CalibTarget::Ptr> load(const fs::path &csv_path) const override;
 
   /** Create one `CharucoDetector` per board in `configs` */
   std::vector<CalibTargetDetector::Ptr> create_detectors(

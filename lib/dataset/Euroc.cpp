@@ -5,9 +5,9 @@
 
 #include <opencv2/imgcodecs.hpp>
 
-#include "../core/Config.hpp"
 #include "../core/Filesystem.hpp"
 #include "../core/Macros.hpp"
+#include "../core/YamlConfig.hpp"
 
 namespace cartesian {
 
@@ -15,22 +15,15 @@ namespace cartesian {
 // EurocImu                                                                  //
 ///////////////////////////////////////////////////////////////////////////////
 
-EurocImu::EurocImu(const fs::path &data_dir_) : data_dir{data_dir_} {
-  const fs::path &data_path = data_dir / "data.csv";
-  const fs::path &sensor_path = data_dir / "sensor.yaml";
-
-  // Open file for loading
-  int num_rows = 0;
-  FILE *fp = file_open(data_path, "r", &num_rows);
-  if (fp == nullptr) {
-    FATAL("Failed to open [%s]!", data_path.c_str());
-  }
-
-  // Parse file
+/** Parse the IMU measurements of `fp`, a data.csv file of `num_rows` rows */
+static Status parse_imu_data(FILE *fp,
+                             const int num_rows,
+                             const fs::path &data_path,
+                             EurocImu &imu) {
   for (int i = 0; i < num_rows; i++) {
     // Skip first line
     if (i == 0) {
-      skip_line(fp);
+      RETURN_IF_ERROR(skip_line(fp));
       continue;
     }
 
@@ -41,30 +34,47 @@ EurocImu::EurocImu(const fs::path &data_dir_) : data_dir{data_dir_} {
     const char *fmt = "%" SCNu64 ",%lf,%lf,%lf,%lf,%lf,%lf";
     int retval = fscanf(fp, fmt, &ts, &w[0], &w[1], &w[2], &a[0], &a[1], &a[2]);
     if (retval != 7) {
-      FATAL("Failed to parse line in [%s]", data_path.c_str());
+      const char *path = data_path.c_str();
+      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
     }
 
-    timestamps.push_back(ts);
-    w_B.emplace_back(w[0], w[1], w[2]);
-    a_B.emplace_back(a[0], a[1], a[2]);
+    imu.timestamps.push_back(ts);
+    imu.w_B.emplace_back(w[0], w[1], w[2]);
+    imu.a_B.emplace_back(a[0], a[1], a[2]);
   }
+
+  return {};
+}
+
+Status EurocImu::load(const fs::path &data_dir) {
+  this->data_dir = data_dir;
+  const fs::path &data_path = data_dir / "data.csv";
+  const fs::path &sensor_path = data_dir / "sensor.yaml";
+
+  // Load data
+  int num_rows = 0;
+  FILE *fp = file_open(data_path, "r", &num_rows);
+  if (fp == nullptr) {
+    return STATUS_ERROR("Failed to open [%s]!", data_path.c_str());
+  }
+  const Status status = parse_imu_data(fp, num_rows, data_path, *this);
   fclose(fp);
+  RETURN_IF_ERROR(status);
 
   // Load calibration data
-  config_t config{sensor_path};
-  if (config.ok != true) {
-    FATAL("Failed to load sensor file [%s]!", sensor_path.c_str());
-  }
-  parse(config, "sensor_type", sensor_type);
-  parse(config, "comment", comment);
-  parse(config, "T_BS", T_BS);
-  parse(config, "rate_hz", rate_hz);
-  parse(config, "gyroscope_noise_density", gyro_noise_density);
-  parse(config, "gyroscope_random_walk", gyro_random_walk);
-  parse(config, "accelerometer_noise_density", accel_noise_density);
-  parse(config, "accelerometer_random_walk", accel_random_walk);
+  ASSIGN_OR_RETURN(const YamlConfig config, YamlConfig::load(sensor_path));
+  RETURN_IF_ERROR(parse(config, "sensor_type", sensor_type));
+  RETURN_IF_ERROR(parse(config, "comment", comment));
+  RETURN_IF_ERROR(parse(config, "T_BS", T_BS));
+  RETURN_IF_ERROR(parse(config, "rate_hz", rate_hz));
+  RETURN_IF_ERROR(parse(config, "gyroscope_noise_density", gyro_noise_density));
+  RETURN_IF_ERROR(parse(config, "gyroscope_random_walk", gyro_random_walk));
+  const auto acc_noise_key = "accelerometer_noise_density";
+  RETURN_IF_ERROR(parse(config, acc_noise_key, accel_noise_density));
+  RETURN_IF_ERROR(
+      parse(config, "accelerometer_random_walk", accel_random_walk));
 
-  ok = true;
+  return {};
 }
 
 void EurocImu::print() const {
@@ -82,64 +92,74 @@ void EurocImu::print() const {
 // EurocCamera                                                               //
 ///////////////////////////////////////////////////////////////////////////////
 
-EurocCamera::EurocCamera(const fs::path &data_dir_, bool is_calib_data)
-    : data_dir{data_dir_} {
-  const fs::path &data_path = data_dir / "data.csv";
-  const fs::path &sensor_path = data_dir / "sensor.yaml";
-
-  // Open file for loading
-  int num_rows = 0;
-  FILE *fp = file_open(data_path, "r", &num_rows);
-  if (fp == nullptr) {
-    FATAL("Failed to open [%s]!", data_path.c_str());
-  }
-
-  // Parse file
+/** Parse the images of `fp`, a data.csv file of `num_rows` rows */
+static Status parse_camera_data(FILE *fp,
+                                const int num_rows,
+                                const fs::path &data_path,
+                                EurocCamera &camera) {
   for (int i = 0; i < num_rows; i++) {
     // Skip first line
     if (i == 0) {
-      skip_line(fp);
+      RETURN_IF_ERROR(skip_line(fp));
       continue;
     }
 
     // Parse line
     timestamp_t ts = 0;
     char filename[50] = {0};
-    int retval = fscanf(fp, "%" SCNu64 ",%s", &ts, filename);
+    int retval = fscanf(fp, "%" SCNu64 ",%49s", &ts, filename);
     if (retval != 2) {
-      FATAL("Failed to parse line in [%s]", data_path.c_str());
+      const char *path = data_path.c_str();
+      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
     }
 
     // Check if file exists
     const std::string image_file{filename};
-    const fs::path image_path = data_dir / "data" / image_file;
+    const fs::path image_path = camera.data_dir / "data" / image_file;
     if (fs::exists(image_path) == false) {
-      FATAL("File [%s] does not exist!", image_path.c_str());
+      const char *path = image_path.c_str();
+      return STATUS_ERROR("File [%s] does not exist!", path);
     }
 
     // Add data
-    timestamps.emplace_back(ts);
-    image_paths.emplace_back(image_path);
+    camera.timestamps.emplace_back(ts);
+    camera.image_paths.emplace_back(image_path);
   }
+
+  return {};
+}
+
+Status EurocCamera::load(const fs::path &data_dir, const bool is_calib_data) {
+  this->data_dir = data_dir;
+  const fs::path &data_path = data_dir / "data.csv";
+  const fs::path &sensor_path = data_dir / "sensor.yaml";
+
+  // Load data
+  int num_rows = 0;
+  FILE *fp = file_open(data_path, "r", &num_rows);
+  if (fp == nullptr) {
+    return STATUS_ERROR("Failed to open [%s]!", data_path.c_str());
+  }
+  const Status status = parse_camera_data(fp, num_rows, data_path, *this);
   fclose(fp);
+  RETURN_IF_ERROR(status);
 
-  // Load calibration data
-  config_t config{sensor_path};
-  if (config.ok == false) {
-    FATAL("Failed to load senor file [%s]!", sensor_path.c_str());
-  }
-  parse(config, "sensor_type", sensor_type);
-  parse(config, "comment", comment);
-  parse(config, "T_BS", T_BS);
-  parse(config, "rate_hz", rate_hz);
-  parse(config, "resolution", resolution);
-  parse(config, "camera_model", camera_model, is_calib_data);
-  parse(config, "intrinsics", intrinsics, is_calib_data);
-  parse(config, "distortion_model", distortion_model, is_calib_data);
+  // Load calibration data, the one of a calibration sequence may not have the
+  // camera model
+  ASSIGN_OR_RETURN(const YamlConfig config, YamlConfig::load(sensor_path));
+  const bool opt = is_calib_data;
   auto &dist_coeffs = distortion_coefficients;
-  parse(config, "distortion_coefficients", dist_coeffs, is_calib_data);
+  RETURN_IF_ERROR(parse(config, "sensor_type", sensor_type));
+  RETURN_IF_ERROR(parse(config, "comment", comment));
+  RETURN_IF_ERROR(parse(config, "T_BS", T_BS));
+  RETURN_IF_ERROR(parse(config, "rate_hz", rate_hz));
+  RETURN_IF_ERROR(parse(config, "resolution", resolution));
+  RETURN_IF_ERROR(parse(config, "camera_model", camera_model, opt));
+  RETURN_IF_ERROR(parse(config, "intrinsics", intrinsics, opt));
+  RETURN_IF_ERROR(parse(config, "distortion_model", distortion_model, opt));
+  RETURN_IF_ERROR(parse(config, "distortion_coefficients", dist_coeffs, opt));
 
-  ok = true;
+  return {};
 }
 
 void EurocCamera::print() const {
@@ -159,23 +179,19 @@ void EurocCamera::print() const {
 // EurocGroundTruth                                                          //
 ///////////////////////////////////////////////////////////////////////////////
 
-EurocGroundTruth::EurocGroundTruth(const fs::path &data_dir_)
-    : data_dir{data_dir_} {
-  // Open file for loading
-  const std::string data_path = data_dir + "/data.csv";
-  int num_rows = 0;
-  FILE *fp = file_open(data_path, "r", &num_rows);
-  if (fp == nullptr) {
-    FATAL("Failed to open [%s]!", data_path.c_str());
-  }
-
-  // Parse file, a line is the timestamp followed by 16 values: position (3),
-  // quaternion w, x, y, z (4), velocity (3), gyro bias (3) and accel bias (3)
-
+/**
+ * Parse the ground truth of `fp`, a data.csv file of `num_rows` rows. A line is
+ * the timestamp followed by 16 values: position (3), quaternion w, x, y, z (4),
+ * velocity (3), gyro bias (3) and accel bias (3)
+ */
+static Status parse_ground_truth(FILE *fp,
+                                 const int num_rows,
+                                 const std::string &data_path,
+                                 EurocGroundTruth &gt) {
   for (int i = 0; i < num_rows; i++) {
     // Skip first line
     if (i == 0) {
-      skip_line(fp);
+      RETURN_IF_ERROR(skip_line(fp));
       continue;
     }
 
@@ -187,28 +203,44 @@ EurocGroundTruth::EurocGroundTruth(const fs::path &data_dir_)
       retval += fscanf(fp, ",%lf", &x[j]);
     }
     if (retval != 17) {
-      FATAL("Failed to parse line in [%s]", data_path.c_str());
+      const char *path = data_path.c_str();
+      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
     }
 
-    timestamps.push_back(ts);
-    p_RS_R.emplace_back(x[0], x[1], x[2]);
-    q_RS.emplace_back(x[3], x[4], x[5], x[6]);
-    v_RS_R.emplace_back(x[7], x[8], x[9]);
-    b_w_RS_S.emplace_back(x[10], x[11], x[12]);
-    b_a_RS_S.emplace_back(x[13], x[14], x[15]);
+    gt.timestamps.push_back(ts);
+    gt.p_RS_R.emplace_back(x[0], x[1], x[2]);
+    gt.q_RS.emplace_back(x[3], x[4], x[5], x[6]);
+    gt.v_RS_R.emplace_back(x[7], x[8], x[9]);
+    gt.b_w_RS_S.emplace_back(x[10], x[11], x[12]);
+    gt.b_a_RS_S.emplace_back(x[13], x[14], x[15]);
   }
+
+  return {};
+}
+
+Status EurocGroundTruth::load(const fs::path &data_dir) {
+  this->data_dir = data_dir;
+  const std::string data_path = data_dir / "data.csv";
+  int num_rows = 0;
+  FILE *fp = file_open(data_path, "r", &num_rows);
+  if (fp == nullptr) {
+    return STATUS_ERROR("Failed to open [%s]!", data_path.c_str());
+  }
+  const Status status = parse_ground_truth(fp, num_rows, data_path, *this);
   fclose(fp);
 
-  ok = true;
+  return status;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 // EurocData                                                                 //
 ///////////////////////////////////////////////////////////////////////////////
 
-EurocData::EurocData(const fs::path &data_path_) : data_path{data_path_} {
+Status EurocData::load(const fs::path &data_path) {
+  this->data_path = data_path;
+
   // Load IMU data
-  imu_data = EurocImu{data_path / "mav0" / "imu0"};
+  RETURN_IF_ERROR(imu_data.load(data_path / "mav0" / "imu0"));
   for (size_t i = 0; i < imu_data.timestamps.size(); i++) {
     const timestamp_t ts = imu_data.timestamps[i];
     const Vec3 acc = imu_data.a_B[i];
@@ -219,7 +251,7 @@ EurocData::EurocData(const fs::path &data_path_) : data_path{data_path_} {
   // Load camera data
   // -- Load cam0 data
   const auto cam0_path = data_path / "mav0" / "cam0";
-  cam0_data = EurocCamera{cam0_path};
+  RETURN_IF_ERROR(cam0_data.load(cam0_path));
   for (size_t i = 0; i < cam0_data.timestamps.size(); i++) {
     const timestamp_t ts = cam0_data.timestamps[i];
     const auto image_path = cam0_data.image_paths[i];
@@ -227,19 +259,22 @@ EurocData::EurocData(const fs::path &data_path_) : data_path{data_path_} {
   }
   // -- Load cam1 data
   const auto cam1_path = data_path / "mav0" / "cam1";
-  cam1_data = EurocCamera{cam0_path};
+  RETURN_IF_ERROR(cam1_data.load(cam1_path));
   for (size_t i = 0; i < cam1_data.timestamps.size(); i++) {
     const timestamp_t ts = cam1_data.timestamps[i];
     const auto image_path = cam1_data.image_paths[i];
     timeline.add(ts, 1, image_path);
   }
   // -- Set camera image size
+  if (cam0_data.image_paths.empty() || imu_data.timestamps.empty()) {
+    return STATUS_ERROR("No images or IMU data in [%s]!", data_path.c_str());
+  }
   cv::Mat image = cv::imread(cam0_data.image_paths[0]);
   image_size = cv::Size(image.size());
 
   // Load ground truth
   const auto gt_path = data_path / "mav0" / "state_groundtruth_estimate0";
-  ground_truth = EurocGroundTruth{gt_path};
+  RETURN_IF_ERROR(ground_truth.load(gt_path));
 
   // Process timestamps
   ts_start = min_timestamp();
@@ -259,7 +294,7 @@ EurocData::EurocData(const fs::path &data_path_) : data_path{data_path_} {
     } while (ts == *it);
   }
 
-  ok = true;
+  return {};
 }
 
 void EurocData::reset() {
@@ -294,18 +329,16 @@ timestamp_t EurocData::max_timestamp() const {
   return max_ts;
 }
 
-EurocTarget::EurocTarget(const fs::path &target_file) : file_path{target_file} {
-  config_t config{target_file};
-  if (config.ok != true) {
-    FATAL("Failed to load target file [%s]!", target_file.c_str());
-  }
-  parse(config, "target_type", type);
-  parse(config, "tagRows", tag_rows);
-  parse(config, "tagCols", tag_cols);
-  parse(config, "tagSize", tag_size);
-  parse(config, "tagSpacing", tag_spacing);
+Status EurocTarget::load(const fs::path &target_file) {
+  file_path = target_file;
+  ASSIGN_OR_RETURN(const YamlConfig config, YamlConfig::load(target_file));
+  RETURN_IF_ERROR(parse(config, "target_type", type));
+  RETURN_IF_ERROR(parse(config, "tagRows", tag_rows));
+  RETURN_IF_ERROR(parse(config, "tagCols", tag_cols));
+  RETURN_IF_ERROR(parse(config, "tagSize", tag_size));
+  RETURN_IF_ERROR(parse(config, "tagSpacing", tag_spacing));
 
-  ok = true;
+  return {};
 }
 
 void EurocTarget::print() const {
@@ -320,18 +353,20 @@ void EurocTarget::print() const {
 // EurocCalib                                                                //
 ///////////////////////////////////////////////////////////////////////////////
 
-EurocCalib::EurocCalib(const fs::path &data_path_) : data_path{data_path_} {
+Status EurocCalib::load(const fs::path &data_path) {
+  this->data_path = data_path;
+
   // Load IMU data
   const fs::path imu_data_dir = data_path / "mav0" / "imu0";
-  imu_data = EurocImu{imu_data_dir};
+  RETURN_IF_ERROR(imu_data.load(imu_data_dir));
 
   // Load cam0 data
   const fs::path cam0_dir = data_path / "mav0" / "cam0";
-  cam0_data = EurocCamera{cam0_dir, true};
+  RETURN_IF_ERROR(cam0_data.load(cam0_dir, true));
 
   // Load cam1 data
   const fs::path cam1_dir = data_path / "mav0" / "cam1";
-  cam1_data = EurocCamera{cam1_dir, true};
+  RETURN_IF_ERROR(cam1_data.load(cam1_dir, true));
 
   // Check if cam0 has same amount of images as cam1
   const size_t cam0_num_images = cam0_data.image_paths.size();
@@ -347,14 +382,17 @@ EurocCalib::EurocCalib(const fs::path &data_path_) : data_path{data_path_} {
   }
 
   // Get image size
+  if (cam0_data.image_paths.empty()) {
+    return STATUS_ERROR("No images in [%s]!", cam0_dir.c_str());
+  }
   const cv::Mat image = cv::imread(cam0_data.image_paths[0]);
   image_size = cv::Size(image.size());
 
   // Load calibration target data
   const fs::path target_path = data_path / "april_6x6.yaml";
-  calib_target = EurocTarget{target_path};
+  RETURN_IF_ERROR(calib_target.load(target_path));
 
-  ok = true;
+  return {};
 }
 
 Timeline EurocCalib::timeline() {

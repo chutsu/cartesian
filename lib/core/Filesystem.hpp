@@ -3,6 +3,7 @@
 #include <string>
 
 #include "DataType.hpp"
+#include "Status.hpp"
 
 namespace cartesian {
 
@@ -17,7 +18,7 @@ FILE *file_open(const std::string &path,
 /**
  * Skip file line in file `fp`.
  */
-void skip_line(FILE *fp);
+Status skip_line(FILE *fp);
 
 /**
  * Get number of rows in file.

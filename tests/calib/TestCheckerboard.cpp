@@ -4,6 +4,8 @@
 #include <opencv2/calib3d.hpp>
 #include <opencv2/imgproc.hpp>
 
+#include "../AssertStatus.hpp"
+
 #include "calib/checkerboard/Checkerboard.hpp"
 #include "calib/checkerboard/CheckerboardDetector.hpp"
 #include "core/DataType.hpp"
@@ -111,7 +113,9 @@ TEST(Checkerboard, save_load) {
   target.add(9, Vec2{30.125, 40.0625});
   ASSERT_EQ(target.save(path), 0);
 
-  const auto loaded = Checkerboard::load(path);
+  const auto result = Checkerboard::load(path);
+  ASSERT_OK(result);
+  const auto loaded = *result;
   ASSERT_EQ(loaded->ts, 123456789);
   ASSERT_EQ(loaded->camera_id, 2);
   ASSERT_EQ(loaded->target_type, "checkerboard");
@@ -123,6 +127,9 @@ TEST(Checkerboard, save_load) {
   const Vec2 expected{30.125, 40.0625};
   ASSERT_NEAR((loaded->keypoints.at(9) - expected).norm(), 0.0, 1e-9);
   fs::remove(path);
+
+  // A missing file is an error
+  ASSERT_NOT_OK(Checkerboard::load(path));
 }
 
 TEST(CheckerboardDetector, detect) {

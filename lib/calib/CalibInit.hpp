@@ -35,8 +35,11 @@ struct CalibInit {
       std::map<int, CameraGeometry::Ptr> &cam_geoms,
       const bool verbose = false);
 
-  /** Initialize camera-camera extrinsics */
-  static void initialize_camera_extrinsics(
+  /**
+   * Initialize camera-camera extrinsics, an error if a camera or a target has
+   * no observations in common with the first
+   */
+  static Status initialize_camera_extrinsics(
       const std::map<int, CalibTargetData> camera_data,
       std::map<int, CameraGeometry::Ptr> &cam_geoms,
       std::map<int, CalibTargetGeometry::Ptr> &target_geoms,
