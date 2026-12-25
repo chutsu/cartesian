@@ -7,10 +7,6 @@
 
 namespace cartesian {
 
-/******************************************************************************
- *                               FILESYSTEM
- *****************************************************************************/
-
 FILE *file_open(const std::string &path,
                 const std::string &mode,
                 int *nb_rows) {

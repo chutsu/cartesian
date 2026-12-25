@@ -13,10 +13,6 @@
 
 namespace cartesian {
 
-/******************************************************************************
- *                            LINEAR ALGEBRA
- *****************************************************************************/
-
 void print_shape(const std::string &name, const MatX &A) {
   std::cout << name << ": " << A.rows() << "x" << A.cols() << std::endl;
 }

@@ -9,10 +9,6 @@
 
 namespace cartesian {
 
-/*****************************************************************************
- *                               TRANSFORM
- *****************************************************************************/
-
 Mat4 tf(const double *params) {
   const Vec3 r{params[0], params[1], params[2]};
   const Quat q{params[6], params[3], params[4], params[5]};

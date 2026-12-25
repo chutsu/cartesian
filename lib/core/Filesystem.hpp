@@ -6,10 +6,6 @@
 
 namespace cartesian {
 
-/******************************************************************************
- *                                FILESYSTEM
- *****************************************************************************/
-
 /**
  * Open file in `path` with `mode` and set `nb_rows`.
  * @returns File pointer on success, nullptr on failure.

@@ -5,10 +5,6 @@
 
 namespace cartesian {
 
-/******************************************************************************
- *                               STATISTICS
- *****************************************************************************/
-
 int randi(int ub, int lb) { return rand() % lb + ub; }
 
 double randf(const double ub, const double lb) {

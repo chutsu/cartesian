@@ -6,10 +6,6 @@
 
 namespace cartesian {
 
-/*****************************************************************************
- *                             INTERPOLATION
- ****************************************************************************/
-
 Quat slerp(const Quat &q_start, const Quat &q_end, const double alpha) {
   Vec4 q0{q_start.coeffs().data()};
   Vec4 q1{q_end.coeffs().data()};

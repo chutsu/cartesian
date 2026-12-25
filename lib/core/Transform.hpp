@@ -7,10 +7,6 @@
 
 namespace cartesian {
 
-/*****************************************************************************
- *                               TRANSFORM
- *****************************************************************************/
-
 /**
  * Form a 4x4 homogeneous transformation matrix from a
  * rotation matrix `C` and translation vector `r`.

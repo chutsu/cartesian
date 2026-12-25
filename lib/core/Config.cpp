@@ -4,10 +4,6 @@
 
 namespace cartesian {
 
-/******************************************************************************
- *                               CONFIG
- *****************************************************************************/
-
 config_t::config_t(const std::string &file_path_) : file_path{file_path_} {
   if (yaml_load_file(file_path_, root) == 0) {
     ok = true;

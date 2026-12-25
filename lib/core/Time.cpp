@@ -7,10 +7,6 @@
 
 namespace cartesian {
 
-/*****************************************************************************
- *                                TIME
- *****************************************************************************/
-
 void timestamp_print(const timestamp_t &ts, const std::string &prefix) {
   if (prefix != "") {
     printf("%s: %" PRIu64 "\n", prefix.c_str(), ts);

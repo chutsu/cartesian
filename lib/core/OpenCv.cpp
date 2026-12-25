@@ -12,10 +12,6 @@
 
 namespace cartesian {
 
-/*****************************************************************************
- *                                OPENCV
- ****************************************************************************/
-
 cv::Mat gray2rgb(const cv::Mat &image) {
   const int image_height = image.rows;
   const int image_width = image.cols;
