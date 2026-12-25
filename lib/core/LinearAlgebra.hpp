@@ -370,7 +370,7 @@ void load_matrix(const std::vector<double> &x,
  * @param[in] A Matrix
  * @param[out] x Output vector of matrix values
  */
-void load_matrix(const MatX A, std::vector<double> &x);
+void load_matrix(const MatX &A, std::vector<double> &x);
 
 /** Pseudo Inverse via SVD **/
 MatX pinv(const MatX &A, const double tol = 1e-4);

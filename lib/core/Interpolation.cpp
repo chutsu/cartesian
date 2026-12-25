@@ -61,8 +61,7 @@ Mat4 interp_pose(const Mat4 &p0, const Mat4 &p1, const double alpha) {
 
   // Interpolate translation and rotation
   const auto trans_interp = lerp(trans0, trans1, alpha);
-  const auto quat_interp = quat1.slerp(alpha, quat0);
-  // const auto quat_interp = slerp(quat0, quat1, alpha);
+  const auto quat_interp = quat0.slerp(alpha, quat1);
 
   return tf(quat_interp, trans_interp);
 }
@@ -278,7 +277,7 @@ Mat4 lerp_pose(const timestamp_t &t0,
 
   // Interpolate translation and rotation
   const auto trans_interp = lerp(trans0, trans1, alpha);
-  const auto quat_interp = quat1.slerp(alpha, quat0);
+  const auto quat_interp = quat0.slerp(alpha, quat1);
 
   return tf(quat_interp, trans_interp);
 }

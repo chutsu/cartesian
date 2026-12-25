@@ -107,45 +107,6 @@ Vec3 tf_point(const Mat4 &T, const Vec3 &p) {
   return (T * p.homogeneous()).head(3);
 }
 
-/**
- * Inverse Quaternion `q`.
- */
-static void quat_inv(const double q[4], double q_inv[4]) {
-  q_inv[0] = q[0];
-  q_inv[1] = -q[1];
-  q_inv[2] = -q[2];
-  q_inv[3] = -q[3];
-}
-
-/**
- * Quaternion left-multiply `p` with `q`, results are outputted to `r`.
- */
-static void quat_lmul(const double p[4], const double q[4], double r[4]) {
-  assert(p != NULL);
-  assert(q != NULL);
-  assert(r != NULL);
-
-  const double pw = p[0];
-  const double px = p[1];
-  const double py = p[2];
-  const double pz = p[3];
-
-  r[0] = pw * q[0] - px * q[1] - py * q[2] - pz * q[3];
-  r[1] = px * q[0] + pw * q[1] - pz * q[2] + py * q[3];
-  r[2] = py * q[0] + pz * q[1] + pw * q[2] - px * q[3];
-  r[3] = pz * q[0] - py * q[1] + px * q[2] + pw * q[3];
-}
-
-/**
- * Quaternion multiply `p` with `q`, results are outputted to `r`.
- */
-static void quat_mul(const double p[4], const double q[4], double r[4]) {
-  assert(p != NULL);
-  assert(q != NULL);
-  assert(r != NULL);
-  quat_lmul(p, q, r);
-}
-
 void pose_diff(const double pose0[7],
                const double pose1[7],
                double *dr,
@@ -160,20 +121,13 @@ void pose_diff(const double pose0[7],
   dpos(2) = pose0[2] - pose1[2];
   *dr = dpos.norm();
 
-  // dq = quat_mul(quat_inv(q_meas), q_est);
-  const double *q0 = pose0 + 3;
-  const double *q1 = pose1 + 3;
-  double q0_inv[4] = {0};
-  double dq[4] = {0};
-  quat_inv(q0, q0_inv);
-  quat_mul(q0_inv, q1, dq);
+  // dq = q0^-1 * q1, the quaternions of the poses are x y z w
+  const Quat q0{pose0[6], pose0[3], pose0[4], pose0[5]};
+  const Quat q1{pose1[6], pose1[3], pose1[4], pose1[5]};
+  const Quat dq = q0.inverse() * q1;
 
-  // dtheta = 2 * dq;
-  Eigen::Vector3d dtheta;
-  dtheta(0) = 2.0 * dq[1];
-  dtheta(1) = 2.0 * dq[2];
-  dtheta(2) = 2.0 * dq[3];
-  *drot = dtheta.norm();
+  // dtheta = 2 * dq.vec(), the small angle approximation
+  *drot = 2.0 * dq.vec().norm();
 }
 
 Mat3 rotx(const double theta) {

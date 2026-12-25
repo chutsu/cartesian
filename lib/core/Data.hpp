@@ -146,23 +146,21 @@ void print_progress(const double percentage, const std::string &prefix = "");
 bool all_true(const std::vector<bool> x);
 
 /**
- * Pop front of an `std::vector`.
+ * Pop front of an `std::vector`, the other elements keep their order.
  */
 template <typename T>
 void pop_front(std::vector<T> &vec) {
   assert(!vec.empty());
-  vec.front() = std::move(vec.back());
-  vec.pop_back();
+  vec.erase(vec.begin());
 }
 
 /**
- * Pop front of an `std::vector`.
+ * Pop front of an `std::vector`, the other elements keep their order.
  */
 template <typename T1, typename T2>
 void pop_front(std::vector<T1, T2> &vec) {
   assert(!vec.empty());
-  vec.front() = std::move(vec.back());
-  vec.pop_back();
+  vec.erase(vec.begin());
 }
 
 /**
@@ -277,7 +275,7 @@ T set_diff(const T &a, const T &b) {
 template <typename T>
 T set_symmetric_diff(const T &a, const T &b) {
   T results;
-  auto out = std::back_inserter(results);
+  auto out = std::inserter(results, results.end());
   std::set_symmetric_difference(a.begin(), a.end(), b.begin(), b.end(), out);
 
   return results;

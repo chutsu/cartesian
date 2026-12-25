@@ -105,19 +105,25 @@ void pose_diff(const double pose0[7],
                double *drot);
 
 /**
- * Rotation matrix around x-axis (counter-clockwise, right-handed).
+ * Rotation matrix of the frame rotated by `theta` around the x-axis
+ * (right-handed), the transpose of the matrix that rotates a vector
+ * counter-clockwise.
  * @returns Rotation matrix
  */
 Mat3 rotx(const double theta);
 
 /**
- * Rotation matrix around y-axis (counter-clockwise, right-handed).
+ * Rotation matrix of the frame rotated by `theta` around the y-axis
+ * (right-handed), the transpose of the matrix that rotates a vector
+ * counter-clockwise.
  * @returns Rotation matrix
  */
 Mat3 roty(const double theta);
 
 /**
- * Rotation matrix around z-axis (counter-clockwise, right-handed).
+ * Rotation matrix of the frame rotated by `theta` around the z-axis
+ * (right-handed), the transpose of the matrix that rotates a vector
+ * counter-clockwise.
  * @returns Rotation matrix
  */
 Mat3 rotz(const double theta);

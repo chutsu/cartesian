@@ -87,7 +87,7 @@ std::string array2str(const double *array, const size_t size) {
   return os.str();
 }
 
-void array2vec(const double *x, const size_t size, VecX y) {
+void array2vec(const double *x, const size_t size, VecX &y) {
   y.resize(size);
   for (size_t i = 0; i < size; i++) {
     y(i) = x[i];
@@ -274,6 +274,8 @@ std::string mat2str(const MatX &m,
 
   return str;
 }
+
+Vec2 normalize(const Vec2 &x) { return x / x.norm(); }
 
 Vec3 normalize(const Vec3 &v) { return v / v.norm(); }
 

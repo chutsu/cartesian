@@ -52,7 +52,6 @@ int file_copy(const std::string &src, const std::string &dest) {
   // Open input path
   FILE *src_file = fopen(src.c_str(), "rb");
   if (src_file == NULL) {
-    fclose(src_file);
     return -1;
   }
 
@@ -60,7 +59,6 @@ int file_copy(const std::string &src, const std::string &dest) {
   FILE *dest_file = fopen(dest.c_str(), "wb");
   if (dest_file == NULL) {
     fclose(src_file);
-    fclose(dest_file);
     return -2;
   }
 

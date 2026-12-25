@@ -31,7 +31,7 @@ uint16_t uint16(const uint8_t *data, const size_t offset) {
   return (uint16_t) ((data[offset + 1] << 8) | (data[offset]));
 }
 
-int32_t sint32(const uint8_t *data, const size_t offset) {
+int32_t int32(const uint8_t *data, const size_t offset) {
   return (int32_t) ((data[offset + 3] << 24) | (data[offset + 2] << 16) |
                     (data[offset + 1] << 8) | (data[offset]));
 }
@@ -57,7 +57,6 @@ int csv_rows(const char *fp) {
   // Load file
   FILE *infile = fopen(fp, "r");
   if (infile == NULL) {
-    fclose(infile);
     return -1;
   }
 
@@ -81,7 +80,6 @@ int csv_cols(const char *fp) {
   // Load file
   FILE *infile = fopen(fp, "r");
   if (infile == NULL) {
-    fclose(infile);
     return -1;
   }
 
@@ -114,7 +112,6 @@ char **csv_fields(const char *fp, int *nb_fields) {
   // Load file
   FILE *infile = fopen(fp, "r");
   if (infile == NULL) {
-    fclose(infile);
     return NULL;
   }
 
@@ -178,7 +175,6 @@ double **csv_data(const char *fp, int *nb_rows, int *nb_cols) {
   // Load file
   FILE *infile = fopen(fp, "r");
   if (infile == NULL) {
-    fclose(infile);
     return NULL;
   }
 

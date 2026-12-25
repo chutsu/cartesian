@@ -242,12 +242,23 @@ add_executable(unittests
   tests/ceres/TestPoseManifold.cpp
   tests/ceres/TestTiltManifold.cpp
   # core
+  tests/core/TestAlgebra.cpp
+  tests/core/TestColormap.cpp
+  tests/core/TestData.cpp
+  tests/core/TestFilesystem.cpp
+  tests/core/TestGeometry.cpp
+  tests/core/TestInterpolation.cpp
+  tests/core/TestLinearAlgebra.cpp
   tests/core/TestLogger.cpp
   tests/core/TestPlane.cpp
-  tests/core/TestSO3.cpp
   tests/core/TestSE3.cpp
+  tests/core/TestSO3.cpp
+  tests/core/TestStatistics.cpp
   tests/core/TestStatus.cpp
+  tests/core/TestTime.cpp
+  tests/core/TestTransform.cpp
   tests/core/TestTransformChain.cpp
+  tests/core/TestYamlConfig.cpp
   # sim
   tests/sim/TestSimPoseSampling.cpp
   tests/sim/TestSimCamera.cpp

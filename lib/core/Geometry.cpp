@@ -27,15 +27,13 @@ double rad2deg(const double r) { return r * (180.0 / M_PI); }
 Vec3 rad2deg(const Vec3 &r) { return r * (180.0 / M_PI); }
 
 double wrap180(const double euler_angle) {
-  return fmod((euler_angle + 180.0), 360.0) - 180.0;
+  return wrap360(euler_angle + 180.0) - 180.0;
 }
 
 double wrap360(const double euler_angle) {
-  if (euler_angle > 0) {
-    return fmod(euler_angle, 360.0);
-  } else {
-    return fmod(euler_angle + 360, 360.0);
-  }
+  // fmod keeps the sign of the angle
+  const double d = fmod(euler_angle, 360.0);
+  return (d < 0.0) ? d + 360.0 : d;
 }
 
 double wrap_pi(const double r) { return deg2rad(wrap180(rad2deg(r))); }
@@ -87,10 +85,10 @@ double cross_track_error(const Vec2 &p1, const Vec2 &p2, const Vec2 &pos) {
   const double y0 = pos(1);
 
   const double x1 = p1(0);
-  const double y1 = p1(0);
+  const double y1 = p1(1);
 
   const double x2 = p2(0);
-  const double y2 = p2(0);
+  const double y2 = p2(1);
 
   // calculate perpendicular distance between line (p1, p2) and point (pos)
   const double n = ((y2 - y1) * x0 - (x2 - x1) * y0 + x2 * y1 - y2 * x1);
@@ -221,8 +219,11 @@ void latlon_offset(double lat_ref,
                    double offset_E,
                    double *lat_new,
                    double *lon_new) {
-  *lat_new = lat_ref + (offset_E / EARTH_RADIUS_M);
-  *lon_new = lon_ref + (offset_N / EARTH_RADIUS_M) / cos(deg2rad(lat_ref));
+  // The inverse of `latlon_diff`, which scales the east distance with the
+  // cosine of the new latitude
+  *lat_new = lat_ref + rad2deg(offset_N / EARTH_RADIUS_M);
+  const double scale = cos(deg2rad(*lat_new));
+  *lon_new = lon_ref + rad2deg(offset_E / EARTH_RADIUS_M) / scale;
 }
 
 void latlon_diff(double lat_ref,
