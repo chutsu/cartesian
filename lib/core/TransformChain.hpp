@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "DataType.hpp"
+#include "StatusOr.hpp"
 
 namespace cartesian {
 
@@ -18,9 +19,9 @@ namespace cartesian {
  *     chain.insert(0, 1, T_01);        // Measurements of the pairs
  *     chain.insert(1, 2, T_12);
  *
- *     Mat4 T_02;
- *     if (chain.find(0, 2, T_02) != 0) {
- *       // The frames are not connected
+ *     const StatusOr<Mat4> T_02 = chain.find(0, 2);
+ *     if (T_02.ok() == false) {
+ *       // The frames are not in the chain, or not connected
  *     }
  */
 struct TransformChain {
@@ -35,11 +36,10 @@ struct TransformChain {
   /**
    * Find the transform `T_ij` between frames `i` and `j`. The measurements of a
    * link are combined with their median, so that outliers do not matter, and
-   * the links are chained along the shortest path between the frames. Returns 0
-   * on success, -1 if `i` or `j` is not in the chain and -2 if they are not
-   * connected.
+   * the links are chained along the shortest path between the frames. An
+   * error if `i` or `j` is not in the chain, or if they are not connected.
    */
-  int find(const int i, const int j, Mat4 &T_ij) const;
+  StatusOr<Mat4> find(const int i, const int j) const;
 };
 
 } // namespace cartesian

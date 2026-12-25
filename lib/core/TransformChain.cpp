@@ -56,7 +56,7 @@ void TransformChain::insert(const int i, const int j, const Mat4 &T_ij) {
   adjlist[j][i].push_back(T_ij.inverse());
 }
 
-int TransformChain::find(const int i, const int j, Mat4 &T_ij) const {
+StatusOr<Mat4> TransformChain::find(const int i, const int j) const {
   // Median of the measurements of a link
   auto link_transform = [&](const int a, const int b) {
     return median_transform(adjlist.at(a).at(b));
@@ -64,19 +64,18 @@ int TransformChain::find(const int i, const int j, Mat4 &T_ij) const {
 
   // Straight-forward case
   if (i == j) {
-    T_ij = eye(4);
-    return 0;
+    return Mat4{Mat4::Identity()};
   }
 
   // Check if both frames are in the chain
   if (adjlist.count(i) == 0 || adjlist.count(j) == 0) {
-    return -1;
+    const int k = adjlist.count(i) ? j : i;
+    return STATUS_ERROR("Frame [%d] is not in the chain!", k);
   }
 
   // Check if we have a direct link
   if (adjlist.at(i).count(j)) {
-    T_ij = link_transform(i, j);
-    return 0;
+    return link_transform(i, j);
   }
 
   // Breadth first search for the shortest path from i to j
@@ -94,15 +93,15 @@ int TransformChain::find(const int i, const int j, Mat4 &T_ij) const {
     }
   }
   if (parents.count(j) == 0) {
-    return -2;
+    return STATUS_ERROR("Frames [%d] and [%d] are not connected!", i, j);
   }
 
   // Chain the links along the path from j back to i, T_ij = T_i,n1 * T_n1,n2..
-  T_ij = eye(4);
+  Mat4 T_ij = Mat4::Identity();
   for (int child = j; child != i; child = parents.at(child)) {
     T_ij = link_transform(parents.at(child), child) * T_ij;
   }
-  return 0;
+  return T_ij;
 }
 
 } // namespace cartesian

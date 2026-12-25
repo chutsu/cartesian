@@ -189,23 +189,23 @@ Status CalibInit::initialize_camera_extrinsics(
   // Initialize camera extrinsics
   CameraChain camchain(cam_geoms, cam_data);
   for (auto &[camera_id, camera_geometry] : cam_geoms) {
-    Mat4 T_CiCj;
-    if (camchain.find(0, camera_id, T_CiCj) != 0) {
+    const auto T_C0Ci = camchain.find(0, camera_id);
+    if (T_C0Ci.ok() == false) {
       const int id = camera_id;
       return STATUS_ERROR("No observations between camera0 and camera%d!", id);
     }
-    camera_geometry->set_extrinsic(T_CiCj);
+    camera_geometry->set_extrinsic(*T_C0Ci);
   }
 
   // Initialize calibration target extrinsics
   CalibTargetChain targetchain(cam_geoms, cam_data);
   for (auto &[target_id, t_geom] : target_geoms) {
-    Mat4 T_T0Tj;
-    if (camchain.find(0, target_id, T_T0Tj) != 0) {
+    const auto T_T0Tj = targetchain.find(0, target_id);
+    if (T_T0Tj.ok() == false) {
       const int id = target_id;
       return STATUS_ERROR("No observations between target0 and target%d!", id);
     }
-    t_geom->set_extrinsic(T_T0Tj);
+    t_geom->set_extrinsic(*T_T0Tj);
   }
 
   // Build problem

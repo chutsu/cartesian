@@ -76,9 +76,8 @@ TEST(CameraChain, construct) {
   camera_geometries[1] = camera1;
 
   // Construct camera chain
-  Mat4 T_CiCj;
   CameraChain camchain{camera_geometries, camera_data};
-  ASSERT_EQ(camchain.find(0, 1, T_CiCj), 0);
+  ASSERT_OK(camchain.find(0, 1));
 }
 
 } // namespace cartesian

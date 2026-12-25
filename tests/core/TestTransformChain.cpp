@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include "../AssertStatus.hpp"
+
 #include "core/DataType.hpp"
 #include "core/Transform.hpp"
 #include "core/TransformChain.hpp"
@@ -14,9 +16,9 @@ TEST(TransformChain, same_frame_is_identity) {
   TransformChain chain;
   chain.insert(0, 1, setup_transform(Vec3{0.1, 0.2, 0.3}, Vec3{1.0, 0.0, 0.0}));
 
-  Mat4 T;
-  ASSERT_EQ(chain.find(0, 0, T), 0);
-  ASSERT_TRUE(T.isApprox(Mat4::Identity(), 1e-12));
+  const auto found_00 = chain.find(0, 0);
+  ASSERT_OK(found_00);
+  ASSERT_TRUE((*found_00).isApprox(Mat4::Identity(), 1e-12));
 }
 
 TEST(TransformChain, direct_link_and_its_inverse) {
@@ -24,11 +26,12 @@ TEST(TransformChain, direct_link_and_its_inverse) {
   const Mat4 T_01 = setup_transform(Vec3{0.1, -0.2, 0.3}, Vec3{1.0, 2.0, 3.0});
   chain.insert(0, 1, T_01);
 
-  Mat4 T;
-  ASSERT_EQ(chain.find(0, 1, T), 0);
-  ASSERT_TRUE(T.isApprox(T_01, 1e-9));
-  ASSERT_EQ(chain.find(1, 0, T), 0);
-  ASSERT_TRUE(T.isApprox(T_01.inverse(), 1e-9));
+  const auto found_01 = chain.find(0, 1);
+  ASSERT_OK(found_01);
+  ASSERT_TRUE((*found_01).isApprox(T_01, 1e-9));
+  const auto found_10 = chain.find(1, 0);
+  ASSERT_OK(found_10);
+  ASSERT_TRUE((*found_10).isApprox(T_01.inverse(), 1e-9));
 }
 
 TEST(TransformChain, median_of_the_measurements_of_a_link) {
@@ -36,9 +39,9 @@ TEST(TransformChain, median_of_the_measurements_of_a_link) {
   chain.insert(0, 1, setup_transform(Vec3{0.0, 0.0, 0.0}, Vec3{1.0, 0.0, 0.0}));
   chain.insert(0, 1, setup_transform(Vec3{0.0, 0.0, 0.0}, Vec3{3.0, 0.0, 0.0}));
 
-  Mat4 T;
-  ASSERT_EQ(chain.find(0, 1, T), 0);
-  ASSERT_NEAR(T(0, 3), 2.0, 1e-9);
+  const auto found_01 = chain.find(0, 1);
+  ASSERT_OK(found_01);
+  ASSERT_NEAR((*found_01)(0, 3), 2.0, 1e-9);
 }
 
 TEST(TransformChain, median_ignores_outliers) {
@@ -51,9 +54,9 @@ TEST(TransformChain, median_ignores_outliers) {
   chain.insert(0, 1, T_01);
   chain.insert(0, 1, outlier);
 
-  Mat4 T;
-  ASSERT_EQ(chain.find(0, 1, T), 0);
-  ASSERT_TRUE(T.isApprox(T_01, 1e-9));
+  const auto found_01 = chain.find(0, 1);
+  ASSERT_OK(found_01);
+  ASSERT_TRUE((*found_01).isApprox(T_01, 1e-9));
 }
 
 TEST(TransformChain, chains_the_links_between_frames) {
@@ -66,13 +69,15 @@ TEST(TransformChain, chains_the_links_between_frames) {
   chain.insert(2, 1, T_12.inverse()); // Inserted the other way around
   chain.insert(2, 3, T_23);
 
-  Mat4 T;
-  ASSERT_EQ(chain.find(0, 2, T), 0);
-  ASSERT_TRUE(T.isApprox(T_01 * T_12, 1e-9));
-  ASSERT_EQ(chain.find(0, 3, T), 0);
-  ASSERT_TRUE(T.isApprox(T_01 * T_12 * T_23, 1e-9));
-  ASSERT_EQ(chain.find(3, 0, T), 0);
-  ASSERT_TRUE(T.isApprox((T_01 * T_12 * T_23).inverse(), 1e-9));
+  const auto found_02 = chain.find(0, 2);
+  ASSERT_OK(found_02);
+  ASSERT_TRUE((*found_02).isApprox(T_01 * T_12, 1e-9));
+  const auto found_03 = chain.find(0, 3);
+  ASSERT_OK(found_03);
+  ASSERT_TRUE((*found_03).isApprox(T_01 * T_12 * T_23, 1e-9));
+  const auto found_30 = chain.find(3, 0);
+  ASSERT_OK(found_30);
+  ASSERT_TRUE((*found_30).isApprox((T_01 * T_12 * T_23).inverse(), 1e-9));
 }
 
 TEST(TransformChain, unknown_and_disconnected_frames) {
@@ -80,10 +85,10 @@ TEST(TransformChain, unknown_and_disconnected_frames) {
   chain.insert(0, 1, Mat4::Identity());
   chain.insert(2, 3, Mat4::Identity());
 
-  Mat4 T;
-  ASSERT_EQ(chain.find(0, 9, T), -1);
-  ASSERT_EQ(chain.find(9, 0, T), -1);
-  ASSERT_EQ(chain.find(0, 3, T), -2);
+  ASSERT_NOT_OK(chain.find(0, 9)); // Not in the chain
+  ASSERT_NOT_OK(chain.find(9, 0)); // Not in the chain
+  const Status status = get_status(chain.find(0, 3));
+  ASSERT_NE(status.error.find("not connected"), std::string::npos);
 }
 
 } // namespace cartesian
