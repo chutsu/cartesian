@@ -18,6 +18,11 @@ namespace cartesian {
  * right, y pointing up and z pointing out of the board (towards the viewer).
  * Corner ids are target specific, but `corners` and `detect()` always use the
  * same ids.
+ *
+ *     const SimTarget target = SimTarget::checkerboard();
+ *     const cv::Mat texture = target.render(0.1, 1000.0); // Margin [m], ppm
+ *     ...
+ *     const std::map<int, Vec2> corners = target.detect(image); // id -> pixel
  */
 struct SimTarget {
   std::string name;

@@ -1,4 +1,28 @@
 #pragma once
+
+/**
+ * SimCalib: simulated camera and camera-IMU calibrations, with AprilGrid
+ * targets, cameras, an IMU, a trajectory and the views of the targets.
+ *
+ * Contents:
+ *
+ * - Views:
+ *   - `AprilGridMap`: AprilGrids by target id
+ *   - `CameraMap`: AprilGrids by camera id and target id
+ *
+ * - Simulation:
+ *   - `SimCalib`: Simulated calibration data
+ *
+ * Examples:
+ *
+ *     SimCalib sim;
+ *     sim.sim_camimu_calib(10.0, "fig8-horiz", 0.5, 10.0); // 10 Hz, 10 s
+ *
+ *     // The views of the targets and the IMU measurements in time order
+ *     const Timeline timeline = sim.get_timeline();
+ *     const CameraGeometry &cam0 = sim.cameras.at(0);
+ */
+
 #include "../calib/calib.hpp"
 #include "../camera/camera.hpp"
 #include "../core/DataType.hpp"
@@ -7,13 +31,18 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * VIEWS
+ ******************************************************************************/
+
 using AprilGridMap = std::map<int, AprilGrid::Ptr>;
 using CameraMap = std::map<int, AprilGridMap>;
 
+/*******************************************************************************
+ * SIMULATION
+ ******************************************************************************/
+
 struct SimCalib {
-  /****************************************************************************
-   * DATA
-   ***************************************************************************/
 
   // Calibration targets and sensor geometries
   std::map<int, AprilGridConfig> target_configs;
@@ -29,10 +58,6 @@ struct SimCalib {
   std::map<timestamp_t, Vec3> imu_gyr;
   std::map<timestamp_t, CameraMap> camera_views;
 
-  /****************************************************************************
-   * SIMULATION SCENARIOS
-   ***************************************************************************/
-
   void sim_camera_calib(const double camera_rate = 10.0,
                         const double sample_x = 1.0,
                         const double sample_y = 1.0,
@@ -46,10 +71,6 @@ struct SimCalib {
                         const double R = 0.5,
                         const double T = 10.0,
                         const double td_s = 0.0);
-
-  /****************************************************************************
-   * SETUP
-   ***************************************************************************/
 
   void setup_calib_targets();
   void setup_camera_geometries();
@@ -69,21 +90,9 @@ struct SimCalib {
   void setup_imu_geometries();
   void setup_imu_poses();
 
-  /****************************************************************************
-   * SIMULATE
-   ***************************************************************************/
-
   void simulate_camera_views();
 
-  /****************************************************************************
-   * TIMELINE
-   ***************************************************************************/
-
   Timeline get_timeline() const;
-
-  /****************************************************************************
-   * SAVE
-   ***************************************************************************/
 
   int save_target_configs(const fs::path &yaml_path) const;
   int save_target_poses(const fs::path &csv_path) const;

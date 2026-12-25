@@ -5,7 +5,14 @@
 
 namespace cartesian {
 
-/** Sensor moving at constant speed around a circle in the world XY plane */
+/**
+ * Sensor moving at constant speed around a circle in the world XY plane
+ *
+ *     // The circle is set when it is constructed, from its radius and speed
+ *     const SimCircle circle;
+ *     const double duration = circle.get_duration(); // One lap [s]
+ *     const Mat4 T_WS = circle.get_pose(0.5 * duration);
+ */
 struct SimCircle : SimTrajectory {
   double circle_r = 5.0;                       // Circle radius [m]
   double circle_v = 1.0;                       // Linear speed [m / s]

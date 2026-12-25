@@ -1,9 +1,45 @@
 #pragma once
+
+/**
+ * SimCamera: ground truth cameras of any model that see a given field of view,
+ * for the simulations.
+ *
+ * Contents:
+ *
+ * - Edge radius:
+ *   - `pinhole_edge_radius`: Image plane radius of a pinhole field of view
+ *   - `mei_edge_radius`: Image plane radius of a Mei4 field of view
+ *
+ * - Checks:
+ *   - `camera_is_monotonic`: Check a projection does not fold over
+ *
+ * - Camera:
+ *   - `SimCamera`: Image size, field of view and principal point
+ *
+ * Examples:
+ *
+ *     SimCamera sim_camera;
+ *     sim_camera.fov = 120.0; // Horizontal field of view [deg]
+ *
+ *     // The parameters after fx, fy, cx and cy: k1, k2, p1, p2
+ *     VecX dist(4);
+ *     dist << -0.2, 0.05, 0.0, 0.0;
+ *     ASSIGN_OR_RETURN(const CameraGeometry camera,
+ *                      sim_camera.make_camera("BrownConrady4", dist));
+ *     if (camera_is_monotonic(camera) == false) {
+ *       // The distortion folds the image over
+ *     }
+ */
+
 #include "../camera/CameraGeometry.hpp"
 #include "../core/DataType.hpp"
 #include "../core/StatusOr.hpp"
 
 namespace cartesian {
+
+/*******************************************************************************
+ * EDGE RADIUS
+ ******************************************************************************/
 
 /** Radius of the undistorted pinhole image plane at the horizontal edge */
 double pinhole_edge_radius(const double fov);
@@ -13,8 +49,16 @@ double pinhole_edge_radius(const double fov);
  */
 double mei_edge_radius(const double fov, const double xi);
 
+/*******************************************************************************
+ * CHECKS
+ ******************************************************************************/
+
 /** Check the projection is monotonic out to the image corners (no fold over) */
 bool camera_is_monotonic(const CameraGeometry &camera);
+
+/*******************************************************************************
+ * CAMERA
+ ******************************************************************************/
 
 /**
  * Simulated camera: image size, field of view and principal point, from which

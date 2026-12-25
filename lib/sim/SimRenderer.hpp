@@ -9,11 +9,14 @@
 
 namespace cartesian {
 
-/******************************************************************************
- * RENDERER
- *****************************************************************************/
-
-/** Renders a planar target texture as seen by a camera */
+/**
+ * Renders a planar target texture as seen by a camera
+ *
+ *     const SimRenderer renderer{SimRenderer::RenderParams{}, camera};
+ *     std::mt19937 gen{42};
+ *     const cv::Mat texture = target.render(0.1, 1000.0); // Margin [m], ppm
+ *     const cv::Mat image = renderer.render(texture, T_TC, gen);
+ */
 struct SimRenderer {
   struct RenderParams {
     int supersample = 2;      // Anti-aliasing

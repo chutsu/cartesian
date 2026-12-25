@@ -4,6 +4,14 @@
 
 namespace cartesian {
 
+/**
+ * Simulated visual-inertial data of a sensor on a circle, with the features of
+ * the scene, the camera poses and their observations of the features, and the
+ * IMU measurements. SimVio.cpp is not built, see CMakeLists.txt.
+ *
+ *     SimVio sim{5.0}; // Circle radius [m]
+ *     sim.save("/tmp/sim_vio");
+ */
 struct SimVio {
   // Settings
   double sensor_velocity = 0.3;

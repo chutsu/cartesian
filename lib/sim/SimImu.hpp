@@ -10,6 +10,16 @@
 
 namespace cartesian {
 
+/**
+ * Simulated IMU measurements along a trajectory, at a rate, with the poses and
+ * velocities of the trajectory at their times. The measurements have no noise
+ * and no biases, `Sensor` is a model of the noise and biases of an IMU, that
+ * `Sensor::measurement` applies to a measurement.
+ *
+ *     const SimCircle circle;
+ *     const SimImu sim{circle, 200.0}; // 200 Hz
+ *     const ImuBuffer buffer = sim.form_imu_buffer(0, 100);
+ */
 struct SimImu {
   /** Simulated IMU sensor model: noise parameters and bias state */
   struct Sensor {

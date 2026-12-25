@@ -9,7 +9,21 @@
 
 namespace cartesian {
 
-/** Camera pose sampling around a calibration board */
+/**
+ * Random camera poses around a calibration board, T_TC in the frame of the
+ * board, within a distance and a tilt of the board, optionally with the board
+ * seen anywhere in the image, or only where it is seen whole.
+ *
+ *     SimPoseSampling sampling;
+ *     sampling.seed = 42;
+ *     sampling.num_poses = 50;
+ *     sampling.min_dist = 0.5;  // [m]
+ *     sampling.max_dist = 1.5;  // [m]
+ *     sampling.max_tilt = 40.0; // [deg]
+ *     const double theta = 85.0; // Max angle off the optical axis [deg]
+ *     const auto poses =
+ *         sampling.sample_poses_full_board(target, camera, theta);
+ */
 struct SimPoseSampling {
   /** A sampled camera pose */
   struct CameraPose {
