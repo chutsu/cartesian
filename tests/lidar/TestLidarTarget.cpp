@@ -28,12 +28,12 @@ struct LidarTargetSetup {
   }
 
   /** Points of the target in the LiDAR frame, with noise, and clutter */
-  Vec3s scan(const Mat4 &T_C0T, std::mt19937 &gen) const {
+  std::vector<Vec3> scan(const Mat4 &T_C0T, std::mt19937 &gen) const {
     std::uniform_real_distribution<double> u(0.0, 1.0);
     std::normal_distribution<double> noise(0.0, 0.005);
     const Mat4 T_LT = tf_inv(T_C0L) * T_C0T;
 
-    Vec3s points;
+    std::vector<Vec3> points;
     for (int i = 0; i < 500; i++) {
       const Vec3 p_T{u(gen), u(gen), noise(gen)};
       points.push_back(tf_point(T_LT, p_T));
@@ -50,7 +50,7 @@ TEST(LidarTarget, target_points) {
   LidarTargetSetup setup;
   std::mt19937 gen(1);
   const Mat4 T_LT = tf_inv(setup.T_C0L) * setup.poses_C0T[1];
-  const Vec3s points = setup.scan(setup.poses_C0T[1], gen);
+  const std::vector<Vec3> points = setup.scan(setup.poses_C0T[1], gen);
 
   // A guess 5 cm off, the points of the target are the first 500
   const Mat4 T_LT_guess = T_LT * tf(eye(3), Vec3{0.05, 0.0, 0.05});
@@ -66,7 +66,7 @@ TEST(LidarTarget, target_points) {
   ASSERT_LT(indices->size() - on_target, 10);
 
   // The plane of the target points, its normal towards the LiDAR
-  Vec3s target;
+  std::vector<Vec3> target;
   for (const int i : *indices) {
     target.push_back(points[i]);
   }
@@ -100,11 +100,11 @@ TEST(LidarTarget, init_extrinsic) {
     const Mat4 T_LT = tf_inv(setup.T_C0L) * T_C0T;
     const auto &min = setup.min_xy;
     const auto &max = setup.max_xy;
-    const Vec3s points = setup.scan(T_C0T, gen);
+    const std::vector<Vec3> points = setup.scan(T_C0T, gen);
     const auto indices = lidar_target_points(points, T_LT, min, max);
     ASSERT_OK(indices);
 
-    Vec3s target;
+    std::vector<Vec3> target;
     for (const int i : *indices) {
       target.push_back(points[i]);
     }
@@ -119,6 +119,35 @@ TEST(LidarTarget, init_extrinsic) {
   const double angle = Eigen::AngleAxisd(tf_rot(dT)).angle();
   ASSERT_LT(angle, deg2rad(1.0));
   ASSERT_LT(tf_trans(dT).norm(), 0.03);
+}
+
+TEST(LidarTarget, init_extrinsic_outliers) {
+  LidarTargetSetup setup;
+  const Mat4 T_LC0 = tf_inv(setup.T_C0L);
+  std::vector<Plane> planes_C0;
+  std::vector<Plane> planes_L;
+  for (const Mat4 &T_C0T : setup.poses_C0T) {
+    planes_C0.push_back(target_plane(T_C0T));
+    planes_L.push_back(target_plane(T_LC0 * T_C0T));
+  }
+
+  // 2 views where the LiDAR found a wall instead of the target
+  const Mat4 T_C0T = tf(euler321(Vec3{0.3, 0.3, 0.0}), Vec3{0.0, 0.0, 2.0});
+  const Mat4 T_LW0 = tf(euler321(Vec3{0.0, M_PI / 2.0, 0.0}), Vec3{3, 0, 0});
+  const Mat4 T_LW1 = tf(euler321(Vec3{M_PI / 2.0, 0.0, 0.0}), Vec3{0, 4, 0});
+  planes_C0.push_back(target_plane(T_C0T));
+  planes_L.push_back(target_plane(T_LW0));
+  planes_C0.push_back(target_plane(T_C0T));
+  planes_L.push_back(target_plane(T_LW1));
+
+  // The extrinsic of the 4 views of the target, the walls are outliers
+  std::vector<int> inliers;
+  const auto &p_C0 = planes_C0;
+  const auto &p_L = planes_L;
+  const auto T_C0L = lidar_init_extrinsic(p_C0, p_L, 0.1, 0.05, 200, &inliers);
+  ASSERT_OK(T_C0L);
+  ASSERT_LT((*T_C0L - setup.T_C0L).norm(), 1e-6);
+  ASSERT_EQ(inliers, (std::vector<int>{0, 1, 2, 3}));
 }
 
 TEST(LidarTarget, init_extrinsic_errors) {

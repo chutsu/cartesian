@@ -24,7 +24,7 @@
  *     // the target frame, T_LT is a guess of its pose in the LiDAR frame
  *     ASSIGN_OR_RETURN(const auto indices,
  *                      lidar_target_points(scan->points, T_LT, min, max));
- *     Vec3s points;
+ *     std::vector<Vec3> points;
  *     for (const int i : indices) {
  *       points.push_back(scan->points[i]);
  *     }
@@ -35,6 +35,10 @@
  *     planes_L.push_back(lidar_plane(points));  // From the LiDAR
  *     ASSIGN_OR_RETURN(const Mat4 T_C0L,
  *                      lidar_init_extrinsic(planes_C0, planes_L));
+ *
+ *     // With the views where the planes agree, the others are outliers
+ *     std::vector<int> ids;
+ *     const auto T = lidar_init_extrinsic(p_C0, p_L, 0.1, 0.05, 200, &ids);
  */
 
 #include <vector>
@@ -57,7 +61,7 @@ namespace cartesian {
  * with RANSAC, the points within `threshold` [m] of it are on the target. An
  * error if fewer than `min_points` are.
  */
-StatusOr<std::vector<int>> lidar_target_points(const Vec3s &points,
+StatusOr<std::vector<int>> lidar_target_points(const std::vector<Vec3> &points,
                                                const Mat4 &T_LT,
                                                const Vec2 &min_xy,
                                                const Vec2 &max_xy,
@@ -73,7 +77,7 @@ StatusOr<std::vector<int>> lidar_target_points(const Vec3s &points,
  * Least squares plane of `points`, n * p + d = 0, with the normal towards the
  * origin of their frame, the LiDAR, so that d > 0
  */
-Plane lidar_plane(const Vec3s &points);
+Plane lidar_plane(const std::vector<Vec3> &points);
 
 /**
  * Plane of a target, the plane z = 0 of the target frame, at the pose `T_FT`
@@ -89,11 +93,20 @@ Plane target_plane(const Mat4 &T_FT);
  * Extrinsic T_C0L from the planes of a target in camera 0, `planes_C0`, and in
  * the LiDAR, `planes_L`, of the same views, with the normals towards the
  * sensors. The rotation aligns the normals, n_C0 = C_C0L * n_L, and the
- * translation solves n_C0 * r_C0L = d_L - d_C0 by least squares. An error if
- * the normals do not span the 3 dimensions, e.g. of less than 3 views, or of
- * views of the target at the same angle.
+ * translation solves n_C0 * r_C0L = d_L - d_C0 by least squares.
+ *
+ * RANSAC over the views: the extrinsic of 3 random views, of `iterations`,
+ * with the most views that agree with it, their normals within
+ * `angle_threshold` [rad] and their distances within `dist_threshold` [m],
+ * solved again from all of them. The views that agree are the `inliers`, if
+ * not null. An error if no 3 views have normals that span the 3 dimensions,
+ * e.g. of views of the target at the same angle.
  */
 StatusOr<Mat4> lidar_init_extrinsic(const std::vector<Plane> &planes_C0,
-                                    const std::vector<Plane> &planes_L);
+                                    const std::vector<Plane> &planes_L,
+                                    const double angle_threshold = 0.1,
+                                    const double dist_threshold = 0.05,
+                                    const int iterations = 200,
+                                    std::vector<int> *inliers = nullptr);
 
 } // namespace cartesian

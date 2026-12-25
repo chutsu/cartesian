@@ -41,7 +41,7 @@ TEST(Timeline, CalibTargetEvent) {
 TEST(Timeline, LidarEvent) {
   auto scan = std::make_shared<LidarScan>();
   scan->ts = 10;
-  scan->points.emplace_back(1.0, 2.0, 3.0);
+  scan->add(10, Vec3{1.0, 2.0, 3.0});
 
   Timeline timeline;
   timeline.add(scan->ts, 1, scan);
