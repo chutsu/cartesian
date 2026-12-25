@@ -5,7 +5,6 @@
 #include "CameraFactor.hpp"
 #include "Factor.hpp"
 #include "GnssFactor.hpp"
-#include "GnssHeadingFactor.hpp"
 #include "ImuFactor.hpp"
 #include "MarginalizationFactor.hpp"
 #include "ParamBlock.hpp"
