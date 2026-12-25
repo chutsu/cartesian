@@ -19,6 +19,7 @@ int ParamBlock::get_param_size(const ParamBlock::Type type) {
     case VELOCITY: return 3;
     case BIAS_ACC: return 3;
     case BIAS_GYR: return 3;
+    case LEVER_ARM: return 3;
     // Scalars
     case TIME_DELAY: return 1;
     // Camera intrinsics
@@ -40,6 +41,7 @@ int ParamBlock::get_local_size(const ParamBlock::Type type) {
     case VELOCITY: return 3;
     case BIAS_ACC: return 3;
     case BIAS_GYR: return 3;
+    case LEVER_ARM: return 3;
     // Scalars
     case TIME_DELAY: return 1;
     // Camera intrinsics

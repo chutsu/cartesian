@@ -16,7 +16,8 @@ namespace cartesian {
  * arm) and the baseline points along `b_B` in the body frame (the body x axis
  * by default). The heading is the angle of the baseline in the world xy
  * plane, counter-clockwise from the world x axis. The factor constrains the
- * pose `T_WB`:
+ * pose `T_WB` and the lever arm `r_BA`, a `ParamBlock::LEVER_ARM`, set it
+ * constant in the problem to keep it fixed:
  *
  *   d = C_WB * b_B
  *   e = sqrt_info * [r_WB + C_WB * r_BA - z_W; atan2(d_y, d_x) - z_h]
@@ -30,34 +31,37 @@ namespace cartesian {
 struct GnssFactor : Factor {
   using Ptr = std::shared_ptr<GnssFactor>;
 
-  Vec3 z_W;                  // Measured antenna position in world frame [m]
+  // Config
+  Vec3 b_B; // Baseline direction in the body frame
+
+  // Measurement
+  Vec3 z_W;                  // Measured antenna position in the world frame [m]
   std::optional<double> z_h; // Measured heading in the world frame [rad]
-  Vec3 r_BA;                 // Antenna position in body frame (lever arm) [m]
-  Vec3 b_B;                  // Baseline direction in the body frame
-  MatX covar;                // Measurement covariance, position then heading
-  MatX info;                 // Information matrix (inverse of covariance)
-  MatX sqrt_info;            // Square root of the information matrix
+
+  // Noise model
+  MatX covar;     // Measurement covariance, position then heading
+  MatX info;      // Information matrix (inverse of covariance)
+  MatX sqrt_info; // Square root of the information matrix (weights residual)
 
   /** Constructor */
   GnssFactor(const std::vector<double *> &param_ptrs,
              const std::vector<ParamBlock::Type> &param_types,
              const Vec3 &z_W,
              const std::optional<double> &z_h,
-             const Vec3 &r_BA,
              const Vec3 &b_B,
              const MatX &covar);
 
-  /** Create the position factor of the body pose `T_WB` */
+  /** Create the position factor of the pose `T_WB` and lever arm `r_BA` */
   static GnssFactor::Ptr create(double *T_WB,
+                                double *r_BA,
                                 const Vec3 &z_W,
-                                const Vec3 &r_BA = Vec3::Zero(),
                                 const Mat3 &covar = Mat3::Identity());
 
-  /** Create the position and heading factor of the body pose `T_WB` */
+  /** Create the position and heading factor of `T_WB` and `r_BA` */
   static GnssFactor::Ptr create(double *T_WB,
+                                double *r_BA,
                                 const Vec3 &z_W,
                                 const double z_h,
-                                const Vec3 &r_BA = Vec3::Zero(),
                                 const Vec3 &b_B = Vec3{1.0, 0.0, 0.0},
                                 const Mat4 &covar = Mat4::Identity());
 
