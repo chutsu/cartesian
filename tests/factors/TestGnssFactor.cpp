@@ -34,9 +34,60 @@ static bool eval(const GnssFactor::Ptr &factor, Vec4 &r) {
 TEST(GnssFactor, sizes) {
   Vec7 pose = setup_pose();
   const auto factor = GnssFactor::create(pose.data(), Vec3{1, 2, 3}, 0.5);
+  ASSERT_TRUE(factor->z_h.has_value());
   ASSERT_EQ(factor->num_residuals, 4);
   ASSERT_EQ(factor->get_num_params(), 1);
   ASSERT_EQ(factor->get_param_sizes()[0], 7);
+}
+
+TEST(GnssFactor, sizes_without_heading) {
+  Vec7 pose = setup_pose();
+  const auto factor = GnssFactor::create(pose.data(), Vec3{1, 2, 3});
+  ASSERT_FALSE(factor->z_h.has_value());
+  ASSERT_EQ(factor->num_residuals, 3);
+  ASSERT_EQ(factor->get_num_params(), 1);
+  ASSERT_EQ(factor->get_param_sizes()[0], 7);
+}
+
+TEST(GnssFactor, zero_residual_without_heading) {
+  Vec7 pose = setup_pose();
+  const Vec3 r_BA{0.2, -0.1, 0.4};
+  const Vec3 z_W = antenna(pose, r_BA);
+  const auto factor = GnssFactor::create(pose.data(), z_W, r_BA);
+  const auto ptrs = factor->get_param_ptrs();
+  Vec3 r;
+  ASSERT_TRUE(factor->eval(ptrs.data(), r.data(), nullptr));
+  ASSERT_LT(r.norm(), 1e-12);
+}
+
+TEST(GnssFactor, residual_is_weighted_without_heading) {
+  Vec7 pose = setup_pose();
+  const Vec3 z_W = antenna(pose, Vec3::Zero()) + Vec3{0.5, 0.0, 0.0};
+  const Mat3 covar = Vec3{0.25, 1.0, 1.0}.asDiagonal();
+  const auto factor = GnssFactor::create(pose.data(), z_W, Vec3::Zero(), covar);
+  const auto ptrs = factor->get_param_ptrs();
+  Vec3 r;
+  ASSERT_TRUE(factor->eval(ptrs.data(), r.data(), nullptr));
+  // The error of -0.5 m in x with a std of 0.5 m is 1 sigma
+  ASSERT_NEAR(r(0), -1.0, 1e-9);
+}
+
+TEST(GnssFactor, vertical_baseline_without_heading_succeeds) {
+  // The baseline is not used without a heading, the default x axis points up
+  Vec7 pose = tf_vec(tf(euler321(Vec3{0.0, -M_PI / 2.0, 0.0}), Vec3::Zero()));
+  const auto factor = GnssFactor::create(pose.data(), Vec3::Zero());
+  const auto ptrs = factor->get_param_ptrs();
+  Vec3 r;
+  ASSERT_TRUE(factor->eval(ptrs.data(), r.data(), nullptr));
+}
+
+TEST(GnssFactor, jacobian_without_heading) {
+  Vec7 pose = setup_pose();
+  const Vec3 z_W{1.3, 1.8, 3.4};
+  const Vec3 r_BA{0.2, -0.1, 0.4};
+  const Mat3 covar = Vec3{0.5, 1.0, 2.0}.asDiagonal();
+  const auto factor = GnssFactor::create(pose.data(), z_W, r_BA, covar);
+  ASSERT_TRUE(factor->check_jacobian(0, "J_pose", 1e-8, 1e-4));
 }
 
 TEST(GnssFactor, zero_residual) {
