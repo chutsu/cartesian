@@ -38,7 +38,8 @@
 
 Every header starts with a docstring, right after `#pragma once` and before
 the includes, with a summary, the contents and examples, as in the headers of
-`lib/core`:
+`lib/core`. A header with only one class has no such docstring, the docstring
+of the class describes it and has the examples instead, see below.
 
     #pragma once
 
@@ -63,12 +64,13 @@ the includes, with a summary, the contents and examples, as in the headers of
      */
 
 - The summary is one sentence, `<Header>: <what it holds>.`
-- The contents list every function, type and macro of the header, grouped. A
-  group is a `- <Group>:` line, followed by one `` - `name`: Description ``
-  line per name, indented by two spaces. Separate the groups with a blank
-  line. Name the members of a class or namespace with it, `Logger::log_pose`,
+- The contents list the free functions, the classes and the macros of the
+  header, grouped, not the methods of the classes, they are documented where
+  they are declared. A group is a `- <Group>:` line, followed by one
+  `` - `name`: Description `` line per name, indented by two spaces. Separate
+  the groups with a blank line. Name a function of a namespace with it,
   `SO3::exp`. Keep the descriptions short.
-- The examples show how to use the functions, indented by four spaces, with
+- The examples show how to use the header, indented by four spaces, with
   short comments. Check them against the code: the signatures, the return
   values and the conventions they claim must be right.
 - Keep every line of the docstring within 80 columns, wrap a long description
@@ -81,12 +83,40 @@ the includes, with a summary, the contents and examples, as in the headers of
        *****************************.../
 
   The block has three lines and ends at column 80: a `/` followed by `*`s,
-  ` * NAME`, and a space followed by `*`s and the closing `/`. Indent it like
-  the declarations, also inside a struct. Keep the declarations of a group
-  together under its block, move a declaration and its docstring to its group
-  if needed.
-- When you add, remove or rename a function, a type or a macro, update the
-  contents, the section blocks and the examples that use it.
+  ` * NAME`, and a space followed by `*`s and the closing `/`. The blocks are
+  at the namespace level, around the functions and classes, not inside a
+  class. Keep the declarations of a group together under its block, move a
+  declaration and its docstring to its group if needed, but do not reorder
+  the members of a class.
+- When you add, remove or rename a free function, a class or a macro, update
+  the contents, the section blocks and the examples that use it.
+
+A header with only one class, and no free functions or macros, documents the
+class instead: its docstring describes the class and ends with the examples,
+indented by four spaces, without a contents list or section blocks:
+
+    /**
+     * A buffer of timestamped IMU measurements.
+     *
+     *     ImuBuffer buffer;
+     *     buffer.add(ts, acc, gyr);
+     *     const ImuBuffer window = buffer.extract(ts_i, ts_j);
+     */
+    struct ImuBuffer {
+
+The header of a module that includes all its headers, e.g. `core.hpp`, lists
+the headers in its contents, one `- Name.hpp: Description` line each, without
+a group, and has no examples or section blocks:
+
+    /**
+     * All the timeline headers. Include the headers you use instead, this
+     * header is for the code that uses most of them.
+     *
+     * Contents:
+     *
+     * - CameraEvent.hpp: Image of a camera
+     * - ImuEvent.hpp: IMU measurement
+     */
 
 ## Structs and member variables
 
