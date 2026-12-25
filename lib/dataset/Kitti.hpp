@@ -1,5 +1,36 @@
 #pragma once
 
+/**
+ * Kitti: loading the raw sequences of the KITTI dataset, the cameras, the oxts
+ * GPS and IMU, the Velodyne and the calibration.
+ *
+ * Contents:
+ *
+ * - Logging:
+ *   - `KITTI_LOG`: Print a message with the file, line and function
+ *
+ * - Sensors:
+ *   - `KittiCamera`: Timestamps and image paths of a camera
+ *   - `KittiOxts`: GPS and IMU measurements
+ *   - `KittiVelodyne`: Timestamps and point cloud paths
+ *
+ * - Calibration:
+ *   - `KittiCalib`: Camera, IMU and Velodyne calibration
+ *
+ * - Sequences:
+ *   - `KittiRaw`: Sensors and calibration of a raw sequence
+ *
+ * Examples:
+ *
+ *     KittiRaw raw;
+ *     const fs::path date_dir = "/data/kitti/2011_09_26";
+ *     RETURN_IF_ERROR(raw.load(date_dir, "2011_09_26_drive_0001_sync"));
+ *     const auto &image_paths = raw.image_00->image_paths;
+ *
+ *     const auto &pcd = raw.velodyne->pcd_paths[0];
+ *     ASSIGN_OR_RETURN(const auto points, KittiVelodyne::load_points(pcd));
+ */
+
 #include <array>
 #include <assert.h>
 #include <filesystem>
@@ -20,6 +51,10 @@ namespace cartesian {
 
 namespace fs = std::filesystem;
 
+/*******************************************************************************
+ * LOGGING
+ ******************************************************************************/
+
 #ifndef KITTI_LOG
 #define KITTI_LOG(...)                                                         \
   do {                                                                         \
@@ -32,9 +67,9 @@ namespace fs = std::filesystem;
   } while (0);
 #endif
 
-//////////////////
-// KITTI Camera //
-//////////////////
+/*******************************************************************************
+ * SENSORS
+ ******************************************************************************/
 
 struct KittiCamera {
   using Ptr = std::shared_ptr<KittiCamera>;
@@ -45,10 +80,6 @@ struct KittiCamera {
   /** Load the camera data of `data_dir`, e.g. image_00 */
   Status load(const fs::path &data_dir);
 };
-
-////////////////
-// KITTI OXTS //
-////////////////
 
 struct KittiOxts {
   using Ptr = std::shared_ptr<KittiOxts>;
@@ -102,10 +133,6 @@ struct KittiOxts {
   Status load(const fs::path &data_dir);
 };
 
-////////////////////
-// KITTI Velodyne //
-////////////////////
-
 struct KittiVelodyne {
   using Ptr = std::shared_ptr<KittiVelodyne>;
 
@@ -122,9 +149,9 @@ struct KittiVelodyne {
   load_points(const fs::path &pcd_path);
 };
 
-///////////////////////
-// Kitti Calibration //
-///////////////////////
+/*******************************************************************************
+ * CALIBRATION
+ ******************************************************************************/
 
 struct KittiCalib {
   using Ptr = std::shared_ptr<KittiCalib>;
@@ -184,9 +211,9 @@ struct KittiCalib {
   void print();
 };
 
-///////////////
-// Kitti Raw //
-///////////////
+/*******************************************************************************
+ * SEQUENCES
+ ******************************************************************************/
 
 struct KittiRaw {
   std::string seq_name;

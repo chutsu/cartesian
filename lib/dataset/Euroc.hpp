@@ -1,5 +1,36 @@
 #pragma once
 
+/**
+ * Euroc: loading the sequences and the calibration sequences of the EuRoC MAV
+ * dataset.
+ *
+ * Contents:
+ *
+ * - Sensors:
+ *   - `EurocImu`: IMU measurements and the IMU of a sensor.yaml
+ *   - `EurocCamera`: Image paths and the camera of a sensor.yaml
+ *   - `EurocGroundTruth`: Ground truth poses, velocities and biases
+ *
+ * - Sequences:
+ *   - `EurocData`: Sensors, ground truth and timeline of a sequence
+ *
+ * - Calibration:
+ *   - `EurocTarget`: Calibration target of a calibration sequence
+ *   - `EurocCalib`: Sensors and target of a calibration sequence
+ *
+ * Examples:
+ *
+ *     EurocData data;
+ *     RETURN_IF_ERROR(data.load("/data/euroc/V1_01"));
+ *     for (const timestamp_t ts : data.timeline.timestamps) {
+ *       ...
+ *     }
+ *
+ *     EurocCalib calib;
+ *     RETURN_IF_ERROR(calib.load("/data/euroc/imu_april"));
+ *     const Timeline timeline = calib.timeline();
+ */
+
 #include <inttypes.h>
 #include <libgen.h>
 #include <string>
@@ -12,6 +43,10 @@
 #include "../timeline/timeline.hpp"
 
 namespace cartesian {
+
+/*******************************************************************************
+ * SENSORS
+ ******************************************************************************/
 
 /**
  * Euroc IMU data
@@ -85,6 +120,10 @@ struct EurocGroundTruth {
   Status load(const fs::path &data_dir);
 };
 
+/*******************************************************************************
+ * SEQUENCES
+ ******************************************************************************/
+
 /**
  * Euroc data
  */
@@ -114,6 +153,10 @@ struct EurocData {
   timestamp_t min_timestamp() const;
   timestamp_t max_timestamp() const;
 };
+
+/*******************************************************************************
+ * CALIBRATION
+ ******************************************************************************/
 
 /**
  * Euroc calibration target
@@ -154,4 +197,4 @@ struct EurocCalib {
   Timeline timeline();
 };
 
-} // namespace yac
+} // namespace cartesian
