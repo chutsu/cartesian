@@ -34,6 +34,60 @@
 - `.clang-format` has `SortIncludes: false`, so `clang-format` does not do this
   for you.
 
+## Header docstrings
+
+Every header starts with a docstring, right after `#pragma once` and before
+the includes, with a summary, the contents and examples, as in the headers of
+`lib/core`:
+
+    #pragma once
+
+    /**
+     * Statistics: random numbers, statistics of values and vectors, and
+     * aligning trajectories.
+     *
+     * Contents:
+     *
+     * - Random numbers:
+     *   - `randi`: Random integer
+     *   - `randf`: Random number, uniform between two bounds
+     *
+     * - Statistics:
+     *   - `mean`: Mean, also per coordinate of vectors
+     *   - `rmse`: Root mean square, also per coordinate
+     *
+     * Examples:
+     *
+     *     mean(x);
+     *     rmse(residuals);
+     */
+
+- The summary is one sentence, `<Header>: <what it holds>.`
+- The contents list every function, type and macro of the header, grouped. A
+  group is a `- <Group>:` line, followed by one `` - `name`: Description ``
+  line per name, indented by two spaces. Separate the groups with a blank
+  line. Name the members of a class or namespace with it, `Logger::log_pose`,
+  `SO3::exp`. Keep the descriptions short.
+- The examples show how to use the functions, indented by four spaces, with
+  short comments. Check them against the code: the signatures, the return
+  values and the conventions they claim must be right.
+- Keep every line of the docstring within 80 columns, wrap a long description
+  onto the next line, indented by four more spaces.
+- Group the declarations with section comment blocks, one per group of the
+  contents, with the name of the group in capitals, in the same order:
+
+      /*****************************...
+       * RANDOM NUMBERS
+       *****************************.../
+
+  The block has three lines and ends at column 80: a `/` followed by `*`s,
+  ` * NAME`, and a space followed by `*`s and the closing `/`. Indent it like
+  the declarations, also inside a struct. Keep the declarations of a group
+  together under its block, move a declaration and its docstring to its group
+  if needed.
+- When you add, remove or rename a function, a type or a macro, update the
+  contents, the section blocks and the examples that use it.
+
 ## Structs and member variables
 
 - Define types as `struct`s with all their members public, without
