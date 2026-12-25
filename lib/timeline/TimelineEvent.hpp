@@ -13,8 +13,8 @@ namespace cartesian {
  * destroyed, so an event pointer is valid as long as its timeline is.
  *
  * Read the events of a timestamp with `Timeline::getEvents`, and cast them to
- * the type of the event to get its data, a `CameraEvent`, an `ImuEvent` or a
- * `CalibTargetEvent`:
+ * the type of the event to get its data, a `CameraEvent`, an `ImuEvent`, a
+ * `CalibTargetEvent` or a `LidarEvent`:
  *
  *     for (TimelineEvent *event : timeline.getEvents(ts)) {
  *       if (auto camera = dynamic_cast<CameraEvent *>(event)) {
@@ -22,6 +22,8 @@ namespace cartesian {
  *       } else if (auto imu = dynamic_cast<ImuEvent *>(event)) {
  *         ...
  *       } else if (auto target = dynamic_cast<CalibTargetEvent *>(event)) {
+ *         ...
+ *       } else if (auto lidar = dynamic_cast<LidarEvent *>(event)) {
  *         ...
  *       }
  *     }

@@ -142,6 +142,9 @@ add_library(
   lib/imu/ImuBuffer.cpp
   lib/imu/ImuGeometry.cpp
   lib/imu/ImuPreintegrate.cpp
+  # lidar
+  lib/lidar/LidarGeometry.cpp
+  lib/lidar/LidarScan.cpp
   # sim
   lib/sim/SimPoseSampling.cpp
   lib/sim/SimRenderer.cpp
@@ -155,6 +158,7 @@ add_library(
   lib/timeline/CalibTargetEvent.cpp
   lib/timeline/CameraEvent.cpp
   lib/timeline/ImuEvent.cpp
+  lib/timeline/LidarEvent.cpp
   lib/timeline/Timeline.cpp
   lib/timeline/TimelineEvent.cpp
 )
@@ -227,6 +231,9 @@ add_executable(unittests
   # imu
   tests/imu/TestImuBuffer.cpp
   tests/imu/TestImuPreintegrate.cpp
+  # lidar
+  tests/lidar/TestLidarGeometry.cpp
+  tests/lidar/TestLidarScan.cpp
   # factors
   tests/factors/TestBetweenFactor.cpp
   tests/factors/TestCalibCameraFactor.cpp

@@ -4,6 +4,7 @@
 #include "timeline/CalibTargetEvent.hpp"
 #include "timeline/CameraEvent.hpp"
 #include "timeline/ImuEvent.hpp"
+#include "timeline/LidarEvent.hpp"
 #include "timeline/Timeline.hpp"
 #include "timeline/TimelineEvent.hpp"
 
@@ -35,6 +36,22 @@ TEST(Timeline, CalibTargetEvent) {
   const int target_id = 0;
   const CalibTarget::Ptr calib_target;
   CalibTargetEvent event(ts, camera_id, target_id, calib_target);
+}
+
+TEST(Timeline, LidarEvent) {
+  auto scan = std::make_shared<LidarScan>();
+  scan->ts = 10;
+  scan->points.emplace_back(1.0, 2.0, 3.0);
+
+  Timeline timeline;
+  timeline.add(scan->ts, 1, scan);
+  const auto events = timeline.getEvents(10);
+  ASSERT_EQ(events.size(), 1);
+  const auto lidar = dynamic_cast<LidarEvent *>(events[0]);
+  ASSERT_NE(lidar, nullptr);
+  ASSERT_EQ(lidar->type, "LidarEvent");
+  ASSERT_EQ(lidar->lidar_id, 1);
+  ASSERT_EQ(lidar->scan, scan); // Shared, not copied
 }
 
 } // namespace cartesian

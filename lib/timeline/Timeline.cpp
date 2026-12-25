@@ -7,6 +7,7 @@
 #include "CalibTargetEvent.hpp"
 #include "CameraEvent.hpp"
 #include "ImuEvent.hpp"
+#include "LidarEvent.hpp"
 
 namespace cartesian {
 
@@ -42,6 +43,13 @@ void Timeline::add(const timestamp_t &ts,
   timestamps.insert(ts);
   const auto &target = calib_target;
   data.insert({ts, new CalibTargetEvent{ts, camera_id, target_id, target}});
+}
+
+void Timeline::add(const timestamp_t &ts,
+                   const int lidar_id,
+                   const LidarScan::Ptr &scan) {
+  timestamps.insert(ts);
+  data.insert({ts, new LidarEvent{ts, lidar_id, scan}});
 }
 
 int Timeline::getNumEvents(const timestamp_t &ts) {
