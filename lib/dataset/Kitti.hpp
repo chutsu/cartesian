@@ -71,6 +71,13 @@ namespace fs = std::filesystem;
  * SENSORS
  ******************************************************************************/
 
+/**
+ * Camera of a KITTI raw sequence: the timestamps and paths of its images.
+ *
+ *     KittiCamera image_00;
+ *     RETURN_IF_ERROR(image_00.load(seq_dir / "image_00"));
+ *     const cv::Mat image = cv::imread(image_00.image_paths[0]);
+ */
 struct KittiCamera {
   using Ptr = std::shared_ptr<KittiCamera>;
 
@@ -81,6 +88,14 @@ struct KittiCamera {
   Status load(const fs::path &data_dir);
 };
 
+/**
+ * GPS and IMU of a KITTI raw sequence, the oxts measurements: position,
+ * attitude, velocities, accelerations, angular rates and satellite tracking.
+ *
+ *     KittiOxts oxts;
+ *     RETURN_IF_ERROR(oxts.load(seq_dir / "oxts"));
+ *     const double lat = oxts.lat[0]; // At oxts.timestamps[0] [deg]
+ */
 struct KittiOxts {
   using Ptr = std::shared_ptr<KittiOxts>;
 
@@ -133,6 +148,15 @@ struct KittiOxts {
   Status load(const fs::path &data_dir);
 };
 
+/**
+ * Velodyne of a KITTI raw sequence: the timestamps of its scans and the paths
+ * of their point clouds.
+ *
+ *     KittiVelodyne velodyne;
+ *     RETURN_IF_ERROR(velodyne.load(seq_dir / "velodyne_points"));
+ *     const auto &pcd = velodyne.pcd_paths[0];
+ *     ASSIGN_OR_RETURN(const auto points, KittiVelodyne::load_points(pcd));
+ */
 struct KittiVelodyne {
   using Ptr = std::shared_ptr<KittiVelodyne>;
 
@@ -153,6 +177,14 @@ struct KittiVelodyne {
  * CALIBRATION
  ******************************************************************************/
 
+/**
+ * Calibration of a KITTI raw date: the intrinsics, rectification and extrinsics
+ * of the cameras, and the IMU to Velodyne and Velodyne to camera extrinsics.
+ *
+ *     KittiCalib calib;
+ *     RETURN_IF_ERROR(calib.load("/data/kitti/2011_09_26"));
+ *     calib.print();
+ */
 struct KittiCalib {
   using Ptr = std::shared_ptr<KittiCalib>;
 
@@ -215,6 +247,15 @@ struct KittiCalib {
  * SEQUENCES
  ******************************************************************************/
 
+/**
+ * A KITTI raw sequence: its cameras, oxts and Velodyne, and the calibration of
+ * its date.
+ *
+ *     KittiRaw raw;
+ *     const fs::path date_dir = "/data/kitti/2011_09_26";
+ *     RETURN_IF_ERROR(raw.load(date_dir, "2011_09_26_drive_0001_sync"));
+ *     const auto &image_paths = raw.image_00->image_paths;
+ */
 struct KittiRaw {
   std::string seq_name;
   KittiCamera::Ptr image_00;

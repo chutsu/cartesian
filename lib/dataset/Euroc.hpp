@@ -49,7 +49,12 @@ namespace cartesian {
  ******************************************************************************/
 
 /**
- * Euroc IMU data
+ * IMU of a EuRoC sequence: the measurements of its data.csv, and the IMU of its
+ * sensor.yaml, the noise and the extrinsic `T_BS`.
+ *
+ *     EurocImu imu;
+ *     RETURN_IF_ERROR(imu.load("/data/euroc/V1_01/mav0/imu0"));
+ *     const Vec3 w = imu.w_B[0]; // Gyroscope measurement at imu.timestamps[0]
  */
 struct EurocImu {
   // Data
@@ -75,7 +80,12 @@ struct EurocImu {
 };
 
 /**
- * Euroc camera data
+ * Camera of a EuRoC sequence: the timestamps and paths of the images of its
+ * data.csv, and the camera of its sensor.yaml.
+ *
+ *     EurocCamera cam0;
+ *     RETURN_IF_ERROR(cam0.load("/data/euroc/V1_01/mav0/cam0"));
+ *     const cv::Mat image = cv::imread(cam0.image_paths[0]);
  */
 struct EurocCamera {
   // Data
@@ -104,7 +114,13 @@ struct EurocCamera {
 };
 
 /**
- * Euroc ground truth
+ * Ground truth of a EuRoC sequence: the position, rotation and velocity of the
+ * IMU in the frame of the motion capture, and the IMU biases.
+ *
+ *     const fs::path mav0 = "/data/euroc/V1_01/mav0";
+ *     EurocGroundTruth gt;
+ *     RETURN_IF_ERROR(gt.load(mav0 / "state_groundtruth_estimate0"));
+ *     const Vec3 r = gt.p_RS_R[0]; // Position at gt.timestamps[0]
  */
 struct EurocGroundTruth {
   // Data
@@ -125,7 +141,14 @@ struct EurocGroundTruth {
  ******************************************************************************/
 
 /**
- * Euroc data
+ * A EuRoC sequence: its IMU, cameras and ground truth, and the timeline of
+ * their measurements.
+ *
+ *     EurocData data;
+ *     RETURN_IF_ERROR(data.load("/data/euroc/V1_01"));
+ *     for (const timestamp_t ts : data.timeline.timestamps) {
+ *       ...
+ *     }
  */
 struct EurocData {
   fs::path data_path;
@@ -159,7 +182,12 @@ struct EurocData {
  ******************************************************************************/
 
 /**
- * Euroc calibration target
+ * Calibration target of a EuRoC calibration sequence, the AprilGrid of its
+ * target yaml.
+ *
+ *     EurocTarget target;
+ *     RETURN_IF_ERROR(target.load("/data/euroc/imu_april/april_6x6.yaml"));
+ *     const int tag_rows = target.tag_rows;
  */
 struct EurocTarget {
   fs::path file_path;
@@ -177,7 +205,11 @@ struct EurocTarget {
 };
 
 /**
- * Euroc calibration data
+ * A EuRoC calibration sequence: its IMU, cameras and calibration target.
+ *
+ *     EurocCalib calib;
+ *     RETURN_IF_ERROR(calib.load("/data/euroc/imu_april"));
+ *     const Timeline timeline = calib.timeline(); // Images and IMU data
  */
 struct EurocCalib {
   // Settings
