@@ -19,7 +19,9 @@ struct AprilGridConfig : CalibTargetConfig {
   double tag_spacing = 0.0; // Space between the tags, as a ratio of `tag_size`
   int tag_id_offset = 0;    // Id of the first tag
 
-  // CONSTRUCTORS //////////////////////////////////////////////////////////////
+  //////////////////////////////////////////////////////////////////////////////
+  // CONSTRUCTORS                                                             //
+  //////////////////////////////////////////////////////////////////////////////
 
   /** Constructor, a grid without tags that does not refine its corners */
   AprilGridConfig();
@@ -32,7 +34,9 @@ struct AprilGridConfig : CalibTargetConfig {
                   const double tag_spacing,
                   const int tag_id_offset = 0);
 
-  // GRID GEOMETRY /////////////////////////////////////////////////////////////
+  //////////////////////////////////////////////////////////////////////////////
+  // GRID GEOMETRY                                                            //
+  //////////////////////////////////////////////////////////////////////////////
 
   /** Get grid width [m] */
   double get_width() const;
@@ -58,7 +62,9 @@ struct AprilGridConfig : CalibTargetConfig {
   /** Get the point of corner `corner_index` of tag `tag_id` (p_T) */
   Vec3 get_object_point(const int tag_id, const int corner_index) const;
 
-  // CALIB TARGET //////////////////////////////////////////////////////////////
+  //////////////////////////////////////////////////////////////////////////////
+  // CALIB TARGET                                                             //
+  //////////////////////////////////////////////////////////////////////////////
 
   /** Get object points (point id -> p_T), the 4 corners of every tag */
   std::map<int, Vec3> get_object_points() const override;

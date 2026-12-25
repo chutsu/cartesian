@@ -6,6 +6,10 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * FUNCTIONS
+ ******************************************************************************/
+
 Status status_error(const char *file, const int line, const char *fmt, ...) {
   char msg[4096] = {0};
   va_list args;

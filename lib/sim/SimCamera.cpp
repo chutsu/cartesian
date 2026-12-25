@@ -42,12 +42,20 @@ static CameraGeometry make(const SimCamera &cam,
   return CameraGeometry{0, model, cam.resolution, intrinsic};
 }
 
+/*******************************************************************************
+ * EDGE RADIUS
+ ******************************************************************************/
+
 double pinhole_edge_radius(const double fov) { return tan(deg2rad(fov / 2.0)); }
 
 double mei_edge_radius(const double fov, const double xi) {
   const double half_fov = deg2rad(fov / 2.0);
   return sin(half_fov) / (cos(half_fov) + xi);
 }
+
+/*******************************************************************************
+ * CHECKS
+ ******************************************************************************/
 
 bool camera_is_monotonic(const CameraGeometry &camera) {
   // Walk along the image diagonal, away from the principal point, and make
@@ -69,6 +77,10 @@ bool camera_is_monotonic(const CameraGeometry &camera) {
   }
   return true;
 }
+
+/*******************************************************************************
+ * CAMERA
+ ******************************************************************************/
 
 CameraGeometry SimCamera::make_brown_conrady4(const Vec4 &dist) const {
   const double edge = radtan_rd(dist, pinhole_edge_radius(fov));

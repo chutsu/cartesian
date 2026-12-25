@@ -6,10 +6,6 @@
 
 namespace cartesian {
 
-/******************************************************************************
- * CHECKERBOARD
- *****************************************************************************/
-
 Checkerboard::Checkerboard(const timestamp_t &ts,
                            const int camera_id,
                            const CheckerboardConfig &config)

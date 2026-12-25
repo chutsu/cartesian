@@ -43,8 +43,6 @@
 #include <vector>
 
 #include "DataType.hpp"
-#include "Macros.hpp"
-#include "Statistics.hpp"
 
 namespace cartesian {
 
@@ -123,31 +121,17 @@ double time_now();
  *     profiler.print("solve", false); // The total time of the 10 runs
  */
 struct Profiler {
-  std::map<std::string, timespec> timers;
-  std::map<std::string, std::vector<double>> record;
+  std::map<std::string, timespec> timers;            ///< Start of each timer
+  std::map<std::string, std::vector<double>> record; ///< Times of each [s]
 
-  void start(const std::string &key) { timers[key] = tic(); }
+  /** Start the timer `key` */
+  void start(const std::string &key);
 
-  float stop(const std::string &key) {
-    if (timers.count(key) == 0) {
-      FATAL("Key [%s] does not exist in profiler!", key.c_str());
-    }
+  /** Stop the timer `key`, records and returns its time [s] */
+  float stop(const std::string &key);
 
-    record[key].push_back(toc(&timers[key]));
-    return record[key].back();
-  }
-
-  void print(const std::string &key, const bool show_last = true) {
-    if (record.count(key) == 0) {
-      FATAL("Key [%s] does not exist in profiler!", key.c_str());
-    }
-
-    if (show_last) {
-      printf("[%s]: %.4fs\n", key.c_str(), record[key].back());
-    } else {
-      printf("Total [%s]: %.4fs\n", key.c_str(), sum(record[key]));
-    }
-  }
+  /** Print the last time of `key`, or its total if not `show_last` */
+  void print(const std::string &key, const bool show_last = true);
 };
 
 } // namespace cartesian

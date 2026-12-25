@@ -5,12 +5,53 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * RANDOM NUMBERS
+ ******************************************************************************/
+
 int randi(int ub, int lb) { return rand() % lb + ub; }
 
 double randf(const double ub, const double lb) {
   const double f = (double) rand() / RAND_MAX;
   return lb + f * (ub - lb);
 }
+
+Vec3 mvn(std::default_random_engine &engine,
+         const Vec3 &mu,
+         const Vec3 &stdev) {
+  std::normal_distribution<double> normal_x(mu(0), stdev(0));
+  std::normal_distribution<double> normal_y(mu(1), stdev(1));
+  std::normal_distribution<double> normal_z(mu(2), stdev(2));
+  return Vec3{normal_x(engine), normal_y(engine), normal_z(engine)};
+}
+
+double gauss_normal() {
+  static double V1, V2, S;
+  static int phase = 0;
+  double X;
+
+  if (phase == 0) {
+    do {
+      double U1 = (double) rand() / RAND_MAX;
+      double U2 = (double) rand() / RAND_MAX;
+
+      V1 = 2 * U1 - 1;
+      V2 = 2 * U2 - 1;
+      S = V1 * V1 + V2 * V2;
+    } while (S >= 1 || S == 0);
+
+    X = V1 * sqrt(-2 * log(S) / S);
+  } else {
+    X = V2 * sqrt(-2 * log(S) / S);
+  }
+
+  phase = 1 - phase;
+  return X;
+}
+
+/*******************************************************************************
+ * STATISTICS
+ ******************************************************************************/
 
 double sum(const std::vector<double> &x) {
   double sum = 0.0;
@@ -169,6 +210,10 @@ Vec3 rmse(const Vec3s &vecs) {
   return Vec3{rmse(x), rmse(y), rmse(z)};
 }
 
+/*******************************************************************************
+ * TRAJECTORIES
+ ******************************************************************************/
+
 Mat4 align_trajectory(const std::map<timestamp_t, Vec3> &est,
                       const std::map<timestamp_t, Vec3> &gnd) {
   std::vector<Vec3> p_est;
@@ -202,39 +247,6 @@ double trajectory_rmse(const std::map<timestamp_t, Vec3> &est,
     errors.push_back((p - gnd.at(ts)).norm());
   }
   return rmse(errors);
-}
-
-Vec3 mvn(std::default_random_engine &engine,
-         const Vec3 &mu,
-         const Vec3 &stdev) {
-  std::normal_distribution<double> normal_x(mu(0), stdev(0));
-  std::normal_distribution<double> normal_y(mu(1), stdev(1));
-  std::normal_distribution<double> normal_z(mu(2), stdev(2));
-  return Vec3{normal_x(engine), normal_y(engine), normal_z(engine)};
-}
-
-double gauss_normal() {
-  static double V1, V2, S;
-  static int phase = 0;
-  double X;
-
-  if (phase == 0) {
-    do {
-      double U1 = (double) rand() / RAND_MAX;
-      double U2 = (double) rand() / RAND_MAX;
-
-      V1 = 2 * U1 - 1;
-      V2 = 2 * U2 - 1;
-      S = V1 * V1 + V2 * V2;
-    } while (S >= 1 || S == 0);
-
-    X = V1 * sqrt(-2 * log(S) / S);
-  } else {
-    X = V2 * sqrt(-2 * log(S) / S);
-  }
-
-  phase = 1 - phase;
-  return X;
 }
 
 } // namespace cartesian

@@ -15,6 +15,10 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * PIXELS
+ ******************************************************************************/
+
 bool in_image(const Vec2i &res, const Vec2 &z) {
   const bool x_ok = (z.x() >= 0 && z.x() < res.x());
   const bool y_ok = (z.y() >= 0 && z.y() < res.y());
@@ -27,6 +31,10 @@ Vec2 pinhole_pixel(const VecX &params, const Vec3 &ray) {
   const double v = params(1) * ray.y() / depth + params(3);
   return Vec2{u, v};
 }
+
+/*******************************************************************************
+ * CAMERA MODEL
+ ******************************************************************************/
 
 /** Create a camera model of type `T` */
 template <typename T>

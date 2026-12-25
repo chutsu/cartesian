@@ -54,6 +54,9 @@ using CameraMap = std::map<int, AprilGridMap>;
  *     const Timeline timeline = sim.get_timeline();
  */
 struct SimCalib {
+  //////////////////////////////////////////////////////////////////////////////
+  // DATA                                                                     //
+  //////////////////////////////////////////////////////////////////////////////
 
   // Calibration targets and sensor geometries
   std::map<int, AprilGridConfig> target_configs;
@@ -69,6 +72,10 @@ struct SimCalib {
   std::map<timestamp_t, Vec3> imu_gyr;
   std::map<timestamp_t, CameraMap> camera_views;
 
+  //////////////////////////////////////////////////////////////////////////////
+  // SIMULATION SCENARIOS                                                     //
+  //////////////////////////////////////////////////////////////////////////////
+
   void sim_camera_calib(const double camera_rate = 10.0,
                         const double sample_x = 1.0,
                         const double sample_y = 1.0,
@@ -82,6 +89,10 @@ struct SimCalib {
                         const double R = 0.5,
                         const double T = 10.0,
                         const double td_s = 0.0);
+
+  //////////////////////////////////////////////////////////////////////////////
+  // SETUP                                                                    //
+  //////////////////////////////////////////////////////////////////////////////
 
   void setup_calib_targets();
   void setup_camera_geometries();
@@ -101,9 +112,21 @@ struct SimCalib {
   void setup_imu_geometries();
   void setup_imu_poses();
 
+  //////////////////////////////////////////////////////////////////////////////
+  // SIMULATE                                                                 //
+  //////////////////////////////////////////////////////////////////////////////
+
   void simulate_camera_views();
 
+  //////////////////////////////////////////////////////////////////////////////
+  // TIMELINE                                                                 //
+  //////////////////////////////////////////////////////////////////////////////
+
   Timeline get_timeline() const;
+
+  //////////////////////////////////////////////////////////////////////////////
+  // SAVE                                                                     //
+  //////////////////////////////////////////////////////////////////////////////
 
   int save_target_configs(const fs::path &yaml_path) const;
   int save_target_poses(const fs::path &csv_path) const;

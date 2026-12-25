@@ -6,6 +6,10 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * VALUES AND ROTATIONS
+ ******************************************************************************/
+
 Quat slerp(const Quat &q_start, const Quat &q_end, const double alpha) {
   Vec4 q0{q_start.coeffs().data()};
   Vec4 q1{q_end.coeffs().data()};
@@ -49,6 +53,10 @@ Quat slerp(const Quat &q_start, const Quat &q_end, const double alpha) {
   const Vec4 result = (s0 * q0) + (s1 * q1);
   return Quat{result(3), result(0), result(1), result(2)};
 }
+
+/*******************************************************************************
+ * POSES
+ ******************************************************************************/
 
 Mat4 interp_pose(const Mat4 &p0, const Mat4 &p1, const double alpha) {
   // Decompose start pose
@@ -166,6 +174,35 @@ void closest_poses(const timestamps_t &timestamps,
   }
 }
 
+Mat4 lerp_pose(const timestamp_t &t0,
+               const Mat4 &pose0,
+               const timestamp_t &t1,
+               const Mat4 &pose1,
+               const timestamp_t &t_lerp) {
+  // Calculate alpha
+  const double numerator = (t_lerp - t0) * 1e-9;
+  const double denominator = (t1 - t0) * 1e-9;
+  const double alpha = numerator / denominator;
+
+  // Decompose start pose
+  const Vec3 trans0 = tf_trans(pose0);
+  const Quat quat0{tf_rot(pose0)};
+
+  // Decompose end pose
+  const Vec3 trans1 = tf_trans(pose1);
+  const Quat quat1{tf_rot(pose1)};
+
+  // Interpolate translation and rotation
+  const auto trans_interp = lerp(trans0, trans1, alpha);
+  const auto quat_interp = quat0.slerp(alpha, quat1);
+
+  return tf(quat_interp, trans_interp);
+}
+
+/*******************************************************************************
+ * TIMESTAMPS AND DATA
+ ******************************************************************************/
+
 std::deque<timestamp_t> lerp_timestamps(const std::deque<timestamp_t> &t0,
                                         const std::deque<timestamp_t> &t1) {
   // Determine whether t0 or t1 has a higher rate?
@@ -255,31 +292,6 @@ void lerp_data(const std::deque<timestamp_t> &lerp_ts,
 
   target_ts = result_ts;
   target_data = result_data;
-}
-
-Mat4 lerp_pose(const timestamp_t &t0,
-               const Mat4 &pose0,
-               const timestamp_t &t1,
-               const Mat4 &pose1,
-               const timestamp_t &t_lerp) {
-  // Calculate alpha
-  const double numerator = (t_lerp - t0) * 1e-9;
-  const double denominator = (t1 - t0) * 1e-9;
-  const double alpha = numerator / denominator;
-
-  // Decompose start pose
-  const Vec3 trans0 = tf_trans(pose0);
-  const Quat quat0{tf_rot(pose0)};
-
-  // Decompose end pose
-  const Vec3 trans1 = tf_trans(pose1);
-  const Quat quat1{tf_rot(pose1)};
-
-  // Interpolate translation and rotation
-  const auto trans_interp = lerp(trans0, trans1, alpha);
-  const auto quat_interp = quat0.slerp(alpha, quat1);
-
-  return tf(quat_interp, trans_interp);
 }
 
 static void align_front(const std::deque<timestamp_t> &reference,

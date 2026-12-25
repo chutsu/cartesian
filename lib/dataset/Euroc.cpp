@@ -11,10 +11,6 @@
 
 namespace cartesian {
 
-///////////////////////////////////////////////////////////////////////////////
-// EurocImu                                                                  //
-///////////////////////////////////////////////////////////////////////////////
-
 /** Parse the IMU measurements of `fp`, a data.csv file of `num_rows` rows */
 static Status parse_imu_data(FILE *fp,
                              const int num_rows,
@@ -45,6 +41,10 @@ static Status parse_imu_data(FILE *fp,
 
   return {};
 }
+
+/*******************************************************************************
+ * SENSORS
+ ******************************************************************************/
 
 Status EurocImu::load(const fs::path &data_dir) {
   this->data_dir = data_dir;
@@ -87,10 +87,6 @@ void EurocImu::print() const {
   printf("accelerometer_noise_density: %e\n", accel_noise_density);
   printf("accelerometer_random_walk: %e\n", accel_random_walk);
 }
-
-///////////////////////////////////////////////////////////////////////////////
-// EurocCamera                                                               //
-///////////////////////////////////////////////////////////////////////////////
 
 /** Parse the images of `fp`, a data.csv file of `num_rows` rows */
 static Status parse_camera_data(FILE *fp,
@@ -175,10 +171,6 @@ void EurocCamera::print() const {
   printf("distortion_coefficients: %s\n", dist_coeffs.c_str());
 }
 
-///////////////////////////////////////////////////////////////////////////////
-// EurocGroundTruth                                                          //
-///////////////////////////////////////////////////////////////////////////////
-
 /**
  * Parse the ground truth of `fp`, a data.csv file of `num_rows` rows. A line is
  * the timestamp followed by 16 values: position (3), quaternion w, x, y, z (4),
@@ -232,9 +224,9 @@ Status EurocGroundTruth::load(const fs::path &data_dir) {
   return status;
 }
 
-///////////////////////////////////////////////////////////////////////////////
-// EurocData                                                                 //
-///////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+ * SEQUENCES
+ ******************************************************************************/
 
 Status EurocData::load(const fs::path &data_path) {
   this->data_path = data_path;
@@ -329,6 +321,10 @@ timestamp_t EurocData::max_timestamp() const {
   return max_ts;
 }
 
+/*******************************************************************************
+ * CALIBRATION
+ ******************************************************************************/
+
 Status EurocTarget::load(const fs::path &target_file) {
   file_path = target_file;
   ASSIGN_OR_RETURN(const YamlConfig config, YamlConfig::load(target_file));
@@ -348,10 +344,6 @@ void EurocTarget::print() const {
   printf("tag_size: %f\n", tag_size);
   printf("tag_spacing: %f\n", tag_spacing);
 }
-
-///////////////////////////////////////////////////////////////////////////////
-// EurocCalib                                                                //
-///////////////////////////////////////////////////////////////////////////////
 
 Status EurocCalib::load(const fs::path &data_path) {
   this->data_path = data_path;

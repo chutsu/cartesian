@@ -47,9 +47,9 @@ namespace cartesian {
  *     const Mat4 T_WC0 = swf.get_camera_pose(ts, 0);
  */
 struct Swf {
-  /*****************************************************************************
-   * PRIVATE MEMBERS
-   ****************************************************************************/
+  //////////////////////////////////////////////////////////////////////////////
+  // PRIVATE MEMBERS                                                          //
+  //////////////////////////////////////////////////////////////////////////////
 
   struct PendingFrame {
     timestamp_t ts;
@@ -79,9 +79,9 @@ struct Swf {
   CeresFactor::Ptr prior_cost;
   ceres::ResidualBlockId prior_id = nullptr;
 
-  /*****************************************************************************
-   * FRAME PROCESSING METHODS
-   ****************************************************************************/
+  //////////////////////////////////////////////////////////////////////////////
+  // FRAME PROCESSING METHODS                                                 //
+  //////////////////////////////////////////////////////////////////////////////
 
   /** Add the pose and factors of a frame, and track its features */
   void process_frame(const PendingFrame &frame);
@@ -92,9 +92,9 @@ struct Swf {
   /** Add the pose, speed and biases at `ts`, predicted with the imu */
   bool add_node(const timestamp_t ts);
 
-  /*****************************************************************************
-   * VISUAL FACTOR METHODS
-   ****************************************************************************/
+  //////////////////////////////////////////////////////////////////////////////
+  // VISUAL FACTOR METHODS                                                    //
+  //////////////////////////////////////////////////////////////////////////////
 
   /** Add the reprojection factors of the features tracked at `ts` */
   void add_visual_factors(const int camera_id, const timestamp_t ts);
@@ -105,9 +105,9 @@ struct Swf {
   /** Add the reprojection factor of the track measurement at `ts` */
   void add_reproj_factor(const FeatureTrack &track, const timestamp_t ts);
 
-  /*****************************************************************************
-   * WINDOW METHODS
-   ****************************************************************************/
+  //////////////////////////////////////////////////////////////////////////////
+  // WINDOW METHODS                                                           //
+  //////////////////////////////////////////////////////////////////////////////
 
   /** Check if the frame at `ts` is in the problem */
   bool in_window(const timestamp_t ts) const;
@@ -115,9 +115,9 @@ struct Swf {
   /** Remove the oldest frame from the problem, its estimate is kept */
   void slide_window();
 
-  /*****************************************************************************
-   * OPTIMIZATION METHODS
-   ****************************************************************************/
+  //////////////////////////////////////////////////////////////////////////////
+  // OPTIMIZATION METHODS                                                     //
+  //////////////////////////////////////////////////////////////////////////////
 
   /** Set the parameters that are not estimated constant in the problem */
   void set_constant_params();
@@ -125,9 +125,9 @@ struct Swf {
   /** Optimize the problem for at most `max_iters` iterations */
   bool optimize(const int max_iters, const bool verbose);
 
-  /*****************************************************************************
-   * SETTINGS
-   ****************************************************************************/
+  //////////////////////////////////////////////////////////////////////////////
+  // SETTINGS                                                                 //
+  //////////////////////////////////////////////////////////////////////////////
 
   int max_features = 100;        // Max number of features tracked / camera
   int min_track_length = 5;      // Min number of views to triangulate
@@ -141,9 +141,9 @@ struct Swf {
   int window_size = 0;           // Number of recent frames optimized, 0: all
   bool marginalize = true;       // Marginalize the frames that leave window
 
-  /*****************************************************************************
-   * MEMBERS
-   ****************************************************************************/
+  //////////////////////////////////////////////////////////////////////////////
+  // MEMBERS                                                                  //
+  //////////////////////////////////////////////////////////////////////////////
 
   // Solver
   ceres::Problem::Options prob_options;
@@ -167,9 +167,9 @@ struct Swf {
   std::deque<timestamp_t> window;              // Frames in the problem
   ImuBuffer imu_buffer;
 
-  /*****************************************************************************
-   * SETUP METHODS
-   ****************************************************************************/
+  //////////////////////////////////////////////////////////////////////////////
+  // SETUP METHODS                                                            //
+  //////////////////////////////////////////////////////////////////////////////
 
   Swf();
 
@@ -185,9 +185,9 @@ struct Swf {
                const ImuParams &imu_params,
                const Vec7 &extrinsic);
 
-  /*****************************************************************************
-   * DATA METHODS
-   ****************************************************************************/
+  //////////////////////////////////////////////////////////////////////////////
+  // DATA METHODS                                                             //
+  //////////////////////////////////////////////////////////////////////////////
 
   /**
    * Add point p_W, the point id is the number of points before it was added,
@@ -221,9 +221,9 @@ struct Swf {
   /** Ids of the points that are in the problem, i.e. seen by a frame in it */
   std::vector<size_t> active_point_ids() const;
 
-  /*****************************************************************************
-   * OPTIMIZATION METHODS
-   ****************************************************************************/
+  //////////////////////////////////////////////////////////////////////////////
+  // OPTIMIZATION METHODS                                                     //
+  //////////////////////////////////////////////////////////////////////////////
 
   /**
    * Optimize the poses, speeds and biases, and points. The first pose is held

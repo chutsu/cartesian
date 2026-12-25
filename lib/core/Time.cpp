@@ -5,7 +5,14 @@
 #include <sys/time.h>
 #include <time.h>
 
+#include "Macros.hpp"
+#include "Statistics.hpp"
+
 namespace cartesian {
+
+/*******************************************************************************
+ * TIMESTAMPS
+ ******************************************************************************/
 
 void timestamp_print(const timestamp_t &ts, const std::string &prefix) {
   if (prefix != "") {
@@ -30,6 +37,10 @@ timestamp_t tsform(const long int sec, const long int &nsec) {
 
 double ns2sec(const int64_t ns) { return ns * 1.0e-9; }
 
+/*******************************************************************************
+ * TIMERS
+ ******************************************************************************/
+
 struct timespec tic() {
   struct timespec time_start;
   clock_gettime(CLOCK_MONOTONIC, &time_start);
@@ -53,6 +64,33 @@ double time_now() {
   struct timeval t;
   gettimeofday(&t, NULL);
   return ((double) t.tv_sec + ((double) t.tv_usec) / 1000000.0);
+}
+
+/*******************************************************************************
+ * PROFILER
+ ******************************************************************************/
+
+void Profiler::start(const std::string &key) { timers[key] = tic(); }
+
+float Profiler::stop(const std::string &key) {
+  if (timers.count(key) == 0) {
+    FATAL("Key [%s] does not exist in profiler!", key.c_str());
+  }
+
+  record[key].push_back(toc(&timers[key]));
+  return record[key].back();
+}
+
+void Profiler::print(const std::string &key, const bool show_last) {
+  if (record.count(key) == 0) {
+    FATAL("Key [%s] does not exist in profiler!", key.c_str());
+  }
+
+  if (show_last) {
+    printf("[%s]: %.4fs\n", key.c_str(), record[key].back());
+  } else {
+    printf("Total [%s]: %.4fs\n", key.c_str(), sum(record[key]));
+  }
 }
 
 } // namespace cartesian

@@ -4,6 +4,10 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * ANGLES
+ ******************************************************************************/
+
 double sinc(const double x) {
   if (fabs(x) > 1e-6) {
     return sin(x) / x;
@@ -39,6 +43,10 @@ double wrap360(const double euler_angle) {
 double wrap_pi(const double r) { return deg2rad(wrap180(rad2deg(r))); }
 
 double wrap_2pi(const double r) { return deg2rad(wrap360(rad2deg(r))); }
+
+/*******************************************************************************
+ * POINTS
+ ******************************************************************************/
 
 Vec2 circle(const double r, const double theta) {
   return Vec2{r * cos(theta), r * sin(theta)};
@@ -79,6 +87,10 @@ Mat4 lookat(const Vec3 &cam_pos, const Vec3 &target, const Vec3 &up_axis) {
   Mat4 T_target_camera = T_camera_target.inverse();
   return T_target_camera;
 }
+
+/*******************************************************************************
+ * 2D LINES AND CIRCLES
+ ******************************************************************************/
 
 double cross_track_error(const Vec2 &p1, const Vec2 &p2, const Vec2 &pos) {
   const double x0 = pos(0);
@@ -212,6 +224,10 @@ Vec2s intersect_circles(const double cx0,
   ipts.emplace_back(x3 - h * (cy1 - cy0) / d, y3 + h * (cx1 - cx0) / d);
   return ipts;
 }
+
+/*******************************************************************************
+ * LATITUDE AND LONGITUDE
+ ******************************************************************************/
 
 void latlon_offset(double lat_ref,
                    double lon_ref,

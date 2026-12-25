@@ -4,6 +4,10 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * RESIDUAL BLOCKS
+ ******************************************************************************/
+
 CeresBlock add_factor(ceres::Problem &problem,
                       const Factor::Ptr &factor,
                       ceres::LossFunction *loss) {

@@ -5,9 +5,9 @@
 
 namespace cartesian {
 
-///////////////////////////////////////////////////////////////////////////////
-// EQUIDISTANT DISTORTION                                                    //
-///////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+ * EQUIDISTANT DISTORTION
+ ******************************************************************************/
 
 Vec2 equi4_distort(const Vec4 &dist_params, const Vec2 &p) {
   const double r = p.norm();
@@ -116,9 +116,9 @@ MatX equi4_params_jacobian(const Vec4 &dist_params, const Vec2 &p) {
   return J_dist;
 }
 
-///////////////////////////////////////////////////////////////////////////////
-// KANNALA-BRANDT4 CAMERA MODEL                                              //
-///////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+ * CAMERA MODEL
+ ******************************************************************************/
 
 std::string KannalaBrandt4::type() const {
   std::string typestr = "KannalaBrandt4";
@@ -300,4 +300,5 @@ Vec2 KannalaBrandt4::undistort(const VecX &params, const Vec2 &z) const {
 
   return z_undist;
 }
+
 } // namespace cartesian

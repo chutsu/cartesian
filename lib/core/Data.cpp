@@ -15,6 +15,10 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * BINARY PARSING
+ ******************************************************************************/
+
 int8_t int8(const uint8_t *data, const size_t offset) {
   return (int8_t) (data[offset]);
 }
@@ -41,6 +45,10 @@ uint32_t uint32(const uint8_t *data, const size_t offset) {
                      (data[offset + 1] << 8) | (data[offset]));
 }
 
+/*******************************************************************************
+ * STRINGS
+ ******************************************************************************/
+
 char *malloc_string(const char *s) {
   char *retval = (char *) malloc(sizeof(char) * strlen(s) + 1);
   strcpy(retval, s);
@@ -52,6 +60,10 @@ std::string replace(const std::string &in,
                     const std::string &to) {
   return std::regex_replace(in, std::regex(from), to);
 }
+
+/*******************************************************************************
+ * CSV FILES
+ ******************************************************************************/
 
 int csv_rows(const char *fp) {
   // Load file
@@ -490,6 +502,10 @@ int ts2csv(const std::string &file_path, const std::deque<timestamp_t> &data) {
   return 0;
 }
 
+/*******************************************************************************
+ * PROGRESS
+ ******************************************************************************/
+
 void print_progress(const double percentage, const std::string &prefix) {
   const int PBWIDTH = 60;
   const std::string bar(PBWIDTH, '|');
@@ -507,6 +523,10 @@ void print_progress(const double percentage, const std::string &prefix) {
   fflush(stdout);
 }
 
+/*******************************************************************************
+ * CONTAINERS
+ ******************************************************************************/
+
 bool all_true(const std::vector<bool> x) {
   for (const auto i : x) {
     if (i == false) {
@@ -516,6 +536,10 @@ bool all_true(const std::vector<bool> x) {
 
   return true;
 }
+
+/*******************************************************************************
+ * SAVING AND LOADING
+ ******************************************************************************/
 
 Status save_data(const std::string &save_path,
                  const timestamps_t &ts,

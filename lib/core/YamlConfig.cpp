@@ -4,6 +4,10 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * CONFIG
+ ******************************************************************************/
+
 StatusOr<YamlConfig> YamlConfig::load(const std::string &file_path) {
   if (fs::exists(file_path) == false) {
     return STATUS_ERROR("File not found [%s]!", file_path.c_str());
@@ -54,6 +58,10 @@ StatusOr<YAML::Node> yaml_get_node(const YamlConfig &config,
 int yaml_has_key(const YamlConfig &config, const std::string &key) {
   return yaml_find_node(config, key).IsDefined() ? 1 : 0;
 }
+
+/*******************************************************************************
+ * PARSING
+ ******************************************************************************/
 
 /**
  * Parse the vector of `key` into the Eigen vector `vec`, which has a fixed

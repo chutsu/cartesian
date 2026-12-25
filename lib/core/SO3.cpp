@@ -13,6 +13,10 @@
 namespace cartesian {
 namespace SO3 {
 
+/*******************************************************************************
+ * MAPS
+ ******************************************************************************/
+
 Vec3 log(const Mat3 &R) {
   // The skew-symmetric part of R is sin(theta) * axis, and the trace gives
   // cos(theta). Using atan2 on both stays accurate for tiny angles, where
@@ -80,6 +84,10 @@ Mat3 exp(const Vec3 &w) {
   return Mat3::Identity() + a * wx + b * wx * wx;
 }
 
+/*******************************************************************************
+ * JACOBIANS
+ ******************************************************************************/
+
 Mat3 right_jacobian(const Vec3 &w) {
   // Jr = I - a(theta) W + b(theta) W^2, where W = skew(w)
   //
@@ -122,6 +130,10 @@ Mat3 right_jacobian_inv(const Vec3 &w) {
   const Mat3 W = skew(w);
   return Mat3::Identity() + 0.5 * W + c * W * W;
 }
+
+/*******************************************************************************
+ * HAND-EYE
+ ******************************************************************************/
 
 Mat3 solve_handeye(const std::map<timestamp_t, Mat4> &A,
                    const std::map<timestamp_t, Mat4> &B) {

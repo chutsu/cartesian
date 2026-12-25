@@ -7,6 +7,10 @@
 
 namespace cartesian {
 
+////////////////////////////////////////////////////////////////////////////////
+// SETUP                                                                      //
+////////////////////////////////////////////////////////////////////////////////
+
 Logger::Mode Logger::mode() {
   const char *env = std::getenv("CARTESIAN_VIZ");
   if (env == nullptr) {
@@ -53,6 +57,206 @@ void Logger::set_recording_name(const std::string &recording_name) {
   }
   rec->send_recording_name(recording_name);
 }
+
+////////////////////////////////////////////////////////////////////////////////
+// IMAGE                                                                      //
+////////////////////////////////////////////////////////////////////////////////
+
+void Logger::log_image(const std::string &topic,
+                       const timestamp_t ts,
+                       const cv::Mat &image) {
+  if (active == false) {
+    return;
+  }
+  rec->set_time_timestamp("time", convert_timestamp(ts));
+  rec->log(topic, convert_image(image));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// SCALAR                                                                     //
+////////////////////////////////////////////////////////////////////////////////
+
+void Logger::init_series_line(const std::string &topic,
+                              const Vec3i &color,
+                              const float line_width) {
+  if (active == false) {
+    return;
+  }
+  rerun::Rgba32 rr_color(color.x(), color.y(), color.z());
+  auto series = rerun::SeriesLines().with_colors(rr_color);
+  series = std::move(series).with_names({topic});
+  series = std::move(series).with_widths({line_width});
+  rec->log_static(topic, series);
+}
+
+void Logger::log_scalar(const std::string &topic,
+                        const timestamp_t ts,
+                        const double value) {
+  if (active == false) {
+    return;
+  }
+  rec->set_time_timestamp("time", convert_timestamp(ts));
+  rec->log(topic, rerun::Scalars{value});
+}
+
+void Logger::log_scalar(const std::string &topic,
+                        const std::map<timestamp_t, double> &values) {
+  if (active == false) {
+    return;
+  }
+  for (const auto &[ts, value] : values) {
+    log_scalar(topic, ts, value);
+  }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// LINE                                                                       //
+////////////////////////////////////////////////////////////////////////////////
+
+void Logger::log_line(const std::string &topic,
+                      const std::vector<Vec3> &points,
+                      const Vec3i &color,
+                      const float radii) {
+  if (active == false) {
+    return;
+  }
+  rec->log_static(topic, convert_line(points, color, radii));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// POINTS                                                                     //
+////////////////////////////////////////////////////////////////////////////////
+
+void Logger::log_points(const std::string &topic,
+                        const std::vector<Vec3> &points,
+                        const std::vector<Vec3i> &colors,
+                        const std::vector<double> &radii) {
+  if (active == false) {
+    return;
+  }
+  assert(points.size() == colors.size());
+  rec->log_static(topic, convert_points(points, colors, radii));
+}
+
+void Logger::log_points(const std::string &topic,
+                        const timestamp_t ts,
+                        const std::vector<Vec3> &points,
+                        const std::vector<Vec3i> &colors,
+                        const std::vector<double> &radii) {
+  if (active == false) {
+    return;
+  }
+  assert(points.size() == colors.size());
+  rec->set_time_timestamp("time", convert_timestamp(ts));
+  rec->log(topic, convert_points(points, colors, radii));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// POSE                                                                       //
+////////////////////////////////////////////////////////////////////////////////
+
+void Logger::log_pose(const std::string &topic,
+                      const Mat4 &pose,
+                      const float axis_length) {
+  if (active == false) {
+    return;
+  }
+  rec->log_static(topic, convert_pose(pose, axis_length));
+}
+
+void Logger::log_pose(const std::string &topic,
+                      const timestamp_t ts,
+                      const Mat4 &pose,
+                      const float axis_length) {
+  if (active == false) {
+    return;
+  }
+  rec->set_time_timestamp("time", convert_timestamp(ts));
+  rec->log(topic, convert_pose(pose, axis_length));
+}
+
+void Logger::log_poses(const std::string &topic,
+                       const std::map<timestamp_t, Mat4> &poses,
+                       const float axis_length) {
+  if (active == false) {
+    return;
+  }
+  for (const auto &[ts, pose] : poses) {
+    log_pose(topic, ts, pose, axis_length);
+  }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// TRAJECTORY                                                                 //
+////////////////////////////////////////////////////////////////////////////////
+
+void Logger::log_trajectory(const std::string &topic,
+                            const std::map<timestamp_t, Mat4> &poses,
+                            const Vec3i &color,
+                            const float radii) {
+  if (active == false) {
+    return;
+  }
+  std::vector<Vec3> positions;
+  for (const auto &[ts, pose] : poses) {
+    positions.push_back(tf_trans(pose));
+  }
+  log_line(topic, positions, color, radii);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// CALIBRATION TARGET                                                         //
+////////////////////////////////////////////////////////////////////////////////
+
+void Logger::log_target(const std::string &topic,
+                        const AprilGridConfig &config,
+                        const Mat4 &T_WT) {
+  if (active == false) {
+    return;
+  }
+  std::vector<Vec3> points_data;
+  std::vector<Vec3i> points_colors;
+  std::vector<double> points_radii;
+
+  const auto num_tags = config.tag_rows * config.tag_cols;
+  for (int tag_id = 0; tag_id < num_tags; ++tag_id) {
+    for (int corner_index = 0; corner_index < 4; ++corner_index) {
+      const Vec3 p_T = config.get_object_point(tag_id, corner_index);
+      const Vec3 p_W = tf_point(T_WT, p_T);
+      points_data.push_back(p_W);
+      points_colors.emplace_back(255, 0, 0);
+      points_radii.emplace_back(0.01);
+    }
+  }
+
+  log_pose(topic + "-pose", T_WT, config.tag_size);
+  log_points(topic + "-points", points_data, points_colors, points_radii);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// TEXT                                                                       //
+////////////////////////////////////////////////////////////////////////////////
+
+void Logger::log_text(const std::string &topic, const std::string &text) {
+  if (active == false) {
+    return;
+  }
+  rec->log_static(topic, rerun::TextLog(text));
+}
+
+void Logger::log_text(const std::string &topic,
+                      const timestamp_t ts,
+                      const std::string &text) {
+  if (active == false) {
+    return;
+  }
+  rec->set_time_timestamp("time", convert_timestamp(ts));
+  rec->log(topic, rerun::TextLog(text));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// CONVERSIONS                                                                //
+////////////////////////////////////////////////////////////////////////////////
 
 std::chrono::time_point<std::chrono::system_clock>
 Logger::convert_timestamp(const timestamp_t ts) {
@@ -124,202 +328,6 @@ rerun::LineStrips3D Logger::convert_line(const std::vector<Vec3> &points,
   rerun::LineStrips3D rr_line(rerun_points);
   rr_line = std::move(rr_line).with_colors({rr_color});
   return std::move(rr_line).with_radii({radii});
-}
-
-/******************************************************************************
- * IMAGE
- *****************************************************************************/
-
-void Logger::log_image(const std::string &topic,
-                       const timestamp_t ts,
-                       const cv::Mat &image) {
-  if (active == false) {
-    return;
-  }
-  rec->set_time_timestamp("time", convert_timestamp(ts));
-  rec->log(topic, convert_image(image));
-}
-
-/******************************************************************************
- * SCALAR
- *****************************************************************************/
-
-void Logger::init_series_line(const std::string &topic,
-                              const Vec3i &color,
-                              const float line_width) {
-  if (active == false) {
-    return;
-  }
-  rerun::Rgba32 rr_color(color.x(), color.y(), color.z());
-  auto series = rerun::SeriesLines().with_colors(rr_color);
-  series = std::move(series).with_names({topic});
-  series = std::move(series).with_widths({line_width});
-  rec->log_static(topic, series);
-}
-
-void Logger::log_scalar(const std::string &topic,
-                        const timestamp_t ts,
-                        const double value) {
-  if (active == false) {
-    return;
-  }
-  rec->set_time_timestamp("time", convert_timestamp(ts));
-  rec->log(topic, rerun::Scalars{value});
-}
-
-void Logger::log_scalar(const std::string &topic,
-                        const std::map<timestamp_t, double> &values) {
-  if (active == false) {
-    return;
-  }
-  for (const auto &[ts, value] : values) {
-    log_scalar(topic, ts, value);
-  }
-}
-
-/******************************************************************************
- * LINE
- *****************************************************************************/
-
-void Logger::log_line(const std::string &topic,
-                      const std::vector<Vec3> &points,
-                      const Vec3i &color,
-                      const float radii) {
-  if (active == false) {
-    return;
-  }
-  rec->log_static(topic, convert_line(points, color, radii));
-}
-
-/******************************************************************************
- * POINTS
- *****************************************************************************/
-
-void Logger::log_points(const std::string &topic,
-                        const std::vector<Vec3> &points,
-                        const std::vector<Vec3i> &colors,
-                        const std::vector<double> &radii) {
-  if (active == false) {
-    return;
-  }
-  assert(points.size() == colors.size());
-  rec->log_static(topic, convert_points(points, colors, radii));
-}
-
-void Logger::log_points(const std::string &topic,
-                        const timestamp_t ts,
-                        const std::vector<Vec3> &points,
-                        const std::vector<Vec3i> &colors,
-                        const std::vector<double> &radii) {
-  if (active == false) {
-    return;
-  }
-  assert(points.size() == colors.size());
-  rec->set_time_timestamp("time", convert_timestamp(ts));
-  rec->log(topic, convert_points(points, colors, radii));
-}
-
-/******************************************************************************
- * POSE
- *****************************************************************************/
-
-void Logger::log_pose(const std::string &topic,
-                      const Mat4 &pose,
-                      const float axis_length) {
-  if (active == false) {
-    return;
-  }
-  rec->log_static(topic, convert_pose(pose, axis_length));
-}
-
-void Logger::log_pose(const std::string &topic,
-                      const timestamp_t ts,
-                      const Mat4 &pose,
-                      const float axis_length) {
-  if (active == false) {
-    return;
-  }
-  rec->set_time_timestamp("time", convert_timestamp(ts));
-  rec->log(topic, convert_pose(pose, axis_length));
-}
-
-void Logger::log_poses(const std::string &topic,
-                       const std::map<timestamp_t, Mat4> &poses,
-                       const float axis_length) {
-  if (active == false) {
-    return;
-  }
-  for (const auto &[ts, pose] : poses) {
-    log_pose(topic, ts, pose, axis_length);
-  }
-}
-
-/******************************************************************************
- * TRAJECTORY
- *****************************************************************************/
-
-void Logger::log_trajectory(const std::string &topic,
-                            const std::map<timestamp_t, Mat4> &poses,
-                            const Vec3i &color,
-                            const float radii) {
-  if (active == false) {
-    return;
-  }
-  std::vector<Vec3> positions;
-  for (const auto &[ts, pose] : poses) {
-    positions.push_back(tf_trans(pose));
-  }
-  log_line(topic, positions, color, radii);
-}
-
-/******************************************************************************
- * CALIBRATION TARGET
- *****************************************************************************/
-
-void Logger::log_target(const std::string &topic,
-                        const AprilGridConfig &config,
-                        const Mat4 &T_WT) {
-  if (active == false) {
-    return;
-  }
-  std::vector<Vec3> points_data;
-  std::vector<Vec3i> points_colors;
-  std::vector<double> points_radii;
-
-  const auto num_tags = config.tag_rows * config.tag_cols;
-  for (int tag_id = 0; tag_id < num_tags; ++tag_id) {
-    for (int corner_index = 0; corner_index < 4; ++corner_index) {
-      const Vec3 p_T = config.get_object_point(tag_id, corner_index);
-      const Vec3 p_W = tf_point(T_WT, p_T);
-      points_data.push_back(p_W);
-      points_colors.emplace_back(255, 0, 0);
-      points_radii.emplace_back(0.01);
-    }
-  }
-
-  log_pose(topic + "-pose", T_WT, config.tag_size);
-  log_points(topic + "-points", points_data, points_colors, points_radii);
-}
-
-/******************************************************************************
- * TEXT
- *****************************************************************************/
-
-void Logger::log_text(const std::string &topic, const std::string &text) {
-  if (active == false) {
-    return;
-  }
-  rec->log_static(topic, rerun::TextLog(text));
-}
-
-void Logger::log_text(const std::string &topic,
-                      const timestamp_t ts,
-                      const std::string &text) {
-  if (active == false) {
-    return;
-  }
-  rec->set_time_timestamp("time", convert_timestamp(ts));
-  rec->log(topic, rerun::TextLog(text));
 }
 
 } // namespace cartesian

@@ -147,10 +147,6 @@ static cv::Mat charuco_board_image(const CharucoConfig &config,
   return image;
 }
 
-/******************************************************************************
- * SIM TARGET
- *****************************************************************************/
-
 cv::Mat SimTarget::render(const double margin, const double ppm) const {
   const int m = meters2px(margin, ppm);
   cv::Mat texture;

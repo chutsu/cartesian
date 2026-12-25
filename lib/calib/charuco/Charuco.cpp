@@ -6,10 +6,6 @@
 
 namespace cartesian {
 
-/******************************************************************************
- * CHARUCO
- *****************************************************************************/
-
 Charuco::Charuco(const timestamp_t &ts,
                  const int camera_id,
                  const CharucoConfig &config)

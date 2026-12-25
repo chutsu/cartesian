@@ -6,10 +6,6 @@
 
 namespace cartesian {
 
-/******************************************************************************
- * RENDERER
- *****************************************************************************/
-
 SimRenderer::SimRenderer(const SimRenderer::RenderParams &params,
                          const CameraGeometry &camera)
     : params{params}, resolution{camera.resolution} {

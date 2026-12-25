@@ -6,6 +6,10 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * COST FUNCTION
+ ******************************************************************************/
+
 CeresFactor::CeresFactor(const Factor::Ptr &factor) : factor{factor} {
   set_num_residuals(factor->num_residuals);
   auto block_sizes = mutable_parameter_block_sizes();
@@ -75,6 +79,10 @@ bool CeresFactor::Evaluate(double const *const *params,
 
   return true;
 }
+
+/*******************************************************************************
+ * ROBUST LOSS
+ ******************************************************************************/
 
 RobustLoss ceres_robust_loss(const ceres::LossFunction *loss) {
   if (loss == nullptr) {

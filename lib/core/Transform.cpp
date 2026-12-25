@@ -8,6 +8,10 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * TRANSFORMS
+ ******************************************************************************/
+
 Mat4 tf(const double *params) {
   const Vec3 r{params[0], params[1], params[2]};
   const Quat q{params[6], params[3], params[4], params[5]};
@@ -56,6 +60,37 @@ Vec4 tf_quat_vec(const Mat4 &tf) {
 
 Vec3 tf_trans(const Mat4 &tf) { return tf.block<3, 1>(0, 3); }
 
+Vec3 tf_point(const Mat4 &T, const Vec3 &p) {
+  return (T * p.homogeneous()).head(3);
+}
+
+void pose_diff(const double pose0[7],
+               const double pose1[7],
+               double *dr,
+               double *drot) {
+  assert(pose0 != NULL);
+  assert(pose1 != NULL);
+
+  // dr
+  Eigen::Vector3d dpos;
+  dpos(0) = pose0[0] - pose1[0];
+  dpos(1) = pose0[1] - pose1[1];
+  dpos(2) = pose0[2] - pose1[2];
+  *dr = dpos.norm();
+
+  // dq = q0^-1 * q1, the quaternions of the poses are x y z w
+  const Quat q0{pose0[6], pose0[3], pose0[4], pose0[5]};
+  const Quat q1{pose1[6], pose1[3], pose1[4], pose1[5]};
+  const Quat dq = q0.inverse() * q1;
+
+  // dtheta = 2 * dq.vec(), the small angle approximation
+  *drot = 2.0 * dq.vec().norm();
+}
+
+/*******************************************************************************
+ * PERTURBATIONS AND NOISE
+ ******************************************************************************/
+
 Mat4 tf_perturb_rot(const Mat4 &T, double step_size, const int i) {
   const Mat3 C = tf_rot(T);
   const Vec3 r = tf_trans(T);
@@ -103,32 +138,26 @@ Mat4 tf_perturb(const Mat4 &T, const double dr, const double drot) {
   return T_perturbed;
 }
 
-Vec3 tf_point(const Mat4 &T, const Vec3 &p) {
-  return (T * p.homogeneous()).head(3);
+Mat3 add_noise(const Mat3 &rot, const double n) {
+  const Vec3 rpy_n{randf(-n, n), randf(-n, n), randf(-n, n)};
+  const Vec3 rpy = quat2euler(Quat{rot}) + deg2rad(rpy_n);
+  return euler321(rpy);
 }
 
-void pose_diff(const double pose0[7],
-               const double pose1[7],
-               double *dr,
-               double *drot) {
-  assert(pose0 != NULL);
-  assert(pose1 != NULL);
-
-  // dr
-  Eigen::Vector3d dpos;
-  dpos(0) = pose0[0] - pose1[0];
-  dpos(1) = pose0[1] - pose1[1];
-  dpos(2) = pose0[2] - pose1[2];
-  *dr = dpos.norm();
-
-  // dq = q0^-1 * q1, the quaternions of the poses are x y z w
-  const Quat q0{pose0[6], pose0[3], pose0[4], pose0[5]};
-  const Quat q1{pose1[6], pose1[3], pose1[4], pose1[5]};
-  const Quat dq = q0.inverse() * q1;
-
-  // dtheta = 2 * dq.vec(), the small angle approximation
-  *drot = 2.0 * dq.vec().norm();
+Vec3 add_noise(const Vec3 &pos, const double n) {
+  const Vec3 pos_n{randf(-n, n), randf(-n, n), randf(-n, n)};
+  return pos + pos_n;
 }
+
+Mat4 add_noise(const Mat4 &pose, const double pos_n, const double rot_n) {
+  Vec3 pos = add_noise(tf_trans(pose), pos_n);
+  Mat3 rot = add_noise(tf_rot(pose), rot_n);
+  return tf(rot, pos);
+}
+
+/*******************************************************************************
+ * ROTATIONS
+ ******************************************************************************/
 
 Mat3 rotx(const double theta) {
   Mat3 R;
@@ -325,6 +354,37 @@ Mat3 rvec2rot(const Vec3 &rvec, const double eps) {
   // clang-format on
 }
 
+void imu_init_attitude(const Vec3s w_m,
+                       const Vec3s a_m,
+                       Mat3 &C_WS,
+                       const size_t buffer_size) {
+  // Sample IMU measurements
+  Vec3 sum_angular_vel = Vec3::Zero();
+  Vec3 sum_linear_acc = Vec3::Zero();
+  for (size_t i = 0; i < buffer_size; i++) {
+    sum_angular_vel += w_m[i];
+    sum_linear_acc += a_m[i];
+  }
+
+  // Initialize the initial orientation, so that the estimation
+  // is consistent with the inertial frame.
+  const Vec3 mean_accel = sum_linear_acc / buffer_size;
+  const Vec3 gravity{0.0, 0.0, -9.81};
+  C_WS = vecs2rot(mean_accel, -gravity);
+
+  // Extract roll, pitch and set yaw to 0
+  const Quat q_WS = Quat(C_WS);
+  const Vec3 rpy = quat2euler(q_WS);
+  const double roll = rpy(0);
+  const double pitch = rpy(1);
+  const double yaw = 0.0;
+  C_WS = euler321(Vec3{roll, pitch, yaw});
+}
+
+/*******************************************************************************
+ * QUATERNIONS
+ ******************************************************************************/
+
 Vec3 quat2euler(const Quat &q) {
   const double qw = q.w();
   const double qx = q.x();
@@ -479,50 +539,6 @@ quat_average(const std::vector<Eigen::Quaterniond> &quaternions) {
 
   // Normalize the resulting quaternion
   return average_quaternion.normalized();
-}
-
-Mat3 add_noise(const Mat3 &rot, const double n) {
-  const Vec3 rpy_n{randf(-n, n), randf(-n, n), randf(-n, n)};
-  const Vec3 rpy = quat2euler(Quat{rot}) + deg2rad(rpy_n);
-  return euler321(rpy);
-}
-
-Vec3 add_noise(const Vec3 &pos, const double n) {
-  const Vec3 pos_n{randf(-n, n), randf(-n, n), randf(-n, n)};
-  return pos + pos_n;
-}
-
-Mat4 add_noise(const Mat4 &pose, const double pos_n, const double rot_n) {
-  Vec3 pos = add_noise(tf_trans(pose), pos_n);
-  Mat3 rot = add_noise(tf_rot(pose), rot_n);
-  return tf(rot, pos);
-}
-
-void imu_init_attitude(const Vec3s w_m,
-                       const Vec3s a_m,
-                       Mat3 &C_WS,
-                       const size_t buffer_size) {
-  // Sample IMU measurements
-  Vec3 sum_angular_vel = Vec3::Zero();
-  Vec3 sum_linear_acc = Vec3::Zero();
-  for (size_t i = 0; i < buffer_size; i++) {
-    sum_angular_vel += w_m[i];
-    sum_linear_acc += a_m[i];
-  }
-
-  // Initialize the initial orientation, so that the estimation
-  // is consistent with the inertial frame.
-  const Vec3 mean_accel = sum_linear_acc / buffer_size;
-  const Vec3 gravity{0.0, 0.0, -9.81};
-  C_WS = vecs2rot(mean_accel, -gravity);
-
-  // Extract roll, pitch and set yaw to 0
-  const Quat q_WS = Quat(C_WS);
-  const Vec3 rpy = quat2euler(q_WS);
-  const double roll = rpy(0);
-  const double pitch = rpy(1);
-  const double yaw = 0.0;
-  C_WS = euler321(Vec3{roll, pitch, yaw});
 }
 
 } // namespace cartesian

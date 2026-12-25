@@ -13,6 +13,10 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * PRINTING
+ ******************************************************************************/
+
 void print_shape(const std::string &name, const MatX &A) {
   std::cout << name << ": " << A.rows() << "x" << A.cols() << std::endl;
 }
@@ -76,6 +80,10 @@ void print_quaternion(const std::string &name, const Quat &q) {
   // printf("w:%f, x:%f, y:%f, z:%f\n", q.w(), q.x(), q.y(), q.z());
   printf("w:%.8e, x:%.8e, y:%.8e, z:%.8e\n", q.w(), q.x(), q.y(), q.z());
 }
+
+/*******************************************************************************
+ * CONVERSIONS
+ ******************************************************************************/
 
 std::string array2str(const double *array, const size_t size) {
   std::stringstream os;
@@ -275,16 +283,36 @@ std::string mat2str(const MatX &m,
   return str;
 }
 
-Vec2 normalize(const Vec2 &x) { return x / x.norm(); }
+void load_matrix(const std::vector<double> &x,
+                 const int rows,
+                 const int cols,
+                 MatX &y) {
+  int idx;
 
-Vec3 normalize(const Vec3 &v) { return v / v.norm(); }
+  // Setup
+  idx = 0;
+  y.resize(rows, cols);
 
-double cond(const MatX &A) {
-  Eigen::JacobiSVD<MatX> svd(A);
-  const auto max_sigma = svd.singularValues()(0);
-  const auto min_sigma = svd.singularValues()(svd.singularValues().size() - 1);
-  return max_sigma / min_sigma;
+  // Load matrix
+  for (int i = 0; i < cols; i++) {
+    for (int j = 0; j < rows; j++) {
+      y(j, i) = x[idx];
+      idx++;
+    }
+  }
 }
+
+void load_matrix(const MatX &A, std::vector<double> &x) {
+  for (int i = 0; i < A.cols(); i++) {
+    for (int j = 0; j < A.rows(); j++) {
+      x.push_back(A(j, i));
+    }
+  }
+}
+
+/*******************************************************************************
+ * CREATING AND STACKING
+ ******************************************************************************/
 
 MatX zeros(const int rows, const int cols) { return MatX::Zero(rows, cols); }
 
@@ -320,6 +348,14 @@ MatX dstack(const MatX &A, const MatX &B) {
   C.block(A.rows(), A.cols(), B.rows(), B.cols()) = B;
   return C;
 }
+
+/*******************************************************************************
+ * OPERATIONS
+ ******************************************************************************/
+
+Vec2 normalize(const Vec2 &x) { return x / x.norm(); }
+
+Vec3 normalize(const Vec3 &v) { return v / v.norm(); }
 
 Mat3 skew(const Vec3 &w) {
   const auto x = w.x();
@@ -360,12 +396,6 @@ MatX enforce_psd(const MatX &A) {
   return A_psd;
 }
 
-MatX nullspace(const MatX &A) {
-  Eigen::FullPivLU<MatX> lu(A);
-  MatX A_null_space = lu.kernel();
-  return A_null_space;
-}
-
 bool equals(const MatX &A, const MatX &B) {
   if (A.rows() != B.rows()) {
     return false;
@@ -386,31 +416,21 @@ bool equals(const MatX &A, const MatX &B) {
   return true;
 }
 
-void load_matrix(const std::vector<double> &x,
-                 const int rows,
-                 const int cols,
-                 MatX &y) {
-  int idx;
+/*******************************************************************************
+ * DECOMPOSITIONS
+ ******************************************************************************/
 
-  // Setup
-  idx = 0;
-  y.resize(rows, cols);
-
-  // Load matrix
-  for (int i = 0; i < cols; i++) {
-    for (int j = 0; j < rows; j++) {
-      y(j, i) = x[idx];
-      idx++;
-    }
-  }
+double cond(const MatX &A) {
+  Eigen::JacobiSVD<MatX> svd(A);
+  const auto max_sigma = svd.singularValues()(0);
+  const auto min_sigma = svd.singularValues()(svd.singularValues().size() - 1);
+  return max_sigma / min_sigma;
 }
 
-void load_matrix(const MatX &A, std::vector<double> &x) {
-  for (int i = 0; i < A.cols(); i++) {
-    for (int j = 0; j < A.rows(); j++) {
-      x.push_back(A(j, i));
-    }
-  }
+MatX nullspace(const MatX &A) {
+  Eigen::FullPivLU<MatX> lu(A);
+  MatX A_null_space = lu.kernel();
+  return A_null_space;
 }
 
 MatX pinv(const MatX &A, const double tol) {

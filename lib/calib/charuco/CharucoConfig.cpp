@@ -38,21 +38,13 @@ static const std::map<std::string, DictType> dictionaries{
     {"DICT_APRILTAG_36h11", cv::aruco::DICT_APRILTAG_36h11},
 };
 
-cv::aruco::CharucoBoard charuco_board(const CharucoConfig &config) {
-  const Status status = config.check_dictionary();
-  if (status.ok() == false) {
-    FATAL("%s", status.error.c_str());
-  }
+/*******************************************************************************
+ * CONFIG
+ ******************************************************************************/
 
-  const DictType dict_type = dictionaries.at(config.dictionary);
-  const auto dict = cv::aruco::getPredefinedDictionary(dict_type);
-  const cv::Size size{config.cols, config.rows};
-  const auto square_size = static_cast<float>(config.square_size);
-  const auto marker_size = static_cast<float>(config.marker_size);
-  return cv::aruco::CharucoBoard{size, square_size, marker_size, dict};
-}
-
-// BOARD GEOMETRY //////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////
+// BOARD GEOMETRY                                                             //
+////////////////////////////////////////////////////////////////////////////////
 
 int CharucoConfig::get_num_corners() const { return (rows - 1) * (cols - 1); }
 
@@ -80,7 +72,9 @@ std::map<int, Vec3> CharucoConfig::get_board_points() const {
   return points;
 }
 
-// CALIB TARGET ////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////
+// CALIB TARGET                                                               //
+////////////////////////////////////////////////////////////////////////////////
 
 std::map<int, Vec3> CharucoConfig::get_object_points() const {
   const auto board = charuco_board(*this);
@@ -137,6 +131,24 @@ std::vector<CalibTargetDetector::Ptr> CharucoConfig::create_detectors(
     detectors.push_back(std::make_shared<CharucoDetector>(cfg));
   }
   return detectors;
+}
+
+/*******************************************************************************
+ * BOARD
+ ******************************************************************************/
+
+cv::aruco::CharucoBoard charuco_board(const CharucoConfig &config) {
+  const Status status = config.check_dictionary();
+  if (status.ok() == false) {
+    FATAL("%s", status.error.c_str());
+  }
+
+  const DictType dict_type = dictionaries.at(config.dictionary);
+  const auto dict = cv::aruco::getPredefinedDictionary(dict_type);
+  const cv::Size size{config.cols, config.rows};
+  const auto square_size = static_cast<float>(config.square_size);
+  const auto marker_size = static_cast<float>(config.marker_size);
+  return cv::aruco::CharucoBoard{size, square_size, marker_size, dict};
 }
 
 } // namespace cartesian

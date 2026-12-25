@@ -9,6 +9,10 @@ namespace cartesian {
 /** Parameter indices */
 enum { FX = 0, FY, CX, CY, K1, K2, K3, P1, P2, NUM_PARAMS };
 
+/*******************************************************************************
+ * RADIAL-TANGENTIAL DISTORTION
+ ******************************************************************************/
+
 Vec2 radtan5_distort(const VecX &dist_params, const Vec2 &p) {
   const double k1 = dist_params(0);
   const double k2 = dist_params(1);
@@ -86,6 +90,10 @@ MatX radtan5_params_jacobian(const Vec2 &p) {
   J.row(1) << y * r2, y * r4, y * r6, r2 + 2.0 * y * y, 2.0 * xy;
   return J;
 }
+
+/*******************************************************************************
+ * CAMERA MODEL
+ ******************************************************************************/
 
 std::string BrownConrady5::type() const { return "BrownConrady5"; }
 

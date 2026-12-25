@@ -62,6 +62,10 @@ static int compare_jacobian(const std::string &jac_name,
   return retval;
 }
 
+/*******************************************************************************
+ * FACTOR
+ ******************************************************************************/
+
 Factor::Factor(const std::string &type,
                const std::vector<double *> &param_ptrs,
                const std::vector<ParamBlock::Type> &param_types,

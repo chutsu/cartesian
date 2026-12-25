@@ -97,9 +97,9 @@ Status CalibProblem::load(const std::string &config_path) {
   return {};
 }
 
-/*******************************************************************************
- * SETUP METHODS
- ******************************************************************************/
+////////////////////////////////////////////////////////////////////////////////
+// SETUP METHODS                                                              //
+////////////////////////////////////////////////////////////////////////////////
 
 void CalibProblem::setup_solver() {
   prob_options.manifold_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
@@ -109,9 +109,9 @@ void CalibProblem::setup_solver() {
   problem = std::make_shared<ceres::Problem>(prob_options);
 }
 
-/*******************************************************************************
- * LOAD METHODS
- ******************************************************************************/
+////////////////////////////////////////////////////////////////////////////////
+// LOAD METHODS                                                               //
+////////////////////////////////////////////////////////////////////////////////
 
 Status CalibProblem::load_camera_data(const int camera_id) {
   // Setup the detectors of the calibration targets, per target type
@@ -279,9 +279,9 @@ Status CalibProblem::load_imu_data(const int imu_id) {
   return {};
 }
 
-/*******************************************************************************
- * CAMERA METHODS
- ******************************************************************************/
+////////////////////////////////////////////////////////////////////////////////
+// CAMERA METHODS                                                             //
+////////////////////////////////////////////////////////////////////////////////
 
 Status CalibProblem::add_camera(const int camera_id,
                                 const std::string &camera_model,
@@ -394,9 +394,9 @@ Status CalibProblem::initialize_camera_extrinsics() {
   return CalibInit::initialize_camera_extrinsics(data, cameras, targets);
 }
 
-/*******************************************************************************
- * IMU METHODS
- ******************************************************************************/
+////////////////////////////////////////////////////////////////////////////////
+// IMU METHODS                                                                //
+////////////////////////////////////////////////////////////////////////////////
 
 void CalibProblem::add_imu(const int imu_id,
                            const ImuParams &imu_params,
@@ -426,9 +426,9 @@ ImuGeometry::Ptr &CalibProblem::get_imu_geometry(const int imu_id) {
   return imu_geometries.at(imu_id);
 }
 
-/*******************************************************************************
- * CALIBRATION TARGET METHODS
- ******************************************************************************/
+////////////////////////////////////////////////////////////////////////////////
+// CALIBRATION TARGET METHODS                                                 //
+////////////////////////////////////////////////////////////////////////////////
 
 void CalibProblem::add_target(const CalibTargetConfig &config,
                               const Vec7 &extrinsic) {
@@ -492,9 +492,9 @@ Vec3 &CalibProblem::get_target_point(const int target_id, const int point_id) {
   return target_geometries.at(target_id)->points[point_id];
 }
 
-/*******************************************************************************
- * POSE METHODS
- ******************************************************************************/
+////////////////////////////////////////////////////////////////////////////////
+// POSE METHODS                                                               //
+////////////////////////////////////////////////////////////////////////////////
 
 void CalibProblem::add_pose(const timestamp_t ts, const Mat4 &pose) {
   timestamps.insert(ts);
@@ -509,9 +509,9 @@ double *CalibProblem::get_pose_ptr(const timestamp_t ts) {
   return poses.at(ts).data();
 }
 
-/*******************************************************************************
- * VELOCITY AND IMU BIASES METHODS
- ******************************************************************************/
+////////////////////////////////////////////////////////////////////////////////
+// VELOCITY AND IMU BIASES METHODS                                            //
+////////////////////////////////////////////////////////////////////////////////
 
 void CalibProblem::add_velocity(const timestamp_t ts, const Vec3 &v_WS) {
   velocities[ts] = v_WS;
@@ -537,9 +537,9 @@ double *CalibProblem::get_bias_gyr_ptr(const timestamp_t ts) {
   return imu_biases.at(ts).bias_gyr.data();
 }
 
-/*****************************************************************************
- * TIME-DELAY METHODS
- ****************************************************************************/
+////////////////////////////////////////////////////////////////////////////////
+// TIME-DELAY METHODS                                                         //
+////////////////////////////////////////////////////////////////////////////////
 
 void CalibProblem::add_time_delay() {
   if (time_delay_added) {
@@ -556,9 +556,9 @@ void CalibProblem::add_time_delay() {
 
 double *CalibProblem::get_time_delay_ptr() { return &time_delay; }
 
-/*******************************************************************************
- * CERES
- ******************************************************************************/
+////////////////////////////////////////////////////////////////////////////////
+// CERES                                                                      //
+////////////////////////////////////////////////////////////////////////////////
 
 ceres::ResidualBlockId
 CalibProblem::add_residual_block(const Factor::Ptr &factor) {
@@ -572,9 +572,9 @@ void CalibProblem::remove_residual_block(const ceres::ResidualBlockId id) {
   cost_functions.erase(id);
 }
 
-/*******************************************************************************
- * MISC METHODS
- ******************************************************************************/
+////////////////////////////////////////////////////////////////////////////////
+// MISC METHODS                                                               //
+////////////////////////////////////////////////////////////////////////////////
 
 void CalibProblem::print_settings(FILE *fp) const {
   fprintf(fp, "settings:\n");

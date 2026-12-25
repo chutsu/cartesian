@@ -12,6 +12,10 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * IMAGES
+ ******************************************************************************/
+
 cv::Mat gray2rgb(const cv::Mat &image) {
   const int image_height = image.rows;
   const int image_width = image.cols;
@@ -60,6 +64,10 @@ std::string cvtype2str(const int cvtype) {
 
   return r;
 }
+
+/*******************************************************************************
+ * KEYPOINTS
+ ******************************************************************************/
 
 std::vector<cv::Point2f> kps2pts(const std::vector<cv::KeyPoint> &kps) {
   std::vector<cv::Point2f> pts;
@@ -149,6 +157,10 @@ spread_keypoints(const cv::Mat &image,
 
   return kps_filtered;
 }
+
+/*******************************************************************************
+ * TRACKING
+ ******************************************************************************/
 
 void inlier_stats(const std::vector<uchar> inliers,
                   size_t &num_inliers,

@@ -7,6 +7,7 @@
 #include "CheckerboardConfig.hpp"
 
 namespace cartesian {
+
 /**
  * Checkerboard, the corners detected in an image of the board
  *

@@ -5,9 +5,11 @@
 
 #include <Eigen/Dense>
 
-#include "Logger.hpp"
-
 namespace cartesian {
+
+/*******************************************************************************
+ * PLANES
+ ******************************************************************************/
 
 Plane::Plane(const Vec3 &normal_, const double d_) : normal{normal_}, d{d_} {}
 
@@ -19,6 +21,10 @@ Plane::Plane(const Vec3 &p1, const Vec3 &p2, const Vec3 &p3) {
 }
 
 double Plane::dist(const Vec3 &p) const { return std::abs(normal.dot(p) + d); }
+
+/*******************************************************************************
+ * FITTING
+ ******************************************************************************/
 
 Plane plane_ransac(const std::vector<Vec3> &pts,
                    const int iterations,
@@ -77,4 +83,4 @@ Plane plane_refine(const std::vector<Vec3> &inliers) {
   return Plane{normal, d};
 }
 
-}
+} // namespace cartesian

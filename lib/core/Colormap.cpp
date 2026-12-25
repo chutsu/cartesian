@@ -4,6 +4,7 @@
 
 namespace cartesian {
 namespace colormap {
+
 namespace internal {
 
 struct Rgb {
@@ -29,6 +30,10 @@ Vec3i lerp_lut(const Rgb *lut, const int n, const double t) {
 }
 
 } // namespace internal
+
+/*******************************************************************************
+ * COLORMAPS
+ ******************************************************************************/
 
 Vec3i jet(const double t) {
   const double t_clamped = std::clamp(t, 0.0, 1.0);

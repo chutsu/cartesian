@@ -45,6 +45,10 @@ static VecX init_intrinsic(const CameraModel &model,
   return intrinsic;
 }
 
+/*******************************************************************************
+ * CAMERA
+ ******************************************************************************/
+
 CameraGeometry::CameraGeometry(const int camera_id,
                                const std::string &model,
                                const Vec2i &resolution,
@@ -102,6 +106,10 @@ Vec3 CameraGeometry::unit_ray(const Vec2 &x) const {
 Vec2 CameraGeometry::undistort(const Vec2 &z) const {
   return camera_model->undistort(intrinsic, z);
 }
+
+/*******************************************************************************
+ * EVALUATION
+ ******************************************************************************/
 
 /** Difference between the estimated and ground truth projections [px] */
 void model_error(const CameraGeometry &gt,

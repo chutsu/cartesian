@@ -13,6 +13,10 @@
 - Function signatures with many parameters may wrap, one parameter per line.
   Keep the parameter names short and meaningful instead of renaming them for
   the sake of the width.
+- Leave a blank line after the line that opens a namespace,
+  `namespace cartesian {`, unless the next line opens a nested namespace,
+  `namespace SE3 {`, then the blank line follows the last of them. Close a
+  namespace with a comment, `} // namespace cartesian`.
 
 ## Headers
 
@@ -88,6 +92,24 @@ of the class describes it and has the examples instead, see below.
   class. Keep the declarations of a group together under its block, move a
   declaration and its docstring to its group if needed, but do not reorder
   the members of a class.
+- Inside a class, group the members with section comments of `/`s instead,
+  three lines that end at column 80, at the indentation of the members: a
+  line of `/`s, `// NAME` padded with spaces to a closing `//`, and a line of
+  `/`s:
+
+      struct CalibProblem {
+        ////////////////////////////////////////////...
+        // CAMERA METHODS                           ...//
+        ////////////////////////////////////////////...
+
+  They are not part of the contents of the header.
+- The `.cpp` file of a header has the same section blocks as the header, with
+  the same names and in the same order: the `*` blocks of the groups of the
+  contents around their definitions, and the `/` blocks of the methods of a
+  class around the definitions of the methods, at the namespace level. A
+  group without definitions in the `.cpp`, e.g. of macros, type aliases, data
+  members or inline functions, has no block there. The `.cpp` of a header
+  with only one class has no `*` blocks.
 - When you add, remove or rename a free function, a class or a macro, update
   the contents, the section blocks and the examples that use it.
 
