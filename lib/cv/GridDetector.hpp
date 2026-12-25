@@ -13,6 +13,13 @@ namespace cartesian {
  * grid over the image, so that the keypoints spread over the image. A cell
  * holds at most `max_keypoints / (grid_rows * grid_cols)` keypoints, the
  * keypoints of the previous frame count towards it.
+ *
+ *     GridDetector detector; // Or GridDetector{cv::ORB::create()}
+ *     detector.max_keypoints = 200;
+ *
+ *     // The keypoints of the previous frame count in their cells
+ *     std::vector<cv::KeyPoint> kps_new;
+ *     detector.detect(image, kps_new, kps_prev);
  */
 struct GridDetector {
   int max_keypoints = 100;

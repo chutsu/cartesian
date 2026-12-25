@@ -7,6 +7,15 @@
 
 namespace cartesian {
 
+/**
+ * RANSAC rejection of the outlier matches of keypoints between two images, with
+ * the epipolar constraint of the undistorted keypoints. The matches are of the
+ * same camera at two times, or of two cameras of a stereo pair.
+ *
+ *     std::vector<uchar> inliers;
+ *     Ransac::filter(camera, kps_km1, kps_k, inliers);
+ *     filter_outliers(kps_km1, kps_k, inliers); // See OpenCv.hpp
+ */
 struct Ransac {
   Ransac() = delete;
 

@@ -33,6 +33,18 @@ namespace cartesian {
  * With `window_size` set, only the latest frames are optimized. The frame that
  * leaves the window is marginalized into a prior (`marginalize`), or else the
  * oldest frame in the window is held fixed.
+ *
+ *     Swf swf;
+ *     swf.window_size = 30; // Optimize the last 30 frames
+ *     swf.add_camera(0, "BrownConrady4", res, intrinsic, tf_vec(T_SC0));
+ *     swf.add_imu(0, imu_params, tf_vec());
+ *
+ *     // The measurements in time order
+ *     swf.add_imu_measurement(ts, acc, gyr);
+ *     swf.add_camera_frame(ts, 0, image);
+ *     ...
+ *     swf.solve();
+ *     const Mat4 T_WC0 = swf.get_camera_pose(ts, 0);
  */
 struct Swf {
   /*****************************************************************************

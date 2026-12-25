@@ -8,7 +8,19 @@
 
 namespace cartesian {
 
-/** A feature tracked through the frames of one camera */
+/**
+ * A feature tracked through the frames of one camera: its keypoint in each
+ * frame, by timestamp, and the point it measures once there is one.
+ *
+ *     // The point of the track, if there is enough parallax
+ *     Vec3 p_W;
+ *     const double min_parallax_deg = 1.0;
+ *     const double max_reproj_error = 3.0; // [px]
+ *     if (track.triangulate(camera, T_WC_first, T_WC_last, min_parallax_deg,
+ *                           max_reproj_error, p_W)) {
+ *       ...
+ *     }
+ */
 struct FeatureTrack {
   int camera_id = -1;   // Camera that tracks the feature
   size_t track_id = -1; // Id of the track, unique within its camera

@@ -33,6 +33,12 @@ namespace cartesian {
  * The pixel coordinates are subpixel, like cv::KeyPoint. The cells are the
  * same as the ones GridDetector detects in, [k * cell_w, (k + 1) * cell_w), a
  * keypoint outside of the image counts in the nearest cell.
+ *
+ *     FeatureGrid grid{image.cols, image.rows}; // 3 x 4 cells by default
+ *     for (const auto &kp : kps) {
+ *       grid.add(kp.pt.x, kp.pt.y);
+ *     }
+ *     const int n = grid.count(grid.cell_index(x, y));
  */
 struct FeatureGrid {
   int image_width;

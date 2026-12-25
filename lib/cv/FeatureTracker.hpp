@@ -9,7 +9,18 @@
 
 namespace cartesian {
 
-/** Feature tracker of one camera */
+/**
+ * Feature tracker of one camera: tracks the features of the previous image into
+ * the next one with optical flow, rejects the outliers with RANSAC, and detects
+ * new features with a `GridDetector` when too few are tracked.
+ *
+ *     FeatureTracker tracker;
+ *     tracker.track_features(ts, image, camera, 100); // At most 100 features
+ *     for (const size_t track_id : tracker.tracking) {
+ *       const FeatureTrack &track = tracker.tracks.at(track_id);
+ *       ...
+ *     }
+ */
 struct FeatureTracker {
   GridDetector detector;
   cv::Mat image_km1;
