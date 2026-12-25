@@ -102,6 +102,7 @@ add_library(
   lib/factors/Factor.cpp
   lib/factors/GnssFactor.cpp
   lib/factors/ImuFactor.cpp
+  lib/factors/LidarPlaneFactor.cpp
   lib/factors/MarginalizationFactor.cpp
   lib/factors/ParamBlock.cpp
   # ceres
@@ -241,6 +242,7 @@ add_executable(unittests
   tests/factors/TestCameraFactor.cpp
   tests/factors/TestGnssFactor.cpp
   tests/factors/TestImuFactor.cpp
+  tests/factors/TestLidarPlaneFactor.cpp
   tests/factors/TestMarginalizationFactor.cpp
   tests/factors/TestParamBlock.cpp
   # ceres

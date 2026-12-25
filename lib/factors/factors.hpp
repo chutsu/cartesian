@@ -13,6 +13,7 @@
  * - Factor.hpp: Base of the factors
  * - GnssFactor.hpp: Antenna position and baseline heading
  * - ImuFactor.hpp: Preintegrated IMU measurements between two states
+ * - LidarPlaneFactor.hpp: Distance of a LiDAR point to a target plane
  * - MarginalizationFactor.hpp: Prior of marginalized parameters
  * - ParamBlock.hpp: Types of the parameter blocks
  */
@@ -24,5 +25,6 @@
 #include "Factor.hpp"
 #include "GnssFactor.hpp"
 #include "ImuFactor.hpp"
+#include "LidarPlaneFactor.hpp"
 #include "MarginalizationFactor.hpp"
 #include "ParamBlock.hpp"
