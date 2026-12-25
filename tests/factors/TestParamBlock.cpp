@@ -86,6 +86,7 @@ TEST(ParamBlock, sizes) {
                                {ParamBlock::BIAS_ACC, 3, 3},
                                {ParamBlock::BIAS_GYR, 3, 3},
                                {ParamBlock::LEVER_ARM, 3, 3},
+                               {ParamBlock::BASELINE, 3, 3},
                                {ParamBlock::TIME_DELAY, 1, 1},
                                {ParamBlock::INTRINSIC8, 8, 8},
                                {ParamBlock::INTRINSIC9, 9, 9}};
@@ -101,6 +102,7 @@ TEST(ParamBlock, vector_types_plus_minus) {
                                     ParamBlock::BIAS_ACC,
                                     ParamBlock::BIAS_GYR,
                                     ParamBlock::LEVER_ARM,
+                                    ParamBlock::BASELINE,
                                     ParamBlock::TIME_DELAY,
                                     ParamBlock::INTRINSIC8,
                                     ParamBlock::INTRINSIC9};

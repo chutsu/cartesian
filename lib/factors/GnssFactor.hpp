@@ -13,11 +13,12 @@ namespace cartesian {
  * A measurement `z_W` of the position of the gnss antenna in the world frame
  * and, optionally, a measurement `z_h` of the heading of the baseline between
  * two gnss antennas. The antenna sits at `r_BA` in the body frame (the lever
- * arm) and the baseline points along `b_B` in the body frame (the body x axis
- * by default). The heading is the angle of the baseline in the world xy
+ * arm) and the baseline points along `b_B` in the body frame. The heading is the angle of the baseline in the world xy
  * plane, counter-clockwise from the world x axis. The factor constrains the
- * pose `T_WB` and the lever arm `r_BA`, a `ParamBlock::LEVER_ARM`, set it
- * constant in the problem to keep it fixed:
+ * pose `T_WB`, the lever arm `r_BA`, a `ParamBlock::LEVER_ARM`, and with a
+ * heading the baseline `b_B`, a `ParamBlock::BASELINE`. Set them constant in
+ * the problem to keep them fixed. The heading does not depend on the length
+ * of `b_B`, so its length is not observable:
  *
  *   d = C_WB * b_B
  *   e = sqrt_info * [r_WB + C_WB * r_BA - z_W; atan2(d_y, d_x) - z_h]
@@ -30,9 +31,6 @@ namespace cartesian {
  */
 struct GnssFactor : Factor {
   using Ptr = std::shared_ptr<GnssFactor>;
-
-  // Config
-  Vec3 b_B; // Baseline direction in the body frame
 
   // Measurement
   Vec3 z_W;                  // Measured antenna position in the world frame [m]
@@ -48,7 +46,6 @@ struct GnssFactor : Factor {
              const std::vector<ParamBlock::Type> &param_types,
              const Vec3 &z_W,
              const std::optional<double> &z_h,
-             const Vec3 &b_B,
              const MatX &covar);
 
   /** Create the position factor of the pose `T_WB` and lever arm `r_BA` */
@@ -57,12 +54,12 @@ struct GnssFactor : Factor {
                                 const Vec3 &z_W,
                                 const Mat3 &covar = Mat3::Identity());
 
-  /** Create the position and heading factor of `T_WB` and `r_BA` */
+  /** Create the position and heading factor of `T_WB`, `r_BA` and `b_B` */
   static GnssFactor::Ptr create(double *T_WB,
                                 double *r_BA,
+                                double *b_B,
                                 const Vec3 &z_W,
                                 const double z_h,
-                                const Vec3 &b_B = Vec3{1.0, 0.0, 0.0},
                                 const Mat4 &covar = Mat4::Identity());
 
   /** Get covariance matrix */

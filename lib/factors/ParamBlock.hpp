@@ -17,6 +17,7 @@ struct ParamBlock {
     BIAS_ACC,  ///< Accelerometer bias (3)
     BIAS_GYR,  ///< Gyroscope bias (3)
     LEVER_ARM, ///< Sensor position in the body frame, e.g. gnss antenna (3)
+    BASELINE,  ///< Direction between two sensors in the body frame (3)
 
     // Scalars
     TIME_DELAY, ///< Time delay of the camera w.r.t. the imu (1)
