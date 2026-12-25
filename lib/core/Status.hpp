@@ -3,6 +3,19 @@
 /**
  * Status: errors at runtime, returned instead of thrown.
  *
+ * Contents:
+ *
+ * - Macros:
+ *   - `STATUS_ERROR`: Error status with a printf style message
+ *   - `RETURN_IF_ERROR`: Return the error of a Status or StatusOr
+ *
+ * - Types:
+ *   - `Status`: Outcome of an operation, ok or an error message
+ *
+ * - Functions:
+ *   - `status_error`: Error status of STATUS_ERROR
+ *   - `get_status`: Status of a Status, for RETURN_IF_ERROR
+ *
  * A function that can fail at runtime, for example on a missing file or a bad
  * config, returns a `Status`. It is ok without an error message:
  *
@@ -34,6 +47,10 @@
 
 #include "Macros.hpp"
 
+/*******************************************************************************
+ * MACROS
+ ******************************************************************************/
+
 /** Error status, the message `M` is formatted like `printf` */
 #define STATUS_ERROR(M, ...)                                                   \
   ::cartesian::status_error(__FILENAME__, __LINE__, M, ##__VA_ARGS__)
@@ -50,6 +67,10 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * TYPES
+ ******************************************************************************/
+
 /**
  * Outcome of an operation that can fail at runtime, for example reading a
  * file, a config or a dataset. A failure is an error message, a status without
@@ -62,6 +83,10 @@ struct [[nodiscard]] Status {
   /** Ok if there is no error */
   bool ok() const { return error.empty(); }
 };
+
+/*******************************************************************************
+ * FUNCTIONS
+ ******************************************************************************/
 
 /** Error status with the `printf` style message `fmt`, see `STATUS_ERROR` */
 Status status_error(const char *file, const int line, const char *fmt, ...)

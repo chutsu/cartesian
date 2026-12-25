@@ -1,5 +1,70 @@
 #pragma once
 
+/**
+ * LinearAlgebra: creating, stacking, converting and printing matrices, and
+ * rank, null space, pseudo inverse and Schur complement.
+ *
+ * Contents:
+ *
+ * - Printing:
+ *   - `print_shape`: Print the rows and cols of a matrix or vector
+ *   - `print_array`: Print an array
+ *   - `print_vector`: Print a vector
+ *   - `print_matrix`: Print a matrix
+ *   - `print_quaternion`: Print a quaternion
+ *
+ * - Conversions:
+ *   - `array2str`: Array to a string
+ *   - `array2vec`: Array to a vector
+ *   - `vec2array`: Vector to an array
+ *   - `mat2array`: Matrix to an array
+ *   - `quat2array`: Quaternion to an array
+ *   - `mat2vec`: Rows or columns of a matrix
+ *   - `mat2vec3`: Rows or columns of a matrix as 3D vectors
+ *   - `mat2vec2`: Rows or columns of a matrix as 2D vectors
+ *   - `vecs2mat`: 3D vectors to homogeneous columns of a matrix
+ *   - `vec2str`: Vector to a string, "[1, 2, 3]"
+ *   - `arr2str`: Array to a string
+ *   - `mat2str`: Matrix to a string
+ *   - `load_matrix`: Matrix from and to column major values
+ *
+ * - Creating and stacking:
+ *   - `zeros`: Matrix of zeros
+ *   - `eye`: Identity matrix
+ *   - `ones`: Matrix of ones
+ *   - `hstack`: Stack matrices side by side
+ *   - `vstack`: Stack matrices on top of each other
+ *   - `dstack`: Block diagonal matrix
+ *
+ * - Operations:
+ *   - `normalize`: Vector of unit length
+ *   - `skew`: Skew symmetric matrix, skew(w) * v = w x v
+ *   - `skewsq`: Square of the skew symmetric matrix
+ *   - `enforce_psd`: Symmetric matrix with a positive diagonal
+ *   - `equals`: Compare matrices within 1e-4
+ *
+ * - Decompositions:
+ *   - `cond`: Condition number
+ *   - `nullspace`: Null space
+ *   - `pinv`: Pseudo inverse
+ *   - `rank`: Rank
+ *   - `full_rank`: Check the rank is full
+ *   - `schurs_complement`: Marginalize parameters with the Schur complement
+ *
+ * Examples:
+ *
+ *     const MatX A = zeros(2, 3);      // Also eye(), ones()
+ *     const MatX B = hstack(A, ones(2, 1)); // Also vstack(), dstack()
+ *     const Mat3 S = skew(w);          // S * v = w.cross(v)
+ *
+ *     rank(A);
+ *     const MatX N = nullspace(A);     // A * N = 0
+ *     const MatX A_pinv = pinv(A);
+ *
+ *     print_matrix("A", A);
+ *     const std::string s = vec2str(v); // "[1, 2, 3]"
+ */
+
 #include <iomanip>
 #include <limits>
 #include <sstream>
@@ -9,6 +74,10 @@
 #include "DataType.hpp"
 
 namespace cartesian {
+
+/*******************************************************************************
+ * PRINTING
+ ******************************************************************************/
 
 /**
  * Print shape of a matrix
@@ -58,6 +127,10 @@ void print_matrix(const std::string &name,
  * Print quaternion `q` with a `name`.
  */
 void print_quaternion(const std::string &name, const Quat &q);
+
+/*******************************************************************************
+ * CONVERSIONS
+ ******************************************************************************/
 
 /**
  * Array to string
@@ -222,19 +295,29 @@ std::string mat2str(const MatX &m,
                     const bool max_digits = false);
 
 /**
- * Normalize vector x
+ * Load std::vector of doubles to an Eigen::Matrix
+ *
+ * @param[in] x Matrix values
+ * @param[in] rows Number of matrix rows
+ * @param[in] cols Number of matrix colums
+ * @param[out] y Output matrix
  */
-Vec2 normalize(const Vec2 &x);
+void load_matrix(const std::vector<double> &x,
+                 const int rows,
+                 const int cols,
+                 MatX &y);
 
 /**
- * Normalize vector `v`.
+ * Load an Eigen::Matrix into a std::vector of doubles
+ *
+ * @param[in] A Matrix
+ * @param[out] x Output vector of matrix values
  */
-Vec3 normalize(const Vec3 &v);
+void load_matrix(const MatX &A, std::vector<double> &x);
 
-/**
- * Condition number of `A`.
- */
-double cond(const MatX &A);
+/*******************************************************************************
+ * CREATING AND STACKING
+ ******************************************************************************/
 
 /**
  * Zeros-matrix
@@ -314,6 +397,20 @@ MatX vstack(const MatX &A, const MatX &B);
  */
 MatX dstack(const MatX &A, const MatX &B);
 
+/*******************************************************************************
+ * OPERATIONS
+ ******************************************************************************/
+
+/**
+ * Normalize vector x
+ */
+Vec2 normalize(const Vec2 &x);
+
+/**
+ * Normalize vector `v`.
+ */
+Vec3 normalize(const Vec3 &v);
+
 /**
  * Skew symmetric-matrix
  *
@@ -339,38 +436,26 @@ Mat3 skewsq(const Vec3 &w);
 MatX enforce_psd(const MatX &A);
 
 /**
+ * Check if two matrices `A` and `B` are equal.
+ */
+bool equals(const MatX &A, const MatX &B);
+
+/*******************************************************************************
+ * DECOMPOSITIONS
+ ******************************************************************************/
+
+/**
+ * Condition number of `A`.
+ */
+double cond(const MatX &A);
+
+/**
  * Null-space of A
  *
  * @param A Input matrix
  * @returns Null space of A
  */
 MatX nullspace(const MatX &A);
-
-/**
- * Check if two matrices `A` and `B` are equal.
- */
-bool equals(const MatX &A, const MatX &B);
-
-/**
- * Load std::vector of doubles to an Eigen::Matrix
- *
- * @param[in] x Matrix values
- * @param[in] rows Number of matrix rows
- * @param[in] cols Number of matrix colums
- * @param[out] y Output matrix
- */
-void load_matrix(const std::vector<double> &x,
-                 const int rows,
-                 const int cols,
-                 MatX &y);
-
-/**
- * Load an Eigen::Matrix into a std::vector of doubles
- *
- * @param[in] A Matrix
- * @param[out] x Output vector of matrix values
- */
-void load_matrix(const MatX &A, std::vector<double> &x);
 
 /** Pseudo Inverse via SVD **/
 MatX pinv(const MatX &A, const double tol = 1e-4);

@@ -1,5 +1,44 @@
 #pragma once
 
+/**
+ * DataType: the types of the project, Eigen vectors and matrices of doubles,
+ * their std::vectors, timestamps in nanoseconds and the filesystem alias.
+ *
+ * Contents:
+ *
+ * - Timestamps:
+ *   - `timestamp_t`: Timestamp [ns]
+ *   - `timestamps_t`: Timestamps
+ *
+ * - Vectors:
+ *   - `Vec2` ... `Vec9`, `VecX`, `Vec<N>`: Vectors of doubles
+ *   - `Vec2i` ... `Vec9i`, `VecXi`: Vectors of integers
+ *   - `Vec2s` ... `VecXs`: std::vectors of vectors
+ *
+ * - Matrices:
+ *   - `Mat2`, `Mat3`, `Mat4`, `Mat6`, `Mat34`, `MatX`, `Mat<R, C>`: Matrices
+ *   - `MatXRowMajor`: Matrix in row major order
+ *   - `Mat2s` ... `MatXs`: std::vectors of matrices
+ *
+ * - Rotations:
+ *   - `Quat`: Quaternion, w x y z
+ *   - `Quats`: Quaternions
+ *   - `AngleAxis`: Rotation of an angle around an axis
+ *
+ * - Other:
+ *   - `ArrayX`: Array of doubles
+ *   - `fs`: std::filesystem
+ *
+ * Examples:
+ *
+ *     const Vec3 p{1.0, 2.0, 3.0};     // Vec2 ... Vec9, VecX, Vec2i ...
+ *     const Mat4 T = Mat4::Identity(); // Mat2, Mat3, Mat4, Mat6, MatX
+ *     Vec3s points{p};                 // std::vector<Vec3>
+ *     const Quat q{1.0, 0.0, 0.0, 0.0}; // w x y z
+ *     const timestamp_t ts = 1403636579763555584; // [ns]
+ *     const fs::path dir = fs::temp_directory_path();
+ */
+
 #include <cstdint>
 #include <filesystem>
 #include <vector>
@@ -9,14 +48,16 @@
 
 namespace cartesian {
 
-namespace fs = std::filesystem;
-
-// -- TIMESTAMP ----------------------------------------------------------------
+/*******************************************************************************
+ * TIMESTAMPS
+ ******************************************************************************/
 
 typedef int64_t timestamp_t;
 typedef std::vector<timestamp_t> timestamps_t;
 
-// -- VECTOR ------------------------------------------------------------------
+/*******************************************************************************
+ * VECTORS
+ ******************************************************************************/
 
 using Vec2i = Eigen::Matrix<int, 2, 1>;
 using Vec3i = Eigen::Matrix<int, 3, 1>;
@@ -51,7 +92,9 @@ using VecXs = std::vector<VecX>;
 template <int LENGTH, Eigen::StorageOptions STRIDE_TYPE = Eigen::ColMajor>
 using Vec = Eigen::Matrix<double, LENGTH, 1, STRIDE_TYPE>;
 
-// -- MATRIX -------------------------------------------------------------------
+/*******************************************************************************
+ * MATRICES
+ ******************************************************************************/
 
 using Mat2 = Eigen::Matrix<double, 2, 2>;
 using Mat3 = Eigen::Matrix<double, 3, 3>;
@@ -73,11 +116,19 @@ template <int ROWS,
           Eigen::StorageOptions STRIDE_TYPE = Eigen::ColMajor>
 using Mat = Eigen::Matrix<double, ROWS, COLS, STRIDE_TYPE>;
 
-// -- GEOMETRY -----------------------------------------------------------------
+/*******************************************************************************
+ * ROTATIONS
+ ******************************************************************************/
 
 using Quat = Eigen::Quaternion<double>;
 using Quats = std::vector<Quat>;
 using AngleAxis = Eigen::AngleAxis<double>;
+
+/*******************************************************************************
+ * OTHER
+ ******************************************************************************/
+
 using ArrayX = Eigen::Array<double, Eigen::Dynamic, 1>;
+namespace fs = std::filesystem;
 
 } // namespace cartesian

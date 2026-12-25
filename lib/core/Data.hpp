@@ -1,5 +1,81 @@
 #pragma once
 
+/**
+ * Data: binary parsing, CSV files, container helpers and saving / loading
+ * poses and measurements.
+ *
+ * Contents:
+ *
+ * - Binary parsing:
+ *   - `int8`: Signed 8 bit integer at an offset of a buffer
+ *   - `uint8`: Unsigned 8 bit integer at an offset of a buffer
+ *   - `int16`: Signed 16 bit little endian integer
+ *   - `uint16`: Unsigned 16 bit little endian integer
+ *   - `int32`: Signed 32 bit little endian integer
+ *   - `uint32`: Unsigned 32 bit little endian integer
+ *
+ * - Strings:
+ *   - `malloc_string`: Copy of a C string, to free
+ *   - `replace`: Replace the matches of a regex in a string
+ *
+ * - CSV files:
+ *   - `csv_rows`: Number of rows of a CSV file
+ *   - `csv_cols`: Number of columns of a CSV file
+ *   - `csv_fields`: Field names of the header of a CSV file
+ *   - `csv_data`: Values of a CSV file as a 2D array
+ *   - `load_iarrays`: Integer arrays of a CSV file
+ *   - `load_darrays`: Double arrays of a CSV file
+ *   - `csv2mat`: Load a CSV file into a matrix
+ *   - `csv2vec`: Load a CSV file of one column into a vector
+ *   - `mat2csv`: Save a matrix to a CSV file
+ *   - `vec2csv`: Save 3D vectors to a CSV file
+ *   - `ts2csv`: Save timestamps to a CSV file
+ *
+ * - Progress:
+ *   - `print_progress`: Print a progress bar
+ *
+ * - Containers:
+ *   - `all_true`: Check that all the values are true
+ *   - `pop_front`: Remove the first element of a vector
+ *   - `extend`: Append a vector to another
+ *   - `slice`: Elements m to n of a vector, n included
+ *   - `lookup`: Pointer to the value of a key in a map, or nullptr
+ *   - `set_union`: Union of two sets
+ *   - `set_diff`: Difference of two sets
+ *   - `set_symmetric_diff`: Symmetric difference of two sets
+ *   - `intersection`: Elements found in all the vectors
+ *   - `ordered_set_t`: Set that keeps the order of insertion
+ *
+ * - Saving and loading:
+ *   - `save_data`: Save timestamped 3D vectors or quaternions
+ *   - `save_features`: Save 3D points
+ *   - `save_poses`: Save timestamped poses
+ *   - `save_extrinsics`: Save an extrinsic pose
+ *   - `save_imu_data`: Save timestamped IMU measurements
+ *   - `load_pose`: Load the first pose of a poses file
+ *   - `load_poses`: Load timestamped poses
+ *
+ * Examples:
+ *
+ *     // Little endian values of a byte buffer
+ *     const uint16_t x = uint16(buf, 0);
+ *
+ *     // CSV files to and from matrices
+ *     MatX A;
+ *     if (csv2mat("data.csv", true, A) != 0) { ... } // true: skip the header
+ *     mat2csv("out.csv", A);
+ *
+ *     // Containers
+ *     pop_front(vec);                  // Keeps the order
+ *     const V *v = lookup(map, key);   // nullptr if the key is missing
+ *     set_diff(a, b);                  // Of sets or sorted vectors
+ *
+ *     // Poses, "ts,rx,ry,rz,qx,qy,qz,qw" lines after a header
+ *     RETURN_IF_ERROR(save_poses("poses.csv", timestamps, poses));
+ *     RETURN_IF_ERROR(load_poses("poses.csv", timestamps, poses));
+ *     ASSIGN_OR_RETURN(const Mat4 T, load_pose("pose.csv"));
+ */
+
 #include <algorithm>
 #include <deque>
 #include <iterator>
@@ -15,6 +91,10 @@
 #include "StatusOr.hpp"
 
 namespace cartesian {
+
+/*******************************************************************************
+ * BINARY PARSING
+ ******************************************************************************/
 
 /**
  * Convert bytes to signed 8bit number
@@ -46,6 +126,10 @@ int32_t int32(const uint8_t *data, const size_t offset);
  */
 uint32_t uint32(const uint8_t *data, const size_t offset);
 
+/*******************************************************************************
+ * STRINGS
+ ******************************************************************************/
+
 /**
  * Allocate memory for a C-style string
  */
@@ -57,6 +141,10 @@ char *malloc_string(const char *s);
 std::string replace(const std::string &in,
                     const std::string &from,
                     const std::string &to);
+
+/*******************************************************************************
+ * CSV FILES
+ ******************************************************************************/
 
 /**
  * Get number of rows in CSV file.
@@ -135,10 +223,18 @@ int vec2csv(const std::string &file_path, const std::deque<Vec3> &data);
  */
 int ts2csv(const std::string &file_path, const std::deque<timestamp_t> &data);
 
+/*******************************************************************************
+ * PROGRESS
+ ******************************************************************************/
+
 /**
  * Print progress to screen
  */
 void print_progress(const double percentage, const std::string &prefix = "");
+
+/*******************************************************************************
+ * CONTAINERS
+ ******************************************************************************/
 
 /**
  * Check if vector `x` is all true.
@@ -336,6 +432,10 @@ struct ordered_set_t {
   std::vector<T> vector;
   std::set<T> set;
 };
+
+/*******************************************************************************
+ * SAVING AND LOADING
+ ******************************************************************************/
 
 /* Save vector of size 3 `y` with timestamps `ts` to `save_path`. */
 Status save_data(const std::string &save_path,

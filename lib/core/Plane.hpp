@@ -1,9 +1,42 @@
 #pragma once
+
+/**
+ * Plane: planes in Hessian normal form, n * x + d = 0, through points or fit
+ * to a point cloud.
+ *
+ * Contents:
+ *
+ * - Planes:
+ *   - `Plane`: Plane in Hessian normal form, n * x + d = 0
+ *   - `Plane::dist`: Distance of a point to the plane
+ *
+ * - Fitting:
+ *   - `plane_ransac`: Fit a plane to points with outliers
+ *   - `plane_refine`: Least squares plane through inliers
+ *
+ * Examples:
+ *
+ *     const Plane plane{p1, p2, p3};   // Through three points
+ *     plane.dist(p);                   // Distance of p to the plane
+ *
+ *     // Fit to a point cloud with outliers, then refine with the inliers
+ *     std::vector<int> inliers;
+ *     const Plane fit = plane_ransac(points, 100, 0.01, inliers);
+ *     std::vector<Vec3> inlier_points;
+ *     for (const int i : inliers) {
+ *       inlier_points.push_back(points[i]);
+ *     }
+ *     const Plane refined = plane_refine(inlier_points);
+ */
 #include "DataType.hpp"
 
 namespace cartesian {
 
 struct Logger;
+
+/*******************************************************************************
+ * PLANES
+ ******************************************************************************/
 
 /**
  * Plane represented in Hessian normal form: n * x + d = 0.
@@ -23,6 +56,10 @@ struct Plane {
   /** Signed distance of point `p` from the plane. Always non-negative. */
   double dist(const Vec3 &p) const;
 };
+
+/*******************************************************************************
+ * FITTING
+ ******************************************************************************/
 
 /**
  * Fit a plane to `pts` using RANSAC.

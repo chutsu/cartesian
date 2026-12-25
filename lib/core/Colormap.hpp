@@ -1,8 +1,35 @@
 #pragma once
+
+/**
+ * Colormap: RGB colors in [0, 255] of a value `t` in [0, 1], the values
+ * outside are clamped.
+ *
+ * Contents:
+ *
+ * - Colormaps:
+ *   - `colormap::jet`: Blue, cyan, yellow, red
+ *   - `colormap::gray`: Black to white
+ *   - `colormap::hot`: Black, red, yellow, white
+ *   - `colormap::cool`: Cyan to magenta
+ *   - `colormap::turbo`: Improved rainbow
+ *   - `colormap::viridis`: Perceptually uniform, blue to yellow
+ *   - `colormap::inferno`: Perceptually uniform, black to yellow
+ *   - `colormap::plasma`: Perceptually uniform, blue to yellow
+ *
+ * Examples:
+ *
+ *     const Vec3i rgb = colormap::viridis(0.5);
+ *     colormap::gray(1.0);             // {255, 255, 255}
+ *     colormap::jet(error / max_error);
+ */
 #include "DataType.hpp"
 
 namespace cartesian {
 namespace colormap {
+
+/*******************************************************************************
+ * COLORMAPS
+ ******************************************************************************/
 
 /**
  * MATLAB-style jet colormap.

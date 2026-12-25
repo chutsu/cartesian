@@ -1,5 +1,45 @@
 #pragma once
 
+/**
+ * Statistics: random numbers, statistics of values and vectors, and aligning
+ * trajectories.
+ *
+ * Contents:
+ *
+ * - Random numbers:
+ *   - `randi`: Random integer
+ *   - `randf`: Random number, uniform between two bounds
+ *   - `mvn`: Sample of a normal distribution in 3D
+ *   - `gauss_normal`: Sample of the standard normal distribution
+ *
+ * - Statistics:
+ *   - `sum`: Sum
+ *   - `median`: Median
+ *   - `max`: Maximum
+ *   - `mean`: Mean, also per coordinate of vectors
+ *   - `var`: Sample variance, also per coordinate
+ *   - `stddev`: Sample standard deviation, also per coordinate
+ *   - `rmse`: Root mean square, also per coordinate
+ *
+ * - Trajectories:
+ *   - `align_trajectory`: Rigid transform of a trajectory to the ground truth
+ *   - `trajectory_rmse`: Position RMSE after aligning a trajectory
+ *
+ * Examples:
+ *
+ *     randf(1.0, -1.0);                // Uniform in [-1, 1], upper bound first
+ *     mean(x);                         // Also median(), var(), stddev()
+ *     rmse(residuals);
+ *     mean(points);                    // Per coordinate of Vec2s and Vec3s
+ *
+ *     // Rigid transform of the estimate to the ground truth, by timestamp
+ *     const Mat4 T = align_trajectory(est, gnd);
+ *     const double error = trajectory_rmse(est, gnd);
+ *
+ *     std::default_random_engine engine{42};
+ *     const Vec3 noise = mvn(engine, Vec3::Zero(), Vec3{0.1, 0.1, 0.1});
+ */
+
 #include <map>
 #include <random>
 #include <vector>
@@ -7,6 +47,10 @@
 #include "DataType.hpp"
 
 namespace cartesian {
+
+/*******************************************************************************
+ * RANDOM NUMBERS
+ ******************************************************************************/
 
 /**
  * Create random integer
@@ -25,6 +69,23 @@ int randi(const int ub, const int lb);
  * @return Random floating point
  */
 double randf(const double ub, const double lb);
+
+/**
+ * Multivariate normal.
+ */
+Vec3 mvn(std::default_random_engine &engine,
+         const Vec3 &mu = Vec3{0.0, 0.0, 0.0},
+         const Vec3 &stdev = Vec3{1.0, 1.0, 1.0});
+
+/**
+ * Gassian normal.
+ * http://c-faq.com/lib/gaussian.html
+ */
+double gauss_normal();
+
+/*******************************************************************************
+ * STATISTICS
+ ******************************************************************************/
 
 /**
  * Sum values in vector.
@@ -76,6 +137,10 @@ Vec2 rmse(const Vec2s &vecs);
 /** Root Mean Squared Error.  */
 Vec3 rmse(const Vec3s &vecs);
 
+/*******************************************************************************
+ * TRAJECTORIES
+ ******************************************************************************/
+
 /**
  * Rigid transform T that aligns the estimated positions `est` to the ground
  * truth `gnd`, so that `T * p_est` is close to `p_gnd`. Only the timestamps
@@ -91,18 +156,5 @@ Mat4 align_trajectory(const std::map<timestamp_t, Vec3> &est,
  */
 double trajectory_rmse(const std::map<timestamp_t, Vec3> &est,
                        const std::map<timestamp_t, Vec3> &gnd);
-
-/**
- * Multivariate normal.
- */
-Vec3 mvn(std::default_random_engine &engine,
-         const Vec3 &mu = Vec3{0.0, 0.0, 0.0},
-         const Vec3 &stdev = Vec3{1.0, 1.0, 1.0});
-
-/**
- * Gassian normal.
- * http://c-faq.com/lib/gaussian.html
- */
-double gauss_normal();
 
 } // namespace cartesian

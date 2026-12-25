@@ -29,7 +29,7 @@ TEST(Time, tic_toc) {
 }
 
 TEST(Time, profiler) {
-  profiler_t profiler;
+  Profiler profiler;
   profiler.start("work");
   ASSERT_GE(profiler.stop("work"), 0.0);
   ASSERT_EQ(profiler.record.at("work").size(), 1);

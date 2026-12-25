@@ -3,6 +3,17 @@
 /**
  * StatusOr: a value, or the error of an operation that failed at runtime.
  *
+ * Contents:
+ *
+ * - Macros:
+ *   - `ASSIGN_OR_RETURN`: Assign the value of a StatusOr or return its error
+ *
+ * - Types:
+ *   - `StatusOr`: Value of an operation, or its error
+ *
+ * - Functions:
+ *   - `get_status`: Status of a StatusOr, for RETURN_IF_ERROR
+ *
  * A function that returns a value or fails returns a `StatusOr<T>`. It returns
  * the value, or an error `Status`:
  *
@@ -40,6 +51,10 @@
 #include "Macros.hpp"
 #include "Status.hpp"
 
+/*******************************************************************************
+ * MACROS
+ ******************************************************************************/
+
 #define STATUS_CONCAT_INNER(A, B) A##B
 #define STATUS_CONCAT(A, B) STATUS_CONCAT_INNER(A, B)
 
@@ -59,6 +74,10 @@
   LHS = std::move(*TMP.value)
 
 namespace cartesian {
+
+/*******************************************************************************
+ * TYPES
+ ******************************************************************************/
 
 /**
  * Value of an operation that can fail at runtime, or its error. Converts from
@@ -114,6 +133,10 @@ struct [[nodiscard]] StatusOr {
     }
   }
 };
+
+/*******************************************************************************
+ * FUNCTIONS
+ ******************************************************************************/
 
 /** Status of a `StatusOr`, see `RETURN_IF_ERROR` */
 template <typename T>

@@ -1,10 +1,37 @@
 #pragma once
+
+/**
+ * TransformChain: the transform between two frames from measurements of the
+ * transforms between pairs of frames, chained along the shortest path.
+ *
+ * Contents:
+ *
+ * - Chain:
+ *   - `TransformChain`: Graph of frames and the transforms between them
+ *   - `TransformChain::insert`: Insert a measured transform between two frames
+ *   - `TransformChain::find`: Transform between two frames, chained
+ *
+ * Examples:
+ *
+ *     TransformChain chain;
+ *     chain.insert(0, 1, T_01);        // Measurements of the pairs
+ *     chain.insert(1, 2, T_12);
+ *
+ *     Mat4 T_02;
+ *     if (chain.find(0, 2, T_02) != 0) {
+ *       // The frames are not connected
+ *     }
+ */
 #include <map>
 #include <vector>
 
 #include "DataType.hpp"
 
 namespace cartesian {
+
+/*******************************************************************************
+ * CHAIN
+ ******************************************************************************/
 
 /**
  * Transform Chain

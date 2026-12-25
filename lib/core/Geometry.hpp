@@ -1,8 +1,66 @@
 #pragma once
 
+/**
+ * Geometry: angles, points on circles and spheres, 2D lines and circles, and
+ * latitudes and longitudes.
+ *
+ * Contents:
+ *
+ * - Angles:
+ *   - `sinc`: sin(x) / x, also close to 0
+ *   - `deg2rad`: Degrees to radians
+ *   - `rad2deg`: Radians to degrees
+ *   - `wrap180`: Wrap an angle to [-180, 180) deg
+ *   - `wrap360`: Wrap an angle to [0, 360) deg
+ *   - `wrap_pi`: Wrap an angle to [-pi, pi) rad
+ *   - `wrap_2pi`: Wrap an angle to [0, 2 pi) rad
+ *
+ * - Points:
+ *   - `circle`: Point on a circle
+ *   - `sphere`: Point on a sphere
+ *   - `lookat`: Pose of a camera looking at a target
+ *
+ * - 2D lines and circles:
+ *   - `cross_track_error`: Distance of a point to a line
+ *   - `point_left_right`: Side of a line a point is on
+ *   - `closest_point`: Closest point on a line to a point
+ *   - `fit_circle`: Least squares circle through points
+ *   - `intersect_circles`: Intersection points of two circles
+ *
+ * - Latitude and longitude:
+ *   - `EARTH_RADIUS_M`: Radius of the earth [m]
+ *   - `latlon_offset`: Latitude and longitude at a north and east offset
+ *   - `latlon_diff`: North and east distance between two latlons
+ *   - `latlon_dist`: Distance between two latitudes and longitudes
+ *
+ * Examples:
+ *
+ *     deg2rad(180.0);                  // pi
+ *     wrap180(190.0);                  // -170, angles in [-180, 180)
+ *     wrap_pi(1.5 * M_PI);             // -0.5 * pi
+ *
+ *     // Camera at `pos` looking at `target`, its z-axis forward
+ *     const Mat4 T_WC = lookat(pos, target, Vec3{0.0, -1.0, 0.0});
+ *
+ *     // Lines and circles
+ *     Vec2 closest;
+ *     closest_point(a, b, p, closest); // Of p on the line through a and b
+ *     cross_track_error(a, b, p);      // Distance of p to the line
+ *     double cx, cy, r;
+ *     fit_circle(points, cx, cy, r);
+ *
+ *     // North and east offsets [m] of a latitude and longitude [deg]
+ *     double lat, lon;
+ *     latlon_offset(lat_ref, lon_ref, 100.0, 50.0, &lat, &lon);
+ */
+
 #include "DataType.hpp"
 
 namespace cartesian {
+
+/*******************************************************************************
+ * ANGLES
+ ******************************************************************************/
 
 /**
  * Sinc function.
@@ -73,6 +131,10 @@ double wrap_pi(const double r);
  */
 double wrap_2pi(const double r);
 
+/*******************************************************************************
+ * POINTS
+ ******************************************************************************/
+
 /**
  * Create a circle point of radius `r` at angle `theta` radians.
  */
@@ -90,6 +152,10 @@ Vec3 sphere(const double rho, const double theta, const double phi);
 Mat4 lookat(const Vec3 &cam_pos,
             const Vec3 &target,
             const Vec3 &up_axis = Vec3{0.0, -1.0, 0.0});
+
+/*******************************************************************************
+ * 2D LINES AND CIRCLES
+ ******************************************************************************/
 
 /**
  * Cross-Track error based on waypoint line between p1, p2, and robot position
@@ -145,6 +211,10 @@ Vec2s intersect_circles(const double cx0,
                         const double cx1,
                         const double cy1,
                         const double r1);
+
+/*******************************************************************************
+ * LATITUDE AND LONGITUDE
+ ******************************************************************************/
 
 #define EARTH_RADIUS_M 6378137.0
 
