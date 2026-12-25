@@ -125,6 +125,8 @@ std::string KannalaBrandt4::type() const {
   return typestr;
 }
 
+int KannalaBrandt4::num_params() const { return 8; }
+
 /** Evaluate th_d = th * (1 + k1 th^2 + ... + k4 th^8) and its derivative */
 static void
 equi4_theta(const Vec4 &k, const double th, double &thd, double &thd_th) {
@@ -168,9 +170,7 @@ int KannalaBrandt4::project(const Vec2i &res,
   z_hat.y() = params(1) * s * y + params(3);
 
   // Check projection is within image frame
-  const bool x_ok = (z_hat.x() >= 0 && z_hat.x() < res.x());
-  const bool y_ok = (z_hat.y() >= 0 && z_hat.y() < res.y());
-  return (x_ok && y_ok) ? 0 : -1;
+  return in_image(res, z_hat) ? 0 : -1;
 }
 
 MatX KannalaBrandt4::project_jacobian(const VecX &params,

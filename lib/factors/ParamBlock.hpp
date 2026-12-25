@@ -23,8 +23,12 @@ struct ParamBlock {
     TIME_DELAY, ///< Time delay of the camera w.r.t. the imu (1)
 
     // Camera intrinsics
-    INTRINSIC8, ///< Camera intrinsics, [fx, fy, cx, cy] and 4 distortion (8)
-    INTRINSIC9, ///< Camera intrinsics, e.g. unified camera model with xi (9)
+    INTRINSIC4,  ///< Camera intrinsics (4)
+    INTRINSIC5,  ///< Camera intrinsics (5)
+    INTRINSIC6,  ///< Camera intrinsics (6)
+    INTRINSIC8,  ///< Camera intrinsics (8)
+    INTRINSIC9,  ///< Camera intrinsics (9)
+    INTRINSIC10, ///< Camera intrinsics (10)
   };
 
   /** Get Parameter Size */
@@ -32,6 +36,9 @@ struct ParamBlock {
 
   /** Get Local Size */
   static int get_local_size(const ParamBlock::Type type);
+
+  /** Camera intrinsics type of `size` parameters, e.g. `INTRINSIC8` for 8 */
+  static ParamBlock::Type intrinsic_type(const int size);
 
   /**
    * Update the parameter `x` of `type` by `delta` in its tangent space, the

@@ -83,10 +83,17 @@ add_library(
   lib/calib/SolvePnp.cpp
   # camera
   lib/camera/BrownConrady4.cpp
+  lib/camera/BrownConrady5.cpp
   lib/camera/CameraGeometry.cpp
+  lib/camera/CameraModel.cpp
+  lib/camera/DoubleSphere.cpp
+  lib/camera/EUCM.cpp
   lib/camera/KannalaBrandt4.cpp
+  lib/camera/KannalaBrandt5.cpp
+  lib/camera/Mei4.cpp
+  lib/camera/Mei5.cpp
   lib/camera/Pinhole.cpp
-  lib/camera/UnifiedCameraModel.cpp
+  lib/camera/UCM.cpp
   # factors
   lib/factors/BetweenFactor.cpp
   lib/factors/CalibCameraFactor.cpp
@@ -199,9 +206,16 @@ add_executable(unittests
   tests/calib/TestLissajousTrajectory.cpp
   # camera
   tests/camera/TestBrownConrady4.cpp
+  tests/camera/TestBrownConrady5.cpp
+  tests/camera/TestCameraModel.cpp
+  tests/camera/TestDoubleSphere.cpp
+  tests/camera/TestEUCM.cpp
   tests/camera/TestKannalaBrandt4.cpp
+  tests/camera/TestKannalaBrandt5.cpp
+  tests/camera/TestMei4.cpp
+  tests/camera/TestMei5.cpp
   tests/camera/TestPinhole.cpp
-  tests/camera/TestUnifiedCameraModel.cpp
+  tests/camera/TestUCM.cpp
   # cv
   tests/cv/TestFeatureGrid.cpp
   tests/cv/TestGridDetector.cpp

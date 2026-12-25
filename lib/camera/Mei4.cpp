@@ -1,4 +1,4 @@
-#include "UnifiedCameraModel.hpp"
+#include "Mei4.hpp"
 
 #include <algorithm>
 
@@ -12,16 +12,16 @@ namespace cartesian {
 enum { FX = 0, FY, CX, CY, XI, K1, K2, P1, P2, NUM_PARAMS };
 
 /** Largest angle behind the image plane that can be projected */
-static double ucm_fov_parameter(const double xi) {
+static double mei_fov_parameter(const double xi) {
   return (xi <= 1.0) ? xi : 1.0 / xi;
 }
 
-std::string UnifiedCameraModel::type() const { return "UnifiedCameraModel"; }
+std::string Mei4::type() const { return "Mei4"; }
 
-int UnifiedCameraModel::project(const Vec2i &res,
-                                const VecX &params,
-                                const Vec3 &p_C,
-                                Vec2 &z_hat) const {
+int Mei4::project(const Vec2i &res,
+                  const VecX &params,
+                  const Vec3 &p_C,
+                  Vec2 &z_hat) const {
   assert(params.size() == NUM_PARAMS);
   const double xi = params(XI);
   const Vec4 dist_params = params.tail<4>();
@@ -29,7 +29,7 @@ int UnifiedCameraModel::project(const Vec2i &res,
   // Project to the unit sphere, and then to the normalized image plane
   const double d = p_C.norm();
   const double denom = p_C.z() + xi * d;
-  if (p_C.z() <= -(ucm_fov_parameter(xi) * d) || denom < 1e-12) {
+  if (p_C.z() <= -(mei_fov_parameter(xi) * d) || denom < 1e-12) {
     z_hat = Vec2{0.0, 0.0};
     return -1;
   }
@@ -41,13 +41,23 @@ int UnifiedCameraModel::project(const Vec2i &res,
   z_hat.y() = params(FY) * p_d.y() + params(CY);
 
   // Check projection is within image frame
-  const bool x_ok = (z_hat.x() >= 0 && z_hat.x() < res.x());
-  const bool y_ok = (z_hat.y() >= 0 && z_hat.y() < res.y());
-  return (x_ok && y_ok) ? 0 : -1;
+  return in_image(res, z_hat) ? 0 : -1;
 }
 
-MatX UnifiedCameraModel::project_jacobian(const VecX &params,
-                                          const Vec3 &p_C) const {
+int Mei4::num_params() const { return 9; }
+
+VecX Mei4::default_params(const Vec2i &res) const {
+  // xi = 1 is a stereographic projection, which sees a pinhole camera with a
+  // focal length of fx / (1 + xi) around the optical axis
+  VecX params = CameraModel::default_params(res);
+  const double xi = 1.0;
+  params(0) *= 1.0 + xi;
+  params(1) *= 1.0 + xi;
+  params(XI) = xi;
+  return params;
+}
+
+MatX Mei4::project_jacobian(const VecX &params, const Vec3 &p_C) const {
   assert(params.size() == NUM_PARAMS);
   const double xi = params(XI);
   const Vec4 dist_params = params.tail<4>();
@@ -69,8 +79,7 @@ MatX UnifiedCameraModel::project_jacobian(const VecX &params,
   return J;
 }
 
-MatX UnifiedCameraModel::params_jacobian(const VecX &params,
-                                         const Vec3 &p_C) const {
+MatX Mei4::params_jacobian(const VecX &params, const Vec3 &p_C) const {
   assert(params.size() == NUM_PARAMS);
   const double xi = params(XI);
   const Vec4 dist_params = params.tail<4>();
@@ -99,9 +108,7 @@ MatX UnifiedCameraModel::params_jacobian(const VecX &params,
   return J;
 }
 
-void UnifiedCameraModel::back_project(const VecX &params,
-                                      const Vec2 &x,
-                                      Vec3 &ray) const {
+void Mei4::back_project(const VecX &params, const Vec2 &x, Vec3 &ray) const {
   assert(params.size() == NUM_PARAMS);
   const double xi = params(XI);
   const Vec4 dist_params = params.tail<4>();
@@ -117,17 +124,6 @@ void UnifiedCameraModel::back_project(const VecX &params,
   const double s = sqrt(std::max(0.0, 1.0 + (1.0 - xi * xi) * r2));
   const double lambda = (xi + s) / (r2 + 1.0);
   ray = Vec3{lambda * p.x(), lambda * p.y(), lambda - xi};
-}
-
-Vec2 UnifiedCameraModel::undistort(const VecX &params, const Vec2 &z) const {
-  Vec3 ray;
-  back_project(params, z, ray);
-
-  // Project the ray with a pinhole camera
-  const double depth = std::max(ray.z(), 1e-9);
-  const double u = params(FX) * ray.x() / depth + params(CX);
-  const double v = params(FY) * ray.y() / depth + params(CY);
-  return Vec2{u, v};
 }
 
 } // namespace cartesian

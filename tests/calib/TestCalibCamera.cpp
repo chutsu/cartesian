@@ -1,5 +1,6 @@
 #include <fstream>
 #include <random>
+#include <string>
 
 #include <gtest/gtest.h>
 #include <opencv2/geometry.hpp>
@@ -304,12 +305,12 @@ static double projection_error(const CameraGeometry &gt,
   return sqrt(sse / n);
 }
 
-TEST(CalibCamera, solve_ucm_sim) {
-  // A wide angle UnifiedCameraModel camera (about 120 degrees), calibrated from
+TEST(CalibCamera, solve_mei4_sim) {
+  // A wide angle Mei4 camera (about 120 degrees), calibrated from
   // the default initial guess
   VecX intrinsic(9);
   intrinsic << 607.0, 610.0, 378.0, 238.0, 0.9, -0.05, 0.01, 0.0005, -0.0005;
-  const CameraGeometry gt{0, "UnifiedCameraModel", Vec2i{752, 480}, intrinsic};
+  const CameraGeometry gt{0, "Mei4", Vec2i{752, 480}, intrinsic};
 
   CheckerboardConfig config;
   config.target_id = 0;
@@ -319,7 +320,7 @@ TEST(CalibCamera, solve_ucm_sim) {
   const auto views = simulate_views<Checkerboard>(gt, config, 30);
 
   CalibCamera calib;
-  calib.add_camera(0, "UnifiedCameraModel", gt.resolution, VecX{}, tf_vec());
+  calib.add_camera(0, "Mei4", gt.resolution, VecX{}, tf_vec());
   calib.add_target(config, tf_vec());
   for (const auto &view : views) {
     calib.add_camera_measurement(view->ts, 0, view);
@@ -349,6 +350,105 @@ TEST(CalibCamera, solve_ucm_sim) {
   ASSERT_GT(n, 1000);
   ASSERT_LT(sqrt(sse / n), 0.3);
   ASSERT_LT(projection_error(gt, est), 1.0);
+}
+
+/**
+ * Calibrate a `model` camera of `intrinsic` from the default initial guess,
+ * the projection of the estimate is within `max_error` [px] of the truth.
+ * Over the whole image, or with `max_theta` [deg] over the rays within
+ * `max_theta` of the optical axis.
+ */
+static void test_solve_model(const std::string &model,
+                             const VecX &intrinsic,
+                             const double max_error = 1.0,
+                             const double max_theta = 0.0) {
+  const CameraGeometry gt{0, model, Vec2i{752, 480}, intrinsic};
+
+  CheckerboardConfig config;
+  config.target_id = 0;
+  config.rows = 8;
+  config.cols = 9;
+  config.square_size = 0.04;
+  const auto views = simulate_views<Checkerboard>(gt, config, 30);
+
+  CalibCamera calib;
+  calib.add_camera(0, model, gt.resolution, VecX{}, tf_vec());
+  calib.add_target(config, tf_vec());
+  for (const auto &view : views) {
+    calib.add_camera_measurement(view->ts, 0, view);
+  }
+  calib.solve();
+
+  const auto &est = *calib.get_camera_geometry(0);
+  ASSERT_EQ(est.intrinsic.size(), intrinsic.size());
+
+  // The fit reaches the noise of the corners (0.15 px per axis)
+  double sse = 0.0;
+  int n = 0;
+  for (const auto &[ts, cams] : calib.resblocks) {
+    for (const auto &[cam_id, blocks] : cams) {
+      for (const auto &block : blocks) {
+        double error = 0.0;
+        if (block->get_reproj_error(&error)) {
+          sse += error * error;
+          n++;
+        }
+      }
+    }
+  }
+  ASSERT_GT(n, 1000);
+  ASSERT_LT(sqrt(sse / n), 0.3);
+  if (max_theta <= 0.0) {
+    ASSERT_LT(projection_error(gt, est), max_error);
+    return;
+  }
+  double rmse = 0.0;
+  double max_err = 0.0;
+  model_error(gt, est, max_theta, rmse, max_err);
+  ASSERT_LT(rmse, max_error);
+}
+
+TEST(CalibCamera, solve_mei5_sim) {
+  VecX intrinsic(10);
+  intrinsic.head<5>() << 607.0, 610.0, 378.0, 238.0, 0.9;
+  intrinsic.tail<5>() << -0.05, 0.01, 0.002, 0.0005, -0.0005;
+  test_solve_model("Mei5", intrinsic);
+}
+
+TEST(CalibCamera, solve_brown_conrady5_sim) {
+  VecX intrinsic(9);
+  intrinsic << 460.0, 459.0, 366.0, 249.0, -0.28, 0.07, 0.02, 0.0008, -0.0005;
+  test_solve_model("BrownConrady5", intrinsic);
+}
+
+TEST(CalibCamera, solve_kannala_brandt5_sim) {
+  // The views see up to about 50 degrees off the optical axis, the polynomial
+  // of the fisheye is only constrained within those, so the projection is
+  // compared within 45 degrees
+  VecX intrinsic(9);
+  intrinsic << 300.0, 301.0, 366.0, 249.0, 0.02, -0.01, 0.003, -0.0005, 0.0001;
+  test_solve_model("KannalaBrandt5", intrinsic, 1.0, 45.0);
+}
+
+TEST(CalibCamera, solve_ucm_sim) {
+  // Without noise the fit recovers the truth exactly. With the noise of the
+  // corners the principal point is off by about 1 px, so the projection
+  // differs by up to 1.5 px.
+  VecX intrinsic(5);
+  intrinsic << 460.0, 459.0, 366.0, 249.0, 0.59;
+  test_solve_model("UCM", intrinsic, 1.5);
+}
+
+TEST(CalibCamera, solve_eucm_sim) {
+  VecX intrinsic(6);
+  intrinsic << 460.0, 459.0, 366.0, 249.0, 0.59, 1.14;
+  test_solve_model("EUCM", intrinsic);
+}
+
+TEST(CalibCamera, solve_double_sphere_sim) {
+  VecX intrinsic(6);
+  intrinsic << 348.0, 347.5, 366.0, 249.0, -0.28, 0.55;
+  test_solve_model("DoubleSphere", intrinsic);
 }
 
 TEST(CalibCamera, solve_checkerboard_and_aprilgrid) {

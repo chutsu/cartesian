@@ -1,3 +1,5 @@
+#include <stdexcept>
+
 #include <gtest/gtest.h>
 
 #include "camera/CameraModel.hpp"
@@ -34,17 +36,50 @@ TEST(SimCamera, make_kannala_brandt4_fov) {
   }
 }
 
-TEST(SimCamera, make_unified_camera_fov) {
+TEST(SimCamera, make_mei_fov) {
   SimCamera sim_camera;
   for (const double fov : {120.0, 180.0, 200.0}) {
     sim_camera.fov = fov;
     const Vec4 dist{0.0, 0.0, 0, 0};
-    const auto camera = sim_camera.make_unified_camera(0.9, dist);
-    ASSERT_EQ(camera.camera_model->type(), "UnifiedCameraModel");
+    const auto camera = sim_camera.make_mei4(0.9, dist);
+    ASSERT_EQ(camera.camera_model->type(), "Mei4");
     ASSERT_EQ(camera.intrinsic.size(), 9);
     ASSERT_NEAR(camera.intrinsic(4), 0.9, 1e-12);
     check_fov(camera, fov);
   }
+}
+
+TEST(SimCamera, make_camera_fov) {
+  // Every camera model, with the distortion of its default parameters
+  SimCamera sim_camera;
+  const Vec2i res = sim_camera.resolution;
+  for (const auto &type : CameraModel::types()) {
+    const auto model = CameraModel::create(type);
+    const VecX params = model->default_params(res);
+    const VecX tail = params.tail(params.size() - 4);
+    for (const double fov : {60.0, 90.0, 120.0}) {
+      sim_camera.fov = fov;
+      const auto camera = sim_camera.make_camera(type, tail);
+      ASSERT_EQ(camera.camera_model->type(), type);
+      ASSERT_LT((camera.intrinsic.tail(tail.size()) - tail).norm(), 1e-12);
+      check_fov(camera, fov);
+    }
+  }
+}
+
+TEST(SimCamera, make_camera_with_distortion) {
+  SimCamera sim_camera;
+  sim_camera.fov = 200.0;
+  VecX tail(5);
+  tail << 0.01, -0.002, 0.0005, 0.0, 0.0;
+  const auto camera = sim_camera.make_camera("KannalaBrandt5", tail);
+  check_fov(camera, 200.0);
+
+  // A pinhole camera cannot see 180 degrees or more
+  sim_camera.fov = 180.0;
+  const VecX dist = VecX::Zero(5);
+  const std::string model = "BrownConrady5";
+  ASSERT_THROW(sim_camera.make_camera(model, dist), std::runtime_error);
 }
 
 TEST(SimCamera, principal_point_and_focal_ratio) {

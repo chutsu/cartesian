@@ -24,9 +24,25 @@ int ParamBlock::get_param_size(const ParamBlock::Type type) {
     // Scalars
     case TIME_DELAY: return 1;
     // Camera intrinsics
+    case INTRINSIC4: return 4;
+    case INTRINSIC5: return 5;
+    case INTRINSIC6: return 6;
     case INTRINSIC8: return 8;
     case INTRINSIC9: return 9;
+    case INTRINSIC10: return 10;
     default: FATAL("Invalid Parameter BlockType!");
+  }
+}
+
+ParamBlock::Type ParamBlock::intrinsic_type(const int size) {
+  switch (size) {
+    case 4: return INTRINSIC4;
+    case 5: return INTRINSIC5;
+    case 6: return INTRINSIC6;
+    case 8: return INTRINSIC8;
+    case 9: return INTRINSIC9;
+    case 10: return INTRINSIC10;
+    default: FATAL("Unsupported number of camera intrinsics [%d]!", size);
   }
 }
 
@@ -47,8 +63,12 @@ int ParamBlock::get_local_size(const ParamBlock::Type type) {
     // Scalars
     case TIME_DELAY: return 1;
     // Camera intrinsics
+    case INTRINSIC4: return 4;
+    case INTRINSIC5: return 5;
+    case INTRINSIC6: return 6;
     case INTRINSIC8: return 8;
     case INTRINSIC9: return 9;
+    case INTRINSIC10: return 10;
     default: FATAL("Invalid Parameter BlockType!");
   }
 }

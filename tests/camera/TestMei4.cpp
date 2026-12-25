@@ -3,7 +3,7 @@
 #include <gtest/gtest.h>
 
 #include "camera/CameraGeometry.hpp"
-#include "camera/UnifiedCameraModel.hpp"
+#include "camera/Mei4.hpp"
 #include "core/DataType.hpp"
 #include "core/Geometry.hpp"
 #include "core/LinearAlgebra.hpp"
@@ -25,17 +25,17 @@ static Vec3 random_point(const double max_angle_deg) {
   return dir * randf(0.5, 5.0);
 }
 
-TEST(UnifiedCameraModel, type) {
-  UnifiedCameraModel model;
-  ASSERT_EQ(model.type(), "UnifiedCameraModel");
+TEST(Mei4, type) {
+  Mei4 model;
+  ASSERT_EQ(model.type(), "Mei4");
 }
 
-TEST(UnifiedCameraModel, pinhole_when_xi_is_zero) {
+TEST(Mei4, pinhole_when_xi_is_zero) {
   // Without distortion and with xi = 0 the model is a pinhole camera
   VecX params = make_params(400.0, 0.0);
   params.tail<4>().setZero();
 
-  UnifiedCameraModel model;
+  Mei4 model;
   const Vec3 p{0.3, -0.2, 2.0};
   Vec2 z;
   ASSERT_EQ(model.project(Vec2i{752, 480}, params, p, z), 0);
@@ -43,8 +43,8 @@ TEST(UnifiedCameraModel, pinhole_when_xi_is_zero) {
   ASSERT_NEAR(z.y(), params(1) * p.y() / p.z() + params(3), 1e-9);
 }
 
-TEST(UnifiedCameraModel, project_and_back_project) {
-  UnifiedCameraModel model;
+TEST(Mei4, project_and_back_project) {
+  Mei4 model;
   const Vec2i res{752, 480};
 
   // Rays up to 100 degrees off the optical axis, for different xi
@@ -68,10 +68,10 @@ TEST(UnifiedCameraModel, project_and_back_project) {
   }
 }
 
-TEST(UnifiedCameraModel, rays_beyond_90_degrees) {
+TEST(Mei4, rays_beyond_90_degrees) {
   // A stereographic projection (xi = 1) sees rays more than 90 degrees off the
   // optical axis
-  UnifiedCameraModel model;
+  Mei4 model;
   VecX params = make_params(200.0, 1.0);
   params.tail<4>().setZero();
 
@@ -86,15 +86,15 @@ TEST(UnifiedCameraModel, rays_beyond_90_degrees) {
   ASSERT_LT((ray - p).norm(), 1e-9);
 }
 
-TEST(UnifiedCameraModel, point_behind_camera) {
-  UnifiedCameraModel model;
+TEST(Mei4, point_behind_camera) {
+  Mei4 model;
   const VecX params = make_params(250.0, 0.5);
   Vec2 z;
   ASSERT_NE(model.project(Vec2i{752, 480}, params, Vec3{0.0, 0.0, -1.0}, z), 0);
 }
 
-TEST(UnifiedCameraModel, project_jacobian) {
-  UnifiedCameraModel model;
+TEST(Mei4, project_jacobian) {
+  Mei4 model;
   const Vec2i res{752, 480};
   const double h = 1e-6;
 
@@ -122,8 +122,8 @@ TEST(UnifiedCameraModel, project_jacobian) {
   }
 }
 
-TEST(UnifiedCameraModel, params_jacobian) {
-  UnifiedCameraModel model;
+TEST(Mei4, params_jacobian) {
+  Mei4 model;
   const Vec2i res{752, 480};
   const double h = 1e-6;
 
@@ -151,10 +151,10 @@ TEST(UnifiedCameraModel, params_jacobian) {
   }
 }
 
-TEST(UnifiedCameraModel, undistort) {
+TEST(Mei4, undistort) {
   // Undistorting gives the pixel of a pinhole camera with the same fx, fy, cx,
   // and cy, for the same ray
-  UnifiedCameraModel model;
+  Mei4 model;
   const Vec2i res{752, 480};
   const VecX params = make_params(250.0, 0.9);
 
@@ -170,9 +170,9 @@ TEST(UnifiedCameraModel, undistort) {
   }
 }
 
-TEST(UnifiedCameraModel, camera_geometry) {
-  CameraGeometry camera{0, "UnifiedCameraModel", Vec2i{752, 480}, VecX{}};
-  ASSERT_EQ(camera.camera_model->type(), "UnifiedCameraModel");
+TEST(Mei4, camera_geometry) {
+  CameraGeometry camera{0, "Mei4", Vec2i{752, 480}, VecX{}};
+  ASSERT_EQ(camera.camera_model->type(), "Mei4");
   ASSERT_EQ(camera.intrinsic.size(), 9);
   ASSERT_NEAR(camera.intrinsic(2), 376.0, 1e-9);
   ASSERT_NEAR(camera.intrinsic(3), 240.0, 1e-9);

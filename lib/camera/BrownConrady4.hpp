@@ -1,3 +1,4 @@
+#pragma once
 #include <string>
 
 #include "../core/DataType.hpp"
@@ -45,6 +46,9 @@ struct BrownConrady4 : CameraModel {
 
   /** Return camera model type, "BrownConrady4" */
   virtual std::string type() const override;
+
+  /** Number of camera parameters, 8 */
+  virtual int num_params() const override;
 
   /** Project `p_C` to `z_hat`, returns 0 if in front and in image, else -1 */
   virtual int project(const Vec2i &res,

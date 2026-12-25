@@ -8,9 +8,9 @@ namespace cartesian {
 double pinhole_edge_radius(const double fov);
 
 /**
- * Radius of the undistorted UCM normalized image plane at the horizontal edge
+ * Radius of the undistorted Mei4 normalized image plane at the horizontal edge
  */
-double ucm_edge_radius(const double fov, const double xi);
+double mei_edge_radius(const double fov, const double xi);
 
 /** Check the projection is monotonic out to the image corners (no fold over) */
 bool camera_is_monotonic(const CameraGeometry &camera);
@@ -35,9 +35,17 @@ struct SimCamera {
   /** Make a KannalaBrandt4 camera, `dist` is k1..k4 */
   CameraGeometry make_kannala_brandt4(const Vec4 &dist = Vec4::Zero()) const;
 
-  /** Make a UnifiedCameraModel camera, `dist` is k1, k2, p1, p2 */
-  CameraGeometry make_unified_camera(const double xi,
-                                     const Vec4 &dist = Vec4::Zero()) const;
+  /**
+   * Make a camera of `model`, see `CameraModel::types()`. `tail` are the
+   * parameters after fx, fy, cx and cy, e.g. xi and alpha of a DoubleSphere
+   * camera. All the distortion is included at the edge. Fails if the camera
+   * cannot see half the field of view.
+   */
+  CameraGeometry make_camera(const std::string &model, const VecX &tail) const;
+
+  /** Make a Mei4 camera, `dist` is k1, k2, p1, p2 */
+  CameraGeometry make_mei4(const double xi,
+                           const Vec4 &dist = Vec4::Zero()) const;
 };
 
 } // namespace cartesian

@@ -190,15 +190,14 @@ simulate_camera_measurements(const AprilGridConfig &config,
   }
 }
 
-TEST(CalibCameraImuFactor, evaluate) {
+/** Check the standard factor of the camera `camera_geometry` */
+static void check_standard_factor(const CameraGeometry::Ptr &camera_geometry) {
   // Setup
   auto target_config = setup_aprilgrid_config();
   auto sensor_pose = setup_sensor_pose();
   auto target_pose = setup_target_pose();
   auto imu_extrinsic = setup_imu_extrinsic();
   auto imu_geometry = setup_imu_geometry(0, imu_extrinsic);
-  auto camera_extrinsic = setup_camera_extrinsic();
-  auto camera_geometry = setup_camera_geometry(0, camera_extrinsic);
   auto target_extrinsic = setup_target_extrinsic();
   auto target_geometry = setup_target_geometry(target_config, target_extrinsic);
 
@@ -245,7 +244,7 @@ TEST(CalibCameraImuFactor, evaluate) {
   ASSERT_EQ(block_sizes[3], 7); // Target extrinsic
   ASSERT_EQ(block_sizes[4], 7); // Imu extrinsic
   ASSERT_EQ(block_sizes[5], 7); // Camera extrinsic
-  ASSERT_EQ(block_sizes[6], 8); // Camera parameters
+  ASSERT_EQ(block_sizes[6], camera_geometry->intrinsic.size()); // Camera
 
   // Check param pointers
   auto param_ptrs = res->get_param_ptrs();
@@ -268,6 +267,21 @@ TEST(CalibCameraImuFactor, evaluate) {
   EXPECT_TRUE(res->check_jacobian(4, "J_imu_extrinsic", h, tol, verbose));
   EXPECT_TRUE(res->check_jacobian(5, "J_camera_extrinsic", h, tol, verbose));
   EXPECT_TRUE(res->check_jacobian(6, "J_camera", h, tol, verbose));
+}
+
+TEST(CalibCameraImuFactor, evaluate) {
+  const auto camera_extrinsic = setup_camera_extrinsic();
+  check_standard_factor(setup_camera_geometry(0, camera_extrinsic));
+}
+
+TEST(CalibCameraImuFactor, every_camera_model) {
+  // The intrinsic parameter block has the size of the camera model
+  const Vec2i res{752, 480};
+  const VecX ext = setup_camera_extrinsic();
+  for (const auto &type : CameraModel::types()) {
+    SCOPED_TRACE(type);
+    check_standard_factor(CameraGeometry::create(0, type, res, VecX{}, ext));
+  }
 }
 
 TEST(CalibCameraImuFactor, evaluate_pose_interp) {

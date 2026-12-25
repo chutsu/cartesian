@@ -225,13 +225,14 @@ CalibCameraImuFactorPixelVelocity::create(
   ptrs.push_back(time_delay);                      // Time-delay
 
   std::vector<ParamBlock::Type> types;
-  types.push_back(ParamBlock::POSE);       // Sensor pose T_WS at k
-  types.push_back(ParamBlock::POSE);       // Target pose T_WT0
-  types.push_back(ParamBlock::POINT);      // Target point p_Tj
-  types.push_back(ParamBlock::EXTRINSIC);  // Target extrinsic T_T0Tj
-  types.push_back(ParamBlock::EXTRINSIC);  // Imu extrinsic T_C0S
-  types.push_back(ParamBlock::EXTRINSIC);  // Camera extrinsic T_C0Ci
-  types.push_back(ParamBlock::INTRINSIC8); // Camera intrinsic
+  types.push_back(ParamBlock::POSE);      // Sensor pose T_WS at k
+  types.push_back(ParamBlock::POSE);      // Target pose T_WT0
+  types.push_back(ParamBlock::POINT);     // Target point p_Tj
+  types.push_back(ParamBlock::EXTRINSIC); // Target extrinsic T_T0Tj
+  types.push_back(ParamBlock::EXTRINSIC); // Imu extrinsic T_C0S
+  types.push_back(ParamBlock::EXTRINSIC); // Camera extrinsic T_C0Ci
+  const int intrinsic_size = camera->intrinsic.size();
+  types.push_back(ParamBlock::intrinsic_type(intrinsic_size));
   types.push_back(ParamBlock::TIME_DELAY); // Time-delay
 
   const Vec2 v_k = (z_k - z_km1) / ts2sec(ts_k - ts_km1);
@@ -254,8 +255,9 @@ bool CalibCameraImuFactorPixelVelocity::eval(double const *const *params,
   const Mat4 T_T0Tj = tf(params[3]);               // Target extrinsic
   const Mat4 T_C0S = tf(params[4]);                // Imu extrinsic
   const Mat4 T_C0Ci = tf(params[5]);               // Camera extrinsic
-  Eigen::Map<const VecX> intrinsic(params[6], 8);  // Camera parameters
-  const double time_delay = params[7][0];          // Time delay
+  const int intrinsic_size = camera_geometry->intrinsic.size();
+  Eigen::Map<const VecX> intrinsic(params[6], intrinsic_size);
+  const double time_delay = params[7][0]; // Time delay
 
   // Transform and project point to image plane
   valid = true;
@@ -375,7 +377,7 @@ bool CalibCameraImuFactorPixelVelocity::eval(double const *const *params,
 
   // -- Jacobians w.r.t intrinsic
   if (jacs[6]) {
-    Eigen::Map<Mat<2, 8, Eigen::RowMajor>> J(jacs[6]);
+    Eigen::Map<MatXRowMajor> J(jacs[6], 2, intrinsic_size);
     J.setZero();
     if (valid) {
       J = -1.0 * sqrt_info * camera_model->params_jacobian(intrinsic, p_Ci);

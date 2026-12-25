@@ -50,8 +50,8 @@ struct Case {
   int fov;
   std::string level;
   SimCamera params;
-  double xi = 0.0;          // UnifiedCameraModel
-  Vec4 dist = Vec4::Zero(); // BrownConrady4, UnifiedCameraModel: k1, k2, p1, p2
+  double xi = 0.0;          // Mei4
+  Vec4 dist = Vec4::Zero(); // BrownConrady4, Mei4: k1, k2, p1, p2
                             // KannalaBrandt4: k1..k4
   Vec2 dist_range;
   std::string skip_reason; // Empty if the camera can be simulated
@@ -61,8 +61,8 @@ struct Case {
 static CameraGeometry make_gt_camera(const Case &c) {
   if (c.model == "KannalaBrandt4") {
     return c.params.make_kannala_brandt4(c.dist);
-  } else if (c.model == "UnifiedCameraModel") {
-    return c.params.make_unified_camera(c.xi, c.dist);
+  } else if (c.model == "Mei4") {
+    return c.params.make_mei4(c.xi, c.dist);
   }
   return c.params.make_brown_conrady4(c.dist);
 }
@@ -95,8 +95,12 @@ struct Settings {
    * optical axis, the other models can, which only matters for lenses with a
    * field of view above 180 deg.
    */
+  /** Largest angle of the corners off the optical axis for `fit_model` */
   double limit(const Case &c, const std::string &fit_model) const {
-    const bool wide = (fit_model != "BrownConrady4" && c.fov > 180);
+    // The pinhole models project through z = 1, they cannot see 90 degrees
+    const bool pinhole = (fit_model == "Pinhole");
+    const bool brown = (fit_model.rfind("BrownConrady", 0) == 0);
+    const bool wide = (pinhole == false && brown == false && c.fov > 180);
     return wide ? max_theta_wide : max_theta;
   }
 
@@ -122,7 +126,7 @@ struct Settings {
 
     // Ground truth cameras
     Vec2i resolution;
-    double cx_offset, cy_offset, fy_ratio, ucm_xi;
+    double cx_offset, cy_offset, fy_ratio, mei_xi;
     std::vector<int> fovs;
     {
       std::vector<int> res;
@@ -132,7 +136,7 @@ struct Settings {
     parse(config, "camera.cx_offset", cx_offset);
     parse(config, "camera.cy_offset", cy_offset);
     parse(config, "camera.fy_ratio", fy_ratio);
-    parse(config, "camera.ucm_xi", ucm_xi);
+    parse(config, "camera.mei_xi", mei_xi);
     parse(config, "fovs", fovs, false);
 
     for (const auto &model_node : config.root["models"]) {
@@ -154,15 +158,15 @@ struct Settings {
           c.params.cx_offset = cx_offset;
           c.params.cy_offset = cy_offset;
           c.params.fy_ratio = fy_ratio;
-          c.xi = ucm_xi;
+          c.xi = mei_xi;
           if (model == "KannalaBrandt4") {
             const auto k = level_cfg["k"].as<std::vector<double>>();
             c.dist = Vec4{k[0], k[1], k[2], k[3]};
           } else {
             // Radius of the normalized image plane at the horizontal edge
             double r = 0.0;
-            if (model == "UnifiedCameraModel") {
-              r = ucm_edge_radius(fov, ucm_xi);
+            if (model == "Mei4") {
+              r = mei_edge_radius(fov, mei_xi);
             } else {
               r = pinhole_edge_radius(fov);
             }

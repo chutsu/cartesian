@@ -88,11 +88,23 @@ TEST(ParamBlock, sizes) {
                                {ParamBlock::LEVER_ARM, 3, 3},
                                {ParamBlock::BASELINE, 3, 3},
                                {ParamBlock::TIME_DELAY, 1, 1},
+                               {ParamBlock::INTRINSIC4, 4, 4},
+                               {ParamBlock::INTRINSIC5, 5, 5},
+                               {ParamBlock::INTRINSIC6, 6, 6},
                                {ParamBlock::INTRINSIC8, 8, 8},
-                               {ParamBlock::INTRINSIC9, 9, 9}};
+                               {ParamBlock::INTRINSIC9, 9, 9},
+                               {ParamBlock::INTRINSIC10, 10, 10}};
   for (const auto &e : expected) {
     ASSERT_EQ(ParamBlock::get_param_size(e.type), e.param_size);
     ASSERT_EQ(ParamBlock::get_local_size(e.type), e.local_size);
+  }
+}
+
+TEST(ParamBlock, intrinsic_type) {
+  for (const int size : {4, 5, 6, 8, 9, 10}) {
+    const auto type = ParamBlock::intrinsic_type(size);
+    ASSERT_EQ(ParamBlock::get_param_size(type), size);
+    ASSERT_EQ(ParamBlock::get_local_size(type), size);
   }
 }
 
@@ -104,8 +116,12 @@ TEST(ParamBlock, vector_types_plus_minus) {
                                     ParamBlock::LEVER_ARM,
                                     ParamBlock::BASELINE,
                                     ParamBlock::TIME_DELAY,
+                                    ParamBlock::INTRINSIC4,
+                                    ParamBlock::INTRINSIC5,
+                                    ParamBlock::INTRINSIC6,
                                     ParamBlock::INTRINSIC8,
-                                    ParamBlock::INTRINSIC9};
+                                    ParamBlock::INTRINSIC9,
+                                    ParamBlock::INTRINSIC10};
   for (const auto type : types) {
     const int size = ParamBlock::get_param_size(type);
     ASSERT_EQ(size, ParamBlock::get_local_size(type));

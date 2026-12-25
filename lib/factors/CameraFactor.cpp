@@ -31,7 +31,8 @@ CameraFactor::Ptr CameraFactor::create(const CameraGeometry::Ptr &camera,
   types.push_back(ParamBlock::POSE);
   types.push_back(ParamBlock::POINT);
   types.push_back(ParamBlock::EXTRINSIC);
-  types.push_back(ParamBlock::INTRINSIC8);
+  const int intrinsic_size = camera->intrinsic.size();
+  types.push_back(ParamBlock::intrinsic_type(intrinsic_size));
 
   return std::make_shared<CameraFactor>(camera, ptrs, types, z, covar);
 }
@@ -55,7 +56,8 @@ bool CameraFactor::eval(double const *const *params,
   const Mat4 T_WB = tf(params[0]);                          // Body pose
   const Vec3 p_W{params[1][0], params[1][1], params[1][2]}; // Point
   const Mat4 T_BCi = tf(params[2]);                         // Camera extrinsic
-  Eigen::Map<const VecX> intrinsic(params[3], 8);           // Camera parameters
+  const int intrinsic_size = camera_geometry->intrinsic.size();
+  Eigen::Map<const VecX> intrinsic(params[3], intrinsic_size);
 
   // Transform and project point to image plane
   valid = true;
@@ -130,7 +132,7 @@ bool CameraFactor::eval(double const *const *params,
 
   // -- Jacobians w.r.t camera intrinsic
   if (jacs[3]) {
-    Eigen::Map<Mat<2, 8, Eigen::RowMajor>> J(jacs[3]);
+    Eigen::Map<MatXRowMajor> J(jacs[3], 2, intrinsic_size);
     J.setZero();
 
     if (valid) {

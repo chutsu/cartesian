@@ -166,7 +166,7 @@ Things to know
   and the image location of the board are sampled uniformly.
 - ``BrownConrady4`` projects through the plane ``z = 1``, so corners 90 degrees
   or more off the optical axis cannot be used. ``KannalaBrandt4`` and
-  ``UnifiedCameraModel`` can. The calibration experiment drops corners beyond
+  ``Mei4`` can. The calibration experiment drops corners beyond
   ``poses.max_theta`` (85 degrees), and beyond ``poses.max_theta_wide`` (105
   degrees) for those two models on cameras with a field of view above 180
   degrees.

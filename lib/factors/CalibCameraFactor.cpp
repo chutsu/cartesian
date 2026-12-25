@@ -37,17 +37,8 @@ CalibCameraFactor::create(const CameraGeometry::Ptr &camera,
   types.push_back(ParamBlock::POINT);     // Target point p_Tj
   types.push_back(ParamBlock::EXTRINSIC); // Target extrinsic T_T0Tj
   types.push_back(ParamBlock::EXTRINSIC); // Camera extrinsic T_C0Ci
-  switch (camera->intrinsic.size()) {
-    case 8:
-      types.push_back(ParamBlock::INTRINSIC8); // Camera intrinsic
-      break;
-    case 9:
-      types.push_back(ParamBlock::INTRINSIC9); // Camera intrinsic
-      break;
-    default:
-      FATAL("Unsupported number of camera intrinsic parameters [%ld]!",
-            camera->intrinsic.size());
-  }
+  const int intrinsic_size = camera->intrinsic.size();
+  types.push_back(ParamBlock::intrinsic_type(intrinsic_size));
 
   return std::make_shared<CalibCameraFactor>(camera, ptrs, types, z, covar);
 }

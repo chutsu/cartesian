@@ -55,13 +55,14 @@ CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,
     param_ptrs.push_back(camera->intrinsic.data()); // Camera intrinsic
 
     std::vector<ParamBlock::Type> param_types;
-    param_types.push_back(ParamBlock::POSE);       // Sensor pose T_WS at k
-    param_types.push_back(ParamBlock::POSE);       // Target pose T_WT0
-    param_types.push_back(ParamBlock::POINT);      // Target point p_Tj
-    param_types.push_back(ParamBlock::EXTRINSIC);  // Target extrinsic T_T0Tj
-    param_types.push_back(ParamBlock::EXTRINSIC);  // Imu extrinsic T_C0S
-    param_types.push_back(ParamBlock::EXTRINSIC);  // Camera extrinsic T_C0Ci
-    param_types.push_back(ParamBlock::INTRINSIC8); // Camera intrinsic
+    param_types.push_back(ParamBlock::POSE);      // Sensor pose T_WS at k
+    param_types.push_back(ParamBlock::POSE);      // Target pose T_WT0
+    param_types.push_back(ParamBlock::POINT);     // Target point p_Tj
+    param_types.push_back(ParamBlock::EXTRINSIC); // Target extrinsic T_T0Tj
+    param_types.push_back(ParamBlock::EXTRINSIC); // Imu extrinsic T_C0S
+    param_types.push_back(ParamBlock::EXTRINSIC); // Camera extrinsic T_C0Ci
+    const int intrinsic_size = camera->intrinsic.size();
+    param_types.push_back(ParamBlock::intrinsic_type(intrinsic_size));
 
     return std::make_shared<CalibCameraImuFactor>(STANDARD,
                                                   ts_km1,
@@ -88,13 +89,14 @@ CalibCameraImuFactor::create(CalibCameraImuFactor::Mode mode,
     }
 
     std::vector<ParamBlock::Type> param_types;
-    param_types.push_back(ParamBlock::POSE);       // Sensor pose T_WS at k
-    param_types.push_back(ParamBlock::POSE);       // Target pose T_WT0
-    param_types.push_back(ParamBlock::POINT);      // Target point p_Tj
-    param_types.push_back(ParamBlock::EXTRINSIC);  // Target extrinsic T_T0Tj
-    param_types.push_back(ParamBlock::EXTRINSIC);  // Imu extrinsic T_C0S
-    param_types.push_back(ParamBlock::EXTRINSIC);  // Camera extrinsic T_C0Ci
-    param_types.push_back(ParamBlock::INTRINSIC8); // Camera intrinsic
+    param_types.push_back(ParamBlock::POSE);      // Sensor pose T_WS at k
+    param_types.push_back(ParamBlock::POSE);      // Target pose T_WT0
+    param_types.push_back(ParamBlock::POINT);     // Target point p_Tj
+    param_types.push_back(ParamBlock::EXTRINSIC); // Target extrinsic T_T0Tj
+    param_types.push_back(ParamBlock::EXTRINSIC); // Imu extrinsic T_C0S
+    param_types.push_back(ParamBlock::EXTRINSIC); // Camera extrinsic T_C0Ci
+    const int intrinsic_size = camera->intrinsic.size();
+    param_types.push_back(ParamBlock::intrinsic_type(intrinsic_size));
     param_types.push_back(ParamBlock::TIME_DELAY); // Time-delay
     param_types.push_back(ParamBlock::POSE);       // Sensor pose T_WS at k-1
     if (readout_time != nullptr) {
@@ -144,7 +146,8 @@ bool CalibCameraImuFactor::eval_std(double const *const *params,
   const Mat4 T_T0Tj = tf(params[3]);               // Target extrinsic
   const Mat4 T_C0S = tf(params[4]);                // Imu extrinsic
   const Mat4 T_C0Ci = tf(params[5]);               // Camera extrinsic
-  Eigen::Map<const VecX> intrinsic(params[6], 8);  // Camera parameters
+  const int intrinsic_size = camera_geometry->intrinsic.size();
+  Eigen::Map<const VecX> intrinsic(params[6], intrinsic_size);
 
   // Transform and project point to image plane
   // -- Transform point from target frame to camera
@@ -266,7 +269,7 @@ bool CalibCameraImuFactor::eval_std(double const *const *params,
 
   // -- Jacobians w.r.t intrinsic
   if (jacs[6]) {
-    Eigen::Map<Mat<2, 8, Eigen::RowMajor>> J(jacs[6]);
+    Eigen::Map<MatXRowMajor> J(jacs[6], 2, intrinsic_size);
     J.setZero();
     if (valid) {
       J = -1.0 * sqrt_info * camera_model->params_jacobian(intrinsic, p_Ci);
@@ -286,8 +289,9 @@ bool CalibCameraImuFactor::eval_pi(double const *const *params,
   const Mat4 T_T0Tj = tf(params[3]);               // Target extrinsic
   const Mat4 T_C0S = tf(params[4]);                // Imu extrinsic
   const Mat4 T_C0Ci = tf(params[5]);               // Camera extrinsic
-  Eigen::Map<const VecX> intrinsic(params[6], 8);  // Camera parameters
-  const double time_delay = params[7][0];          // Time delay
+  const int intrinsic_size = camera_geometry->intrinsic.size();
+  Eigen::Map<const VecX> intrinsic(params[6], intrinsic_size);
+  const double time_delay = params[7][0]; // Time delay
   const Mat4 T_WS_km1 = tf(params[8]);
 
   // Rolling shutter, the pixel row v of the measurement is captured at
@@ -433,7 +437,7 @@ bool CalibCameraImuFactor::eval_pi(double const *const *params,
 
   // -- Jacobians w.r.t intrinsic
   if (jacs[6]) {
-    Eigen::Map<Mat<2, 8, Eigen::RowMajor>> J(jacs[6]);
+    Eigen::Map<MatXRowMajor> J(jacs[6], 2, intrinsic_size);
     J.setZero();
     J = -1.0 * sqrt_info * camera_model->params_jacobian(intrinsic, p_Ci);
   }

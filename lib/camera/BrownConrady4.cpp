@@ -124,6 +124,8 @@ std::string BrownConrady4::type() const {
   return typestr;
 }
 
+int BrownConrady4::num_params() const { return 8; }
+
 int BrownConrady4::project(const Vec2i &res,
                            const VecX &params,
                            const Vec3 &p_C,
@@ -143,12 +145,8 @@ int BrownConrady4::project(const Vec2i &res,
   z_hat.y() = fy * p_d.y() + cy;
 
   // Check projection is within image frame
-  const bool x_ok = (z_hat.x() >= 0 && z_hat.x() < res.x());
-  const bool y_ok = (z_hat.y() >= 0 && z_hat.y() < res.y());
-  const bool z_ok = (p_C.z() > 0.0);
-  const bool valid = (x_ok && y_ok && z_ok) ? true : false;
-
-  return (valid) ? 0 : -1;
+  const bool in_front = (p_C.z() > 0.0);
+  return (in_front && in_image(res, z_hat)) ? 0 : -1;
 }
 
 MatX BrownConrady4::project_jacobian(const VecX &params,

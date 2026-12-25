@@ -2,6 +2,7 @@
 
 #include "camera/BrownConrady4.hpp"
 #include "camera/CameraGeometry.hpp"
+#include "camera/CameraModel.hpp"
 #include "core/DataType.hpp"
 #include "core/LinearAlgebra.hpp"
 #include "core/Transform.hpp"
@@ -76,6 +77,30 @@ TEST(CameraFactor, evaluate) {
   ASSERT_TRUE(r->check_jacobian(1, "J_point"));
   ASSERT_TRUE(r->check_jacobian(2, "J_cam_ext"));
   ASSERT_TRUE(r->check_jacobian(3, "J_camera_intrinsic"));
+}
+
+TEST(CameraFactor, every_camera_model) {
+  // The intrinsic parameter block has the size of the camera model
+  auto pose = setup_pose();
+  auto point = setup_point();
+  auto cam_ext = setup_camera_extrinsic();
+  const Vec2i res{752, 480};
+  for (const auto &type : CameraModel::types()) {
+    auto cam_geom = CameraGeometry::create(0, type, res, VecX{}, cam_ext);
+    const auto camera = cam_geom->camera_model;
+    const Mat4 T_WB = tf(pose);
+    const Mat4 T_BCi = tf(cam_ext);
+    const Mat4 T_CiW = T_BCi.inverse() * T_WB.inverse();
+    const Vec3 p_C = tf_point(T_CiW, point);
+    Vec2 z{0.0, 0.0};
+    ASSERT_EQ(camera->project(res, cam_geom->intrinsic, p_C, z), 0) << type;
+
+    const Mat2 covar = eye(2);
+    double *T = pose.data();
+    auto r = CameraFactor::create(cam_geom, T, point.data(), z, covar);
+    ASSERT_EQ(r->get_param_sizes()[3], camera->num_params()) << type;
+    ASSERT_TRUE(r->check_jacobian(3, "J_camera_intrinsic")) << type;
+  }
 }
 
 TEST(CameraFactor, invalid_projection_has_zero_residual_and_recovers) {

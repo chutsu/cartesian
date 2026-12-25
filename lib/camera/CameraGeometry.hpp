@@ -18,15 +18,20 @@ struct CameraGeometry {
   VecX intrinsic;                // Parameters of the model
   VecX extrinsic;                // Pose T_C0Ci (x y z qx qy qz qw)
 
-  CameraGeometry(const int camera_id_,
-                 const std::string &camera_model_,
-                 const Vec2i &resolution_,
-                 const VecX &intrinsic_,
-                 const VecX &extrinsic_ = tf_vec());
+  /**
+   * Camera `camera_id` of `model`, e.g. "KannalaBrandt4", see
+   * `CameraModel::types()`. An empty `intrinsic` takes the default parameters
+   * of the model, see `CameraModel::default_params()`.
+   */
+  CameraGeometry(const int camera_id,
+                 const std::string &model,
+                 const Vec2i &resolution,
+                 const VecX &intrinsic,
+                 const VecX &extrinsic = tf_vec());
 
   /** Create camera geometry */
   static CameraGeometry::Ptr create(const int camera_id,
-                                    const std::string &camera_model,
+                                    const std::string &model,
                                     const Vec2i &resolution,
                                     const VecX &intrinsic,
                                     const VecX &extrinsic = tf_vec());

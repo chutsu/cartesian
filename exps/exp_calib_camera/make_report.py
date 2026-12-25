@@ -35,22 +35,39 @@ LABEL = {t[0]: t[1] for t in TARGETS}
 LEVELS = ["none", "mild", "strong"]
 INIT_NAME = {"default": "Default initial guess",
              "near_truth": "Initial guess near the ground truth"}
-MODELS = ["BrownConrady4", "KannalaBrandt4", "UnifiedCameraModel"]
+# Simulated lens models, which render the datasets
+LENS_MODELS = ["BrownConrady4", "KannalaBrandt4", "Mei4"]
+# Calibration models, every dataset is calibrated with every one of them that
+# is in `fit_models` of the config
+FIT_MODELS = ["BrownConrady4", "BrownConrady5", "KannalaBrandt4",
+              "KannalaBrandt5", "Mei4", "Mei5", "UCM", "EUCM", "DoubleSphere"]
 MODEL_TITLE = {
     "BrownConrady4": "Pinhole + radial-tangential (BrownConrady4)",
     "KannalaBrandt4": "Equidistant fisheye (KannalaBrandt4)",
-    "UnifiedCameraModel": "Sphere projection (UnifiedCameraModel)",
+    "Mei4": "Sphere projection + radial-tangential (Mei4)",
 }
 MODEL_SHORT = {
     "BrownConrady4": "Pinhole",
+    "BrownConrady5": "Pinhole k3",
     "KannalaBrandt4": "Fisheye",
-    "UnifiedCameraModel": "UCM",
+    "KannalaBrandt5": "Fisheye k5",
+    "Mei4": "Mei4",
+    "Mei5": "Mei5",
+    "UCM": "UCM",
+    "EUCM": "EUCM",
+    "DoubleSphere": "Double sphere",
 }
 # Calibration models, in the style of the targets (colour, line, marker)
 FIT_STYLE = {
     "BrownConrady4": ("#2a78d6", "-", "o"),
+    "BrownConrady5": ("#2a78d6", ":", "o"),
     "KannalaBrandt4": ("#eb6834", "--", "s"),
-    "UnifiedCameraModel": ("#1baf7a", "-.", "^"),
+    "KannalaBrandt5": ("#eb6834", ":", "s"),
+    "Mei4": ("#1baf7a", "-.", "^"),
+    "Mei5": ("#1baf7a", ":", "^"),
+    "UCM": ("#8a5cd1", "-", "D"),
+    "EUCM": ("#8a5cd1", "--", "v"),
+    "DoubleSphere": ("#c43c8a", "-", "P"),
 }
 INK = "#0b0b0b"
 INK2 = "#52514e"
@@ -170,9 +187,9 @@ def fig_coverage(corners, cases, resolution, path):
 
 
 def fig_metric(df, init, column, ylabel, fovs, path):
-  fig, axes = plt.subplots(len(MODELS), len(LEVELS), figsize=(12, 9.2),
+  fig, axes = plt.subplots(len(LENS_MODELS), len(LEVELS), figsize=(12, 9.2),
                            sharey=True)
-  for r, model in enumerate(MODELS):
+  for r, model in enumerate(LENS_MODELS):
     for c, level in enumerate(LEVELS):
       ax = axes[r][c]
       for t, (key, _, color, ls, mk) in enumerate(TARGETS):
@@ -193,7 +210,7 @@ def fig_metric(df, init, column, ylabel, fovs, path):
       ax.set_yscale("log")
       ax.set_ylim(0.03, CLIP_PX * 1.6)
       ax.set_xticks(fovs)
-      style_axes(ax, "Horizontal field of view [deg]" if r == len(MODELS) - 1 else "",
+      style_axes(ax, "Horizontal field of view [deg]" if r == len(LENS_MODELS) - 1 else "",
                  ylabel if c == 0 else "",
                  f"{MODEL_SHORT[model]}, {level} distortion")
   fig.subplots_adjust(bottom=0.14, hspace=0.32, wspace=0.08)
@@ -261,7 +278,7 @@ def summary_tables(df, init, column, fovs):
   table per camera model: [(model, table)]"""
   header = ["Distortion", "FOV [deg]"] + [LABEL[k] for k in KEYS]
   tables = []
-  for model in MODELS:
+  for model in LENS_MODELS:
     rows = []
     for level in LEVELS:
       for fov in fovs:
@@ -293,7 +310,7 @@ def param_tables(df, inits):
             "cy error [px]", "Reproj. rmse [px]", "Converged"]
   for init in inits:
     rows = []
-    for model in MODELS:
+    for model in LENS_MODELS:
       stats = []
       for key in KEYS:
         sub = d[(d.init == init) & (d.model == model) & (d.target == key)]
@@ -385,7 +402,7 @@ def ranking(df, fovs, init="default"):
   # Best target for every camera model and field of view (mean projection
   # error over the distortion levels)
   fov_tables = []
-  for model in MODELS:
+  for model in LENS_MODELS:
     by_fov = []
     for fov in fovs:
       sub = d[(d.model == model) & (d.fov == fov)]
@@ -433,9 +450,9 @@ def fig_model_fit(df_all, fovs, path, init="default"):
   """Error of every calibration model, by field of view, for every lens type"""
   d = df_all[~is_skipped(df_all) & (df_all.init == init)].copy()
   d["err"] = fit_error(d)
-  fig, axes = plt.subplots(1, len(MODELS), figsize=(12, 3.8), sharey=True)
-  for ax, truth in zip(axes, MODELS):
-    for fit in MODELS:
+  fig, axes = plt.subplots(1, len(LENS_MODELS), figsize=(12, 3.8), sharey=True)
+  for ax, truth in zip(axes, LENS_MODELS):
+    for fit in FIT_MODELS:
       color, ls, mk = FIT_STYLE[fit]
       sub = d[(d.model == truth) & (d.fit_model == fit)]
       meds = sub.groupby("fov").err.median()
@@ -450,7 +467,7 @@ def fig_model_fit(df_all, fovs, path, init="default"):
                f"{MODEL_SHORT[truth]} lens")
   fig.subplots_adjust(bottom=0.27, wspace=0.08)
   handles, labels = axes[0].get_legend_handles_labels()
-  fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False,
+  fig.legend(handles, labels, loc="lower center", ncol=5, frameon=False,
              fontsize=8, labelcolor=INK2)
   save(fig, path)
 
@@ -467,33 +484,33 @@ def model_comparison(df_all, fovs, init="default"):
   best_for_fov = {}
   for fov in fovs:
     sub = d[d.fov == fov]
-    medians = {m: sub[sub.fit_model == m].err.median() for m in MODELS}
-    shares = {m: 100.0 * sub[sub.fit_model == m].conv.mean() for m in MODELS}
-    best = min(MODELS, key=lambda m: medians[m])
+    medians = {m: sub[sub.fit_model == m].err.median() for m in FIT_MODELS}
+    shares = {m: 100.0 * sub[sub.fit_model == m].conv.mean() for m in FIT_MODELS}
+    best = min(FIT_MODELS, key=lambda m: medians[m])
     best_for_fov[fov] = best
-    cells = bold_best([fmt_median(medians[m]) for m in MODELS],
-                      [round(float(medians[m]), 2) for m in MODELS], "min")
+    cells = bold_best([fmt_median(medians[m]) for m in FIT_MODELS],
+                      [round(float(medians[m]), 2) for m in FIT_MODELS], "min")
     rows.append([str(fov)] + cells + [f"**{best}**"] +
-                [f"{shares[m]:.0f}" for m in MODELS])
-  header = (["FOV [deg]"] + [m for m in MODELS] + ["Best"] +
-            [f"Converged [%] {MODEL_SHORT[m]}" for m in MODELS])
+                [f"{shares[m]:.0f}" for m in FIT_MODELS])
+  header = (["FOV [deg]"] + [m for m in FIT_MODELS] + ["Best"] +
+            [f"Converged [%] {MODEL_SHORT[m]}" for m in FIT_MODELS])
   by_fov = rst_table(header, rows)
 
   # Every lens type separately
   matrix = []
-  for truth in MODELS:
+  for truth in LENS_MODELS:
     rows = []
     for fov in fovs:
       sub = d[(d.model == truth) & (d.fov == fov)]
       if sub.empty:
         continue
-      medians = {m: sub[sub.fit_model == m].err.median() for m in MODELS}
-      cells = bold_best([fmt_median(medians[m]) for m in MODELS],
-                        [round(float(medians[m]), 2) for m in MODELS], "min")
+      medians = {m: sub[sub.fit_model == m].err.median() for m in FIT_MODELS}
+      cells = bold_best([fmt_median(medians[m]) for m in FIT_MODELS],
+                        [round(float(medians[m]), 2) for m in FIT_MODELS], "min")
       rows.append([str(fov)] + cells)
     if rows:
       matrix.append((MODEL_SHORT[truth],
-                     rst_table(["FOV [deg]"] + [m for m in MODELS], rows)))
+                     rst_table(["FOV [deg]"] + [m for m in FIT_MODELS], rows)))
 
   # What stands out
   bullets = ["**Best model:** " +
@@ -510,7 +527,7 @@ def model_comparison(df_all, fovs, init="default"):
            if usable else "does not fit a pinhole lens"))
   if len(on_other):
     first = on_other.fov.min()
-    text += (f", but not a fisheye or UCM lens, with a median error of "
+    text += (f", but not a fisheye or Mei4 lens, with a median error of "
              f"{on_other[on_other.fov == first].err.median():.2f} px already "
              f"at {first} degrees")
   bullets.append(text + ".")
@@ -520,16 +537,16 @@ def model_comparison(df_all, fovs, init="default"):
     return float(sub.err.median()) if len(sub) else None
 
   kb_on_kb = median_of("KannalaBrandt4", "KannalaBrandt4")
-  ucm_on_kb = median_of("KannalaBrandt4", "UnifiedCameraModel")
-  ucm_on_ucm = median_of("UnifiedCameraModel", "UnifiedCameraModel")
-  kb_on_ucm = median_of("UnifiedCameraModel", "KannalaBrandt4")
-  if None not in (kb_on_kb, ucm_on_kb, ucm_on_ucm, kb_on_ucm):
+  mei_on_kb = median_of("KannalaBrandt4", "Mei4")
+  mei_on_mei = median_of("Mei4", "Mei4")
+  kb_on_mei = median_of("Mei4", "KannalaBrandt4")
+  if None not in (kb_on_kb, mei_on_kb, mei_on_mei, kb_on_mei):
     bullets.append(
-        f"**Fisheye against UCM:** on a fisheye lens the UnifiedCameraModel "
-        f"reaches a median error of {ucm_on_kb:.2f} px "
-        f"(KannalaBrandt4: {kb_on_kb:.2f} px), on a UnifiedCameraModel lens the "
-        f"KannalaBrandt4 reaches {kb_on_ucm:.2f} px "
-        f"(UnifiedCameraModel: {ucm_on_ucm:.2f} px).")
+        f"**Fisheye against Mei4:** on a fisheye lens the Mei4 "
+        f"reaches a median error of {mei_on_kb:.2f} px "
+        f"(KannalaBrandt4: {kb_on_kb:.2f} px), on a Mei4 lens the "
+        f"KannalaBrandt4 reaches {kb_on_mei:.2f} px "
+        f"(Mei4: {mei_on_mei:.2f} px).")
   return by_fov, matrix, bullets
 
 
@@ -557,11 +574,11 @@ def quick_summary(df, init="default"):
     t = d[d.target == key]
     ok = converged(t)
     fisheye = ok[ok.model == "KannalaBrandt4"].model_rmse_px
-    ucm = ok[ok.model == "UnifiedCameraModel"].model_rmse_px
+    mei = ok[ok.model == "Mei4"].model_rmse_px
     pinhole = ok[(ok.model == "BrownConrady4") & (ok.fov < 160)].model_rmse_px
     stats[key] = dict(
         fisheye=fisheye.median() if len(fisheye) else None,
-        ucm=ucm.median() if len(ucm) else None,
+        mei=mei.median() if len(mei) else None,
         pinhole=pinhole.median() if len(pinhole) else None,
         recovered=int(((t.ok == 1) & (t.model_rmse_px <= GOOD_PX)).sum()),
         total=len(t),
@@ -575,7 +592,7 @@ def quick_summary(df, init="default"):
   for key in KEYS:
     v = stats[key]
     rows.append([LABEL[key], text(v["pinhole"]), text(v["fisheye"]),
-                 text(v["ucm"]), f"{v['recovered']} / {v['total']}",
+                 text(v["mei"]), f"{v['recovered']} / {v['total']}",
                  str(v["best_for"]), text(v["pp"])])
 
   def mark(col, values, mode):
@@ -588,13 +605,13 @@ def quick_summary(df, init="default"):
 
   mark(1, [clean(stats[k]["pinhole"]) for k in KEYS], "min")
   mark(2, [clean(stats[k]["fisheye"]) for k in KEYS], "min")
-  mark(3, [clean(stats[k]["ucm"]) for k in KEYS], "min")
+  mark(3, [clean(stats[k]["mei"]) for k in KEYS], "min")
   mark(4, [stats[k]["recovered"] for k in KEYS], "max")
   mark(5, [stats[k]["best_for"] for k in KEYS], "max")
   mark(6, [clean(stats[k]["pp"]) for k in KEYS], "min")
 
   header = ["Target", "Pinhole 90-120 deg: median error [px]",
-            "Fisheye: median error [px]", "UCM: median error [px]",
+            "Fisheye: median error [px]", "Mei4: median error [px]",
             f"Cameras recovered (<= {GOOD_PX} px)", "Lowest error for cameras",
             "Principal point: median error [px]"]
   table = rst_table(header, rows)
@@ -605,14 +622,14 @@ def quick_summary(df, init="default"):
              f"{n_cameras} cameras, {recovered} of {stats[top]['total']} "
              f"recovered."]
 
-  wide = [stats[k][m] for k in KEYS for m in ("fisheye", "ucm")
+  wide = [stats[k][m] for k in KEYS for m in ("fisheye", "mei")
           if stats[k][m] is not None]
-  all_wide = d[d.model.isin(["KannalaBrandt4", "UnifiedCameraModel"])]
+  all_wide = d[d.model.isin(["KannalaBrandt4", "Mei4"])]
   if wide:
-    status = ("every fisheye and UCM camera converges" if
+    status = ("every fisheye and Mei4 camera converges" if
               len(converged(all_wide)) == len(all_wide) else
-              "not every fisheye and UCM camera converges")
-    bullets.append(f"**Fisheye and UCM cameras:** {status}, median error "
+              "not every fisheye and Mei4 camera converges")
+    bullets.append(f"**Fisheye and Mei4 cameras:** {status}, median error "
                    f"{min(wide):.2f} - {max(wide):.2f} px, up to {max(all_wide.fov)} degrees.")
 
   # Pinhole at 160 degrees, from the default and a near-truth initial guess
@@ -654,10 +671,13 @@ def main():
   inits = cfg["initial_guesses"]
   res = cfg["camera"]["resolution"]
   assert set(cfg["targets"]) == set(KEYS), "report expects the default targets"
+  unknown = set(cfg["fit_models"]) - set(FIT_MODELS)
+  assert not unknown, f"report has no style for the fit models {unknown}"
+  FIT_MODELS[:] = [m for m in FIT_MODELS if m in cfg["fit_models"]]
 
   # Figures
   fig_targets(samples, report_dir / "targets.png")
-  for model in MODELS:
+  for model in LENS_MODELS:
     fig_camera_views(samples, model, fovs,
                      report_dir / f"camera_views_{model}.png")
   fig_views(samples, "KannalaBrandt4_120_strong",
@@ -666,7 +686,7 @@ def main():
                for f in fovs if f in (90, 120)]
   cov_cases += [(f"KannalaBrandt4_{f}_mild", f"fisheye {f} deg")
                 for f in fovs if f in (120, 180)]
-  cov_cases += [(f"UnifiedCameraModel_{f}_mild", f"UCM {f} deg")
+  cov_cases += [(f"Mei4_{f}_mild", f"Mei4 {f} deg")
                 for f in fovs if f in (120, 180)]
   fig_coverage(corners, cov_cases, res, report_dir / "coverage.png")
   fig_model_fit(df_all, fovs, report_dir / "model_fit.png", inits[0])
@@ -686,8 +706,8 @@ def main():
 simulated images of cameras with horizontal fields of view of
 {", ".join(str(f) for f in fovs)} degrees and different amounts of distortion,
 and calibrated with ``CalibCamera``. The result is compared with the ground
-truth camera. Every dataset is calibrated with all three camera models, to see
-which model fits best.
+truth camera. Every dataset is calibrated with all {len(FIT_MODELS)} camera models
+({", ".join(FIT_MODELS)}), to see which model fits best.
 """)
 
   R.append("Setup")
@@ -706,19 +726,19 @@ which model fits best.
                 f"{cfg['render']['noise_sigma']} levels"],
       ["Corner refinement", refine_text(cfg)],
       ["Corners dropped beyond", f"{cfg['poses']['max_theta']:.0f} deg off the axis"
-       f" ({cfg['poses']['max_theta_wide']:.0f} deg for KannalaBrandt4 and "
-       "UnifiedCameraModel cameras above 180 deg)"],
+       f" ({cfg['poses']['max_theta_wide']:.0f} deg for the models that see 90 deg "
+       "or more, on cameras above 180 deg)"],
       ["Seed", f"{cfg['seed']}"]], widths=[40, 60]))
   R.append("")
   R.append(f"""Simulated lenses, with three distortion levels each (none, mild, strong). The
 pinhole lens does not exist at 180 degrees or more. Every lens is calibrated with its
-own model and with the other two.
+own model and with every other calibration model.
 
 - **BrownConrady4**: pinhole with radial-tangential distortion, -3 % (mild) and
   -12 % (strong) radial distortion at the horizontal image edge.
 - **KannalaBrandt4**: equidistant fisheye, ``k1..k4`` = {kb4["mild"]["k"]}
   (mild) and {kb4["strong"]["k"]} (strong).
-- **UnifiedCameraModel** (UCM): sphere projection with xi = {cfg["camera"]["ucm_xi"]}
+- **Mei4**: sphere projection with xi = {cfg["camera"]["mei_xi"]}
   and the distortion of the pinhole lens.
 
 Targets, all with the detectors of ``lib/calib``:
@@ -736,8 +756,8 @@ view every target keeps the same number of corners (the smallest number of any
 target, a random subset), so the AprilGrid, which has the most corners, is not
 favoured by having more of them.
 
-BrownConrady4 projects through the plane ``z = 1``, so it cannot use corners 90
-degrees or more off the optical axis. KannalaBrandt4 and UnifiedCameraModel can,
+BrownConrady4 and BrownConrady5 project through the plane ``z = 1``, so they
+cannot use corners 90 degrees or more off the optical axis. The other models can,
 but the same limit (``poses.max_theta``) is applied to all models so that they
 are fitted to the same corners.
 """)
@@ -748,7 +768,7 @@ are fitted to the same corners.
   R.append("")
   R.append("A view of the board, looking straight at it, for each camera.")
   R.append("")
-  for model in MODELS:
+  for model in LENS_MODELS:
     R.append(figure(f"camera_views_{model}.png",
                     f"{MODEL_TITLE[model]}: rows are distortion levels, columns "
                     "are fields of view."))
@@ -809,7 +829,7 @@ measured (rms and max). A camera is *recovered* when the rms is at most
   R.append("Best camera model by field of view")
   R.append("-" * 34)
   R.append("")
-  R.append("Every dataset is calibrated with all three models from the default "
+  R.append(f"Every dataset is calibrated with all {len(FIT_MODELS)} models from the default "
            "initial guess. The error is the median projection error over the "
            "lens types, targets and distortion levels, where a calibration "
            "that failed counts as 100 px.")

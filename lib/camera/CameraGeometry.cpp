@@ -7,68 +7,44 @@
 #include "../core/Geometry.hpp"
 #include "../core/Macros.hpp"
 
-#include "BrownConrady4.hpp"
 #include "CameraModel.hpp"
-#include "KannalaBrandt4.hpp"
-#include "Pinhole.hpp"
-#include "UnifiedCameraModel.hpp"
 
 namespace cartesian {
 
-CameraGeometry::CameraGeometry(const int camera_id_,
-                               const std::string &camera_model_str_,
-                               const Vec2i &resolution_,
-                               const VecX &intrinsic_,
-                               const VecX &extrinsic_)
-    : camera_id{camera_id_},
-      resolution{resolution_}, intrinsic{intrinsic_}, extrinsic{extrinsic_} {
-  // Initialize camera model
-  int intrinsic_size = 0;
-  if (camera_model_str_ == "BrownConrady4") {
-    camera_model = std::make_shared<BrownConrady4>();
-    intrinsic_size = 8;
-  } else if (camera_model_str_ == "KannalaBrandt4") {
-    camera_model = std::make_shared<KannalaBrandt4>();
-    intrinsic_size = 8;
-  } else if (camera_model_str_ == "UnifiedCameraModel") {
-    camera_model = std::make_shared<UnifiedCameraModel>();
-    intrinsic_size = 9;
-  } else {
-    FATAL("Unsupported camera model [%s]", camera_model_str_.c_str());
+/** Intrinsics of `model`, the default ones if `intrinsic` is empty */
+static VecX init_intrinsic(const CameraModel &model,
+                           const Vec2i &res,
+                           const VecX &intrinsic) {
+  if (intrinsic.size() == 0) {
+    return model.default_params(res);
   }
-
-  // Initialize camera intrinsic
-  if (intrinsic.size() != 0) {
-    return;
+  if (intrinsic.size() != model.num_params()) {
+    const auto type = model.type();
+    const int n = model.num_params();
+    const int size = intrinsic.size();
+    FATAL("%s has %d parameters, not %d!", type.c_str(), n, size);
   }
-  const double fx = pinhole_focal(resolution.x(), 90.0);
-  const double fy = pinhole_focal(resolution.x(), 90.0);
-  const double cx = resolution.x() / 2.0;
-  const double cy = resolution.y() / 2.0;
-
-  intrinsic.resize(intrinsic_size);
-  intrinsic.setZero();
-  intrinsic[0] = fx;
-  intrinsic[1] = fy;
-  intrinsic[2] = cx;
-  intrinsic[3] = cy;
-  if (camera_model_str_ == "UnifiedCameraModel") {
-    // xi = 1 is a stereographic projection, which sees a pinhole camera with a
-    // focal length of fx / (1 + xi) around the optical axis
-    const double xi = 1.0;
-    intrinsic[0] = (1.0 + xi) * fx;
-    intrinsic[1] = (1.0 + xi) * fy;
-    intrinsic[4] = xi;
-  }
+  return intrinsic;
 }
 
+CameraGeometry::CameraGeometry(const int camera_id,
+                               const std::string &model,
+                               const Vec2i &resolution,
+                               const VecX &intrinsic,
+                               const VecX &extrinsic)
+    : camera_id{camera_id}, camera_model{CameraModel::create(model)},
+      resolution{resolution}, intrinsic{init_intrinsic(*camera_model,
+                                                       resolution,
+                                                       intrinsic)},
+      extrinsic{extrinsic} {}
+
 CameraGeometry::Ptr CameraGeometry::create(const int camera_id,
-                                           const std::string &camera_model,
+                                           const std::string &model,
                                            const Vec2i &resolution,
                                            const VecX &intrinsic,
                                            const VecX &extrinsic) {
   return std::make_shared<CameraGeometry>(camera_id,
-                                          camera_model,
+                                          model,
                                           resolution,
                                           intrinsic,
                                           extrinsic);

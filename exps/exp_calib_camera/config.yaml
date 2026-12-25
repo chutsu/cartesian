@@ -43,12 +43,13 @@ camera:
   cx_offset: 4.0   # [px]
   cy_offset: -3.0  # [px]
   fy_ratio: 1.004  # fy / fx
-  ucm_xi: 0.9      # xi of the UnifiedCameraModel cameras
+  mei_xi: 0.9      # xi of the Mei4 cameras
 
 # Camera models to calibrate every simulated camera with. Every dataset is
 # calibrated with every model, also the models that did not render it, to see
 # which model fits which kind of lens and field of view best.
-fit_models: ["BrownConrady4", "KannalaBrandt4", "UnifiedCameraModel"]
+fit_models: ["BrownConrady4", "BrownConrady5", "KannalaBrandt4",
+             "KannalaBrandt5", "Mei4", "Mei5", "UCM", "EUCM", "DoubleSphere"]
 
 # Horizontal fields of view to test [deg]
 fovs: [90, 120, 160, 180, 200, 220]
@@ -57,7 +58,7 @@ fovs: [90, 120, 160, 180, 200, 220]
 # - BrownConrady4: pinhole with radial-tangential distortion, k1 and k2 are
 #   given as the radial distortion at the horizontal image edge, as a fraction
 #   of the undistorted radius, so the levels are comparable across FOVs
-# - UnifiedCameraModel: sphere projection (xi from `camera.ucm_xi`) with
+# - Mei4: sphere projection (xi from `camera.mei_xi`) with
 #   radial-tangential distortion, k1 and k2 are given like for BrownConrady4,
 #   relative to the normalized radius at the horizontal image edge
 # - KannalaBrandt4: equidistant fisheye, k1..k4 as is
@@ -75,7 +76,7 @@ models:
       radial_edge: -0.12
       radial2_edge: 0.03
       tangential: [0.003, -0.002]
-  UnifiedCameraModel:
+  Mei4:
     none:
       radial_edge: 0.0
       radial2_edge: 0.0
@@ -103,7 +104,7 @@ poses:
   max_theta: 85.0  # Ignore corners further than this off the optical axis [deg]
   # Same, when calibrating lenses with a field of view above 180 deg with a
   # model that supports rays 90 deg or more off the optical axis (not
-  # BrownConrady4, which keeps `max_theta`)
+  # BrownConrady4, BrownConrady5 and Pinhole, which keep `max_theta`)
   max_theta_wide: 105.0
   dist_range:      # Distance to board center [m], by horizontal FOV
     "90":  [0.5, 1.5]

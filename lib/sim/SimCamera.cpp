@@ -2,8 +2,10 @@
 
 #include <algorithm>
 
+#include "../camera/CameraModel.hpp"
 #include "../core/Geometry.hpp"
 #include "../core/LinearAlgebra.hpp"
+#include "../core/Macros.hpp"
 
 namespace cartesian {
 
@@ -42,7 +44,7 @@ static CameraGeometry make(const SimCamera &cam,
 
 double pinhole_edge_radius(const double fov) { return tan(deg2rad(fov / 2.0)); }
 
-double ucm_edge_radius(const double fov, const double xi) {
+double mei_edge_radius(const double fov, const double xi) {
   const double half_fov = deg2rad(fov / 2.0);
   return sin(half_fov) / (cos(half_fov) + xi);
 }
@@ -78,12 +80,28 @@ CameraGeometry SimCamera::make_kannala_brandt4(const Vec4 &dist) const {
   return make(*this, "KannalaBrandt4", edge, dist);
 }
 
-CameraGeometry SimCamera::make_unified_camera(const double xi,
-                                              const Vec4 &dist) const {
-  const double edge = radtan_rd(dist, ucm_edge_radius(fov, xi));
+CameraGeometry SimCamera::make_camera(const std::string &model,
+                                      const VecX &tail) const {
+  // Distorted radius of the horizontal image edge: the projection of the ray
+  // at half the field of view, with a unit focal length
+  const auto camera_model = CameraModel::create(model);
+  VecX params(4 + tail.size());
+  params << 1.0, 1.0, 0.0, 0.0, tail;
+  const double half_fov = deg2rad(fov / 2.0);
+  const Vec3 ray{sin(half_fov), 0.0, cos(half_fov)};
+  const Vec2i res{1 << 30, 1 << 30}; // Holds every projection
+  Vec2 z;
+  if (camera_model->project(res, params, ray, z) != 0) {
+    FATAL("%s camera cannot see a %.0f deg fov!", model.c_str(), fov);
+  }
+  return make(*this, model, z.x(), tail);
+}
+
+CameraGeometry SimCamera::make_mei4(const double xi, const Vec4 &dist) const {
+  const double edge = radtan_rd(dist, mei_edge_radius(fov, xi));
   VecX tail = zeros(5, 1);
   tail << xi, dist;
-  return make(*this, "UnifiedCameraModel", edge, tail);
+  return make(*this, "Mei4", edge, tail);
 }
 
 } // namespace cartesian
