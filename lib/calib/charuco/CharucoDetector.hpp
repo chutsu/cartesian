@@ -10,7 +10,16 @@
 
 namespace cartesian {
 
-/** ChArUco Detector */
+/**
+ * ChArUco detector: detects the ArUco markers of a ChArUco board in an image,
+ * and the corners of the squares between them.
+ *
+ *     CharucoDetector detector{config};
+ *     const Charuco::Ptr board = detector.detect_board(ts, cam_id, image);
+ *     if (board->detected()) {
+ *       ...
+ *     }
+ */
 struct CharucoDetector : CalibTargetDetector {
   CharucoConfig config;
   cv::aruco::CharucoBoard board;

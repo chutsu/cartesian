@@ -6,7 +6,15 @@
 
 namespace cartesian {
 
-/** Lissajous trajectory of a camera in front of a calibration target */
+/**
+ * Lissajous trajectory of a camera in front of a calibration target, e.g. a
+ * figure of eight, at the distance `R` [m] in front of the target, of period
+ * `T` [s], to simulate a camera-IMU calibration.
+ *
+ *     const LissajousTrajectory traj{"fig8-horiz", 0, T_WT, T_TO, w, h, R, T};
+ *     const Mat4 T_WS = traj.get_pose(ts);
+ *     const Vec3 a_WS = traj.get_acceleration(ts);
+ */
 struct LissajousTrajectory {
   const std::string traj_type = "figure8"; // Type, e.g. "fig8-horiz", "s-vert"
   const timestamp_t ts_start;              // Start timestamp

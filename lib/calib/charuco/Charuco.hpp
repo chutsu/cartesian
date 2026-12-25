@@ -6,7 +6,16 @@
 
 namespace cartesian {
 
-/** ChArUco board */
+/**
+ * ChArUco board: the corners of the squares of a ChArUco board detected in an
+ * image, identified by its ArUco markers, so that a part of the board is
+ * enough.
+ *
+ *     CharucoDetector detector{config};
+ *     const auto board = detector.detect_board(ts, camera_id, image);
+ *     board->save("/tmp/charuco.csv");
+ *     ASSIGN_OR_RETURN(const auto loaded, Charuco::load("/tmp/charuco.csv"));
+ */
 struct Charuco : CalibTarget {
   using Ptr = std::shared_ptr<Charuco>;
 

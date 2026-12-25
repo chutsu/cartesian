@@ -10,7 +10,17 @@
 
 namespace cartesian {
 
-/** Calibration target detector */
+/**
+ * Interface of the calibration target detectors: a detector detects its targets
+ * in an image. `CalibTargetConfig::create_detectors` creates the detectors of
+ * the targets of a type.
+ *
+ *     for (const auto &detector : config.create_detectors({&config})) {
+ *       for (const auto &target : detector->detect(ts, camera_id, image)) {
+ *         ...
+ *       }
+ *     }
+ */
 struct CalibTargetDetector {
   using Ptr = std::shared_ptr<CalibTargetDetector>;
 

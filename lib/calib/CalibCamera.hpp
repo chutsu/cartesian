@@ -19,6 +19,11 @@ namespace cartesian {
  * views in the problem, and optimizes after each new view (a sliding window).
  * The views that leave the window are dropped, not marginalized, so the
  * calibration is estimated from the last `window_size` views.
+ *
+ *     CalibCamera calib;
+ *     RETURN_IF_ERROR(calib.load("calib_camera.yaml"));
+ *     RETURN_IF_ERROR(calib.solve());
+ *     calib.print_summary(stdout);
  */
 struct CalibCamera : CalibProblem {
   // Settings

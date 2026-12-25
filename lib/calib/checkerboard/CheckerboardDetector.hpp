@@ -8,7 +8,16 @@
 
 namespace cartesian {
 
-/** Checkerboard Detector */
+/**
+ * Checkerboard detector: detects the inner corners of a checkerboard in an
+ * image.
+ *
+ *     CheckerboardDetector detector{config};
+ *     const Checkerboard::Ptr board = detector.detect_board(ts, cam_id, image);
+ *     if (board->detected()) {
+ *       ...
+ *     }
+ */
 struct CheckerboardDetector : CalibTargetDetector {
   CheckerboardConfig config;
 

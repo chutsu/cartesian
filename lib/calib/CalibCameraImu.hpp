@@ -11,7 +11,21 @@
 
 namespace cartesian {
 
-/** Camera-IMU Calibrator **/
+/**
+ * Camera-IMU calibrator: estimates the extrinsics of the cameras and the IMU,
+ * and optionally the time delay of the cameras and the readout time of a
+ * rolling shutter, from the views of a calibration target and the IMU
+ * measurements, added in time order.
+ *
+ *     CalibCameraImu calib;
+ *     calib.add_target(target_config, tf_vec());
+ *     RETURN_IF_ERROR(calib.add_camera(0, "BrownConrady4", res, params, ext));
+ *     calib.add_imu(0, imu_params, tf_vec());
+ *     for (const timestamp_t ts : timeline.timestamps) { // In time order
+ *       ... // calib.add_measurement(ts, acc, gyr) or (ts, camera_id, target)
+ *     }
+ *     calib.solve();
+ */
 struct CalibCameraImu : CalibProblem {
   // Settings
   bool verbose = true;

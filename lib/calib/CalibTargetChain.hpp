@@ -17,6 +17,12 @@ namespace cartesian {
  * the transform between any two targets that are linked, directly or through
  * other targets, e.g. target 0 and target 2 through target 1 if no camera saw
  * both.
+ *
+ *     const CalibTargetChain chain{cameras, camera_data};
+ *     Mat4 T_T0T1;
+ *     if (chain.find(0, 1, T_T0T1) == 0) {
+ *       targets.at(1)->set_extrinsic(T_T0T1);
+ *     }
  */
 struct CalibTargetChain : TransformChain {
   /**

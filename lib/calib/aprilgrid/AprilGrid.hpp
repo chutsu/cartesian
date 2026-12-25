@@ -21,7 +21,17 @@ extern "C" {
 
 namespace cartesian {
 
-/** AprilGrid */
+/**
+ * AprilGrid: the corners of the tags of an AprilGrid detected in an image, 4
+ * corners per tag, and the geometry of the grid of its config.
+ *
+ *     AprilGrid grid{ts, camera_id, config};
+ *     grid.add(tag_id, corner_index, kp);
+ *     const Vec3 p_T = grid.get_object_point(tag_id, corner_index);
+ *
+ *     grid.save("/tmp/grid.csv");
+ *     ASSIGN_OR_RETURN(const auto loaded, AprilGrid::load("/tmp/grid.csv"));
+ */
 struct AprilGrid : CalibTarget {
   using Ptr = std::shared_ptr<AprilGrid>;
 

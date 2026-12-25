@@ -1,4 +1,27 @@
 #pragma once
+
+/**
+ * CalibTarget: the base of the calibration targets detected in an image,
+ * AprilGrids, checkerboards and ChArUco boards, and the maps of the detections.
+ *
+ * Contents:
+ *
+ * - Calibration target:
+ *   - `CalibTarget`: Points of a target detected in an image
+ *
+ * - Detections:
+ *   - `CalibTargetMap`: Detections by target id
+ *   - `CalibTargetData`: Detections by timestamp and target id
+ *
+ * Examples:
+ *
+ *     // The detections of a camera, by timestamp and target id
+ *     CalibTargetData camera_data;
+ *     for (const auto &target : detector.detect(ts, camera_id, image)) {
+ *       camera_data[ts][target->target_id] = target;
+ *     }
+ */
+
 #include <map>
 #include <memory>
 #include <string>
@@ -8,6 +31,10 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * CALIBRATION TARGET
+ ******************************************************************************/
+
 /**
  * Calibration Target
  *
@@ -15,6 +42,15 @@ namespace cartesian {
  * tags of an AprilGrid. Every point has an id and a known position in the
  * target frame. The measurements are the points that were detected in an
  * image.
+ *
+ *     for (const CalibTarget::Ptr &target : detector.detect(ts, 0, image)) {
+ *       if (target->detected()) {
+ *         std::vector<int> point_ids;
+ *         Vec2s keypoints;
+ *         Vec3s object_points;
+ *         target->get_measurements(point_ids, keypoints, object_points);
+ *       }
+ *     }
  */
 struct CalibTarget {
   using Ptr = std::shared_ptr<CalibTarget>;
@@ -90,6 +126,10 @@ struct CalibTarget {
                           const std::string &key,
                           double &value);
 };
+
+/*******************************************************************************
+ * DETECTIONS
+ ******************************************************************************/
 
 using CalibTargetMap = std::map<int, CalibTarget::Ptr>;
 using CalibTargetData = std::map<timestamp_t, CalibTargetMap>;

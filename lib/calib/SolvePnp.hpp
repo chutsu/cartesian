@@ -8,7 +8,16 @@
 
 namespace cartesian {
 
-/** SolvePnp */
+/**
+ * Pose of a camera relative to a calibration target, from the target points and
+ * their keypoints, with OpenCV's solvePnP on the undistorted keypoints.
+ *
+ *     SolvePnp pnp{camera};
+ *     Mat4 T_CT;
+ *     if (pnp.estimate(keypoints, object_points, T_CT) == 0) {
+ *       ...
+ *     }
+ */
 struct SolvePnp {
   const CameraGeometry *cam_geom = nullptr;
 

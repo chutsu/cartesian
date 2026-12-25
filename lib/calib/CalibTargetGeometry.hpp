@@ -6,7 +6,15 @@
 
 namespace cartesian {
 
-/** Calibration Target Geometry */
+/**
+ * Geometry of a calibration target in a calibration problem: its id, its points
+ * in the target frame, and its extrinsic, the pose of the target relative to
+ * target 0.
+ *
+ *     const auto points = config.get_object_points();
+ *     auto target = std::make_shared<CalibTargetGeometry>(0, tf_vec(), points);
+ *     target->set_extrinsic(T_T0Tj);
+ */
 struct CalibTargetGeometry {
   using Ptr = std::shared_ptr<CalibTargetGeometry>;
 

@@ -16,7 +16,16 @@
 
 namespace cartesian {
 
-/** Calib Initializer **/
+/**
+ * Initial estimates of a calibration: the camera intrinsics from the views of
+ * the targets, the camera and target extrinsics, and the camera-IMU extrinsic.
+ *
+ *     auto &data = problem.get_all_camera_data();
+ *     auto &cameras = problem.get_all_camera_geometries();
+ *     CalibInit::initialize_camera_intrinsics(data, target_points, cameras);
+ *     RETURN_IF_ERROR(
+ *         CalibInit::initialize_camera_extrinsics(data, cameras, targets));
+ */
 struct CalibInit {
   /**
    * Initialize camera intrinsics, `target_points` are the points of every

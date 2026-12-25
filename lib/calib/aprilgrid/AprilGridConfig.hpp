@@ -5,7 +5,13 @@
 
 namespace cartesian {
 
-/** AprilGrid config, `tag_rows` x `tag_cols` tags, `tag_spacing` * size */
+/**
+ * AprilGrid config, `tag_rows` x `tag_cols` tags, `tag_spacing` * size
+ *
+ *     // Target 0, 6 x 6 tags of 8.8 cm, the gaps are 30% of a tag
+ *     const AprilGridConfig config{0, 6, 6, 0.088, 0.3};
+ *     const std::map<int, Vec3> points = config.get_object_points();
+ */
 struct AprilGridConfig : CalibTargetConfig {
   int tag_rows = 0;         // Number of tags in the vertical direction
   int tag_cols = 0;         // Number of tags in the horizontal direction

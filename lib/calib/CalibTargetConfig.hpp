@@ -21,6 +21,12 @@ namespace cartesian {
  * ChArUco), which knows the target points, how to detect the target, how to
  * load a saved detection and how to print and parse itself. `CalibProblem` only
  * uses this interface, so a new target type is a new subclass.
+ *
+ *     // The target0 of a calibration config, its type is target0.target_type
+ *     ASSIGN_OR_RETURN(const auto config,
+ *                      CalibTargetConfig::parse(yaml, "target0", 0));
+ *     const std::map<int, Vec3> points = config->get_object_points();
+ *     ASSIGN_OR_RETURN(const auto target, config->load(csv_path));
  */
 struct CalibTargetConfig {
   using Ptr = std::shared_ptr<CalibTargetConfig>;

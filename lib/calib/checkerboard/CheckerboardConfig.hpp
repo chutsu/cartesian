@@ -10,7 +10,15 @@
 
 namespace cartesian {
 
-/** Checkerboard config, `rows` x `cols` squares, one odd and one even */
+/**
+ * Checkerboard config, `rows` x `cols` squares, one odd and one even
+ *
+ *     CheckerboardConfig config;
+ *     config.rows = 8;
+ *     config.cols = 9;
+ *     config.square_size = 0.05;              // [m]
+ *     const int n = config.get_num_corners(); // The 7 x 8 inner corners
+ */
 struct CheckerboardConfig : CalibTargetConfig {
   int rows = 0;             // Number of squares in the vertical direction
   int cols = 0;             // Number of squares in the horizontal direction

@@ -26,6 +26,10 @@ namespace cartesian {
  * not recommended: the corners of both detectors come from lines fitted to
  * whole tag edges, which are more accurate than a local search around the
  * corner.
+ *
+ *     AprilGridDetector detector{config};
+ *     detector.set_detector("olsen"); // "kaess" by default
+ *     const auto grids = detector.detect(ts, camera_id, image);
  */
 struct AprilGridDetector : CalibTargetDetector {
   // Settings

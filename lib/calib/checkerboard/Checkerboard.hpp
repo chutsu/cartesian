@@ -7,7 +7,14 @@
 #include "CheckerboardConfig.hpp"
 
 namespace cartesian {
-/** Checkerboard, the corners detected in an image of the board */
+/**
+ * Checkerboard, the corners detected in an image of the board
+ *
+ *     CheckerboardDetector detector{config};
+ *     const auto board = detector.detect_board(ts, camera_id, image);
+ *     board->save("/tmp/board.csv");
+ *     ASSIGN_OR_RETURN(const auto copy, Checkerboard::load("/tmp/board.csv"));
+ */
 struct Checkerboard : CalibTarget {
   using Ptr = std::shared_ptr<Checkerboard>;
 

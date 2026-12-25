@@ -30,7 +30,16 @@
 
 namespace cartesian {
 
-/** Calibration Problem */
+/**
+ * Calibration problem: the targets, cameras and IMUs of a calibration, their
+ * data, and the Ceres problem of their parameters. The calibrators,
+ * `CalibCamera` and `CalibCameraImu`, build on it.
+ *
+ *     CalibProblem problem;
+ *     RETURN_IF_ERROR(problem.load("config.yaml")); // Detects the targets
+ *     const CameraGeometry::Ptr &cam0 = problem.get_camera_geometry(0);
+ *     const CalibTargetData &cam0_data = problem.get_camera_data(0);
+ */
 struct CalibProblem {
   using Ptr = std::shared_ptr<CalibProblem>;
 

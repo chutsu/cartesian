@@ -17,6 +17,12 @@ namespace cartesian {
  * `find(i, j, T_CiCj)` returns the transform between any two cameras that are
  * linked, directly or through other cameras, e.g. cam0 and cam2 through cam1
  * if no target was seen by both.
+ *
+ *     const CameraChain chain{cameras, camera_data};
+ *     Mat4 T_C0C1;
+ *     if (chain.find(0, 1, T_C0C1) == 0) {
+ *       cameras.at(1)->set_extrinsic(T_C0C1);
+ *     }
  */
 struct CameraChain : TransformChain {
   /**
