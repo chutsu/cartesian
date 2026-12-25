@@ -146,6 +146,7 @@ add_library(
   # lidar
   lib/lidar/LidarGeometry.cpp
   lib/lidar/LidarScan.cpp
+  lib/lidar/LidarTarget.cpp
   # sim
   lib/sim/SimPoseSampling.cpp
   lib/sim/SimRenderer.cpp
@@ -235,6 +236,7 @@ add_executable(unittests
   # lidar
   tests/lidar/TestLidarGeometry.cpp
   tests/lidar/TestLidarScan.cpp
+  tests/lidar/TestLidarTarget.cpp
   # factors
   tests/factors/TestBetweenFactor.cpp
   tests/factors/TestCalibCameraFactor.cpp

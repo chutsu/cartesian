@@ -8,7 +8,9 @@
  *
  * - LidarGeometry.hpp: LiDAR and its extrinsic
  * - LidarScan.hpp: Points of a LiDAR scan
+ * - LidarTarget.hpp: Calibration target in a scan, initial extrinsic
  */
 
 #include "LidarGeometry.hpp"
 #include "LidarScan.hpp"
+#include "LidarTarget.hpp"
