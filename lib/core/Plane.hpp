@@ -8,7 +8,6 @@
  *
  * - Planes:
  *   - `Plane`: Plane in Hessian normal form, n * x + d = 0
- *   - `Plane::dist`: Distance of a point to the plane
  *
  * - Fitting:
  *   - `plane_ransac`: Fit a plane to points with outliers

@@ -8,7 +8,6 @@
  *
  * - Config:
  *   - `YamlConfig`: YAML file and its root node
- *   - `YamlConfig::load`: Load a YAML file
  *   - `yaml_get_node`: Node of a key
  *   - `yaml_has_key`: Check the config has a key
  *

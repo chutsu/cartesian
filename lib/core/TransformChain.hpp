@@ -1,17 +1,18 @@
 #pragma once
 
+#include <map>
+#include <vector>
+
+#include "DataType.hpp"
+
+namespace cartesian {
+
 /**
- * TransformChain: the transform between two frames from measurements of the
- * transforms between pairs of frames, chained along the shortest path.
+ * Transform Chain
  *
- * Contents:
- *
- * - Chain:
- *   - `TransformChain`: Graph of frames and the transforms between them
- *   - `TransformChain::insert`: Insert a measured transform between two frames
- *   - `TransformChain::find`: Transform between two frames, chained
- *
- * Examples:
+ * A graph of frames (cameras, calibration targets, ...) identified by an id,
+ * with the measured transforms between them. Query the transform between any
+ * two frames that are connected, directly or through other frames.
  *
  *     TransformChain chain;
  *     chain.insert(0, 1, T_01);        // Measurements of the pairs
@@ -21,24 +22,6 @@
  *     if (chain.find(0, 2, T_02) != 0) {
  *       // The frames are not connected
  *     }
- */
-#include <map>
-#include <vector>
-
-#include "DataType.hpp"
-
-namespace cartesian {
-
-/*******************************************************************************
- * CHAIN
- ******************************************************************************/
-
-/**
- * Transform Chain
- *
- * A graph of frames (cameras, calibration targets, ...) identified by an id,
- * with the measured transforms between them. Query the transform between any
- * two frames that are connected, directly or through other frames.
  */
 struct TransformChain {
   /** Measured transforms: adjlist[i][j] are the measurements of T_ij */

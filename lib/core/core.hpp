@@ -3,7 +3,7 @@
 /**
  * All the core headers. Include the headers you use instead, this header is
  * for the code that uses most of them. Each header starts with a docstring
- * with its contents and examples.
+ * with its contents and examples, or documents its class if it has only one.
  *
  * Contents:
  *
