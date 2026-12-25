@@ -25,6 +25,14 @@ namespace cartesian {
  * IEEE International Conference on Robotics and Automation,
  * pages 3945–3950, April 2007
  *
+ *     const Mei5 model;
+ *     VecX params(10);
+ *     params << fx, fy, cx, cy, xi, k1, k2, k3, p1, p2;
+ *     Vec2 z;
+ *     if (model.project(res, params, p_C, z) == 0) { // In the image
+ *       Vec3 ray;
+ *       model.back_project(params, z, ray); // Unit ray of the pixel
+ *     }
  */
 struct Mei5 : CameraModel {
 

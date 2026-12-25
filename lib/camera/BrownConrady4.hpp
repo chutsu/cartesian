@@ -1,4 +1,27 @@
 #pragma once
+
+/**
+ * BrownConrady4: the radial-tangential distortion of 4 coefficients, and the
+ * pinhole camera model with it.
+ *
+ * Contents:
+ *
+ * - Radial-tangential distortion:
+ *   - `radtan4_distort`: Distort a normalized point, k1, k2, p1, p2
+ *   - `radtan4_undistort`: Undistort a normalized point
+ *   - `radtan4_point_jacobian`: Jacobian w.r.t. the point
+ *   - `radtan4_params_jacobian`: Jacobian w.r.t. the distortion
+ *
+ * - Camera model:
+ *   - `BrownConrady4`: Pinhole with radial-tangential distortion
+ *
+ * Examples:
+ *
+ *     const Vec4 dist{k1, k2, p1, p2};
+ *     const Vec2 p_d = radtan4_distort(dist, p);     // Normalized point p
+ *     const Vec2 p_u = radtan4_undistort(dist, p_d); // p again
+ */
+
 #include <string>
 
 #include "../core/DataType.hpp"
@@ -8,9 +31,9 @@
 
 namespace cartesian {
 
-///////////////////////////////////////////////////////////////////////////////
-// RADIAL-TANGENTIAL DISTORTION                                              //
-///////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+ * RADIAL-TANGENTIAL DISTORTION
+ ******************************************************************************/
 
 /** Distort normalized point `p` with radial-tangential k1, k2, p1, p2 */
 Vec2 radtan4_distort(const Vec4 &dist_params, const Vec2 &p);
@@ -24,9 +47,9 @@ Mat2 radtan4_point_jacobian(const Vec4 &dist_params, const Vec2 &p);
 /** Jacobian of `radtan4_distort` w.r.t. the distortion k1, k2, p1, p2 (2x4) */
 MatX radtan4_params_jacobian(const Vec4 &dist_params, const Vec2 &p);
 
-///////////////////////////////////////////////////////////////////////////////
-// BROWN-CONRADY4 CAMERA MODEL                                               //
-///////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+ * CAMERA MODEL
+ ******************************************************************************/
 
 /**
  * Brown-Conrady Camera Model
@@ -41,6 +64,14 @@ MatX radtan4_params_jacobian(const Vec4 &dist_params, const Vec2 &p);
  *   Conrady, A.E., 1919. Decentred lens-systems. Monthly notices of the
  *   royal astronomical society, 79(5), pp.384-390.
  *
+ *     const BrownConrady4 model;
+ *     VecX params(8);
+ *     params << fx, fy, cx, cy, k1, k2, p1, p2;
+ *     Vec2 z;
+ *     if (model.project(res, params, p_C, z) == 0) { // In the image
+ *       Vec3 ray;
+ *       model.back_project(params, z, ray); // Unit ray of the pixel
+ *     }
  */
 struct BrownConrady4 : CameraModel {
 

@@ -1,4 +1,28 @@
 #pragma once
+
+/**
+ * BrownConrady5: the radial-tangential distortion of 5 coefficients, and the
+ * pinhole camera model with it.
+ *
+ * Contents:
+ *
+ * - Radial-tangential distortion:
+ *   - `radtan5_distort`: Distort a normalized point, k1, k2, k3, p1, p2
+ *   - `radtan5_undistort`: Undistort a normalized point
+ *   - `radtan5_point_jacobian`: Jacobian w.r.t. the point
+ *   - `radtan5_params_jacobian`: Jacobian w.r.t. the distortion
+ *
+ * - Camera model:
+ *   - `BrownConrady5`: Pinhole with radial-tangential distortion
+ *
+ * Examples:
+ *
+ *     VecX dist(5);
+ *     dist << k1, k2, k3, p1, p2;
+ *     const Vec2 p_d = radtan5_distort(dist, p);     // Normalized point p
+ *     const Vec2 p_u = radtan5_undistort(dist, p_d); // p again
+ */
+
 #include <string>
 
 #include "../core/DataType.hpp"
@@ -6,6 +30,10 @@
 #include "CameraModel.hpp"
 
 namespace cartesian {
+
+/*******************************************************************************
+ * RADIAL-TANGENTIAL DISTORTION
+ ******************************************************************************/
 
 /** Distort normalized point `p` with radial-tangential k1, k2, k3, p1, p2 */
 Vec2 radtan5_distort(const VecX &dist_params, const Vec2 &p);
@@ -18,6 +46,10 @@ Mat2 radtan5_point_jacobian(const VecX &dist_params, const Vec2 &p);
 
 /** Jacobian of `radtan5_distort` w.r.t. k1, k2, k3, p1, p2 (2x5) */
 MatX radtan5_params_jacobian(const Vec2 &p);
+
+/*******************************************************************************
+ * CAMERA MODEL
+ ******************************************************************************/
 
 /**
  * Brown-Conrady Camera Model with three radial distortion coefficients
@@ -37,6 +69,14 @@ MatX radtan5_params_jacobian(const Vec2 &p);
  *   Conrady, A.E., 1919. Decentred lens-systems. Monthly notices of the
  *   royal astronomical society, 79(5), pp.384-390.
  *
+ *     const BrownConrady5 model;
+ *     VecX params(9);
+ *     params << fx, fy, cx, cy, k1, k2, k3, p1, p2;
+ *     Vec2 z;
+ *     if (model.project(res, params, p_C, z) == 0) { // In the image
+ *       Vec3 ray;
+ *       model.back_project(params, z, ray); // Unit ray of the pixel
+ *     }
  */
 struct BrownConrady5 : CameraModel {
 

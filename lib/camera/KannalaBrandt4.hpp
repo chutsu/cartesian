@@ -1,4 +1,27 @@
 #pragma once
+
+/**
+ * KannalaBrandt4: the equidistant distortion of 4 coefficients, and the fisheye
+ * camera model with it.
+ *
+ * Contents:
+ *
+ * - Equidistant distortion:
+ *   - `equi4_distort`: Distort a normalized point, k1, k2, k3, k4
+ *   - `equi4_undistort`: Undistort a normalized point
+ *   - `equi4_point_jacobian`: Jacobian w.r.t. the point
+ *   - `equi4_params_jacobian`: Jacobian w.r.t. the distortion
+ *
+ * - Camera model:
+ *   - `KannalaBrandt4`: Fisheye with equidistant distortion
+ *
+ * Examples:
+ *
+ *     const Vec4 dist{k1, k2, k3, k4};
+ *     const Vec2 p_d = equi4_distort(dist, p);     // Normalized point p
+ *     const Vec2 p_u = equi4_undistort(dist, p_d); // p again
+ */
+
 #include "../core/DataType.hpp"
 
 #include "CameraModel.hpp"
@@ -6,9 +29,9 @@
 
 namespace cartesian {
 
-///////////////////////////////////////////////////////////////////////////////
-// EQUIDISTANT DISTORTION                                                    //
-///////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+ * EQUIDISTANT DISTORTION
+ ******************************************************************************/
 
 /** Distort normalized point `p` with equidistant distortion k1..k4 */
 Vec2 equi4_distort(const Vec4 &dist_params, const Vec2 &p);
@@ -22,9 +45,9 @@ Mat2 equi4_point_jacobian(const Vec4 &dist_params, const Vec2 &p);
 /** Jacobian of `equi4_distort` w.r.t. the distortion k1..k4 (2x4) */
 MatX equi4_params_jacobian(const Vec4 &dist_params, const Vec2 &p);
 
-///////////////////////////////////////////////////////////////////////////////
-// KANNALA-BRANDT4 CAMERA MODEL                                              //
-///////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+ * CAMERA MODEL
+ ******************************************************************************/
 
 /**
  * Kanala-Brandt Camera Model
@@ -40,6 +63,14 @@ MatX equi4_params_jacobian(const Vec4 &dist_params, const Vec2 &p);
  *   method for conventional, wide-angle, and fish-eye lenses. IEEE transactions
  *   on pattern analysis and machine intelligence, 28(8), pp.1335-1340.
  *
+ *     const KannalaBrandt4 model;
+ *     VecX params(8);
+ *     params << fx, fy, cx, cy, k1, k2, k3, k4;
+ *     Vec2 z;
+ *     if (model.project(res, params, p_C, z) == 0) { // In the image
+ *       Vec3 ray;
+ *       model.back_project(params, z, ray); // Unit ray of the pixel
+ *     }
  */
 struct KannalaBrandt4 : CameraModel {
 

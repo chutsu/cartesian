@@ -30,6 +30,14 @@ namespace cartesian {
  *   method for conventional, wide-angle, and fish-eye lenses. IEEE transactions
  *   on pattern analysis and machine intelligence, 28(8), pp.1335-1340.
  *
+ *     const KannalaBrandt5 model;
+ *     VecX params(9);
+ *     params << fx, fy, cx, cy, k1, k2, k3, k4, k5;
+ *     Vec2 z;
+ *     if (model.project(res, params, p_C, z) == 0) { // In the image
+ *       Vec3 ray;
+ *       model.back_project(params, z, ray); // Unit ray of the pixel
+ *     }
  */
 struct KannalaBrandt5 : CameraModel {
 

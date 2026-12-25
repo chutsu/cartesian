@@ -1,5 +1,29 @@
 #pragma once
 
+/**
+ * CameraModel: the interface of the camera projection models, and their
+ * registry by name.
+ *
+ * Contents:
+ *
+ * - Pixels:
+ *   - `in_image`: Check a pixel is inside an image
+ *   - `pinhole_pixel`: Pixel of a ray in a pinhole camera
+ *
+ * - Camera model:
+ *   - `CameraModel`: Interface of the camera models
+ *
+ * Examples:
+ *
+ *     for (const std::string &type : CameraModel::types()) {
+ *       ASSIGN_OR_RETURN(const auto model, CameraModel::create(type));
+ *       ...
+ *     }
+ *     if (in_image(res, z) == false) {
+ *       ...
+ *     }
+ */
+
 #include <memory>
 #include <string>
 #include <vector>
@@ -8,6 +32,10 @@
 #include "../core/StatusOr.hpp"
 
 namespace cartesian {
+
+/*******************************************************************************
+ * PIXELS
+ ******************************************************************************/
 
 /** Check that pixel `z` is inside an image of resolution `res` */
 bool in_image(const Vec2i &res, const Vec2 &z);
@@ -18,7 +46,20 @@ bool in_image(const Vec2i &res, const Vec2 &z);
  */
 Vec2 pinhole_pixel(const VecX &params, const Vec3 &ray);
 
-/** Camera Model, the interface of the camera projection models */
+/*******************************************************************************
+ * CAMERA MODEL
+ ******************************************************************************/
+
+/**
+ * Camera Model, the interface of the camera projection models
+ *
+ *     const std::string type = "KannalaBrandt4";
+ *     ASSIGN_OR_RETURN(const auto model, CameraModel::create(type));
+ *     const VecX params = model->default_params(res); // 90 deg, no distortion
+ *     Vec2 z;
+ *     model->project(res, params, p_C, z);
+ *     const MatX J = model->params_jacobian(params, p_C); // 2 x num_params()
+ */
 struct CameraModel {
   using Ptr = std::shared_ptr<CameraModel>;
 

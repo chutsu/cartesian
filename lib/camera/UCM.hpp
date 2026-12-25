@@ -26,6 +26,14 @@ namespace cartesian {
  * Proceedings 2018 International Conference on 3D Vision (3DV), pages
  * 552–560, September 2018
  *
+ *     const UCM model;
+ *     VecX params(5);
+ *     params << fx, fy, cx, cy, alpha;
+ *     Vec2 z;
+ *     if (model.project(res, params, p_C, z) == 0) { // In the image
+ *       Vec3 ray;
+ *       model.back_project(params, z, ray); // Unit ray of the pixel
+ *     }
  */
 struct UCM : CameraModel {
 

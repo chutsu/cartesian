@@ -1,17 +1,43 @@
 #pragma once
+
+/**
+ * Pinhole: the pinhole camera model, without distortion, and the pinhole
+ * projection the other models use.
+ *
+ * Contents:
+ *
+ * - Pinhole projection:
+ *   - `pinhole_focal`: Focal length of a field of view [deg]
+ *   - `pinhole_K`: Camera matrix of fx, fy, cx and cy
+ *   - `pinhole_project`: Project a point with fx, fy, cx and cy
+ *   - `pinhole_project_jacobian`: Jacobian of the normalized point
+ *   - `pinhole_point_jacobian`: Jacobian of the pixel w.r.t. it
+ *   - `pinhole_params_jacobian`: Jacobian w.r.t. fx, fy, cx and cy
+ *
+ * - Camera model:
+ *   - `Pinhole`: Pinhole camera model, fx, fy, cx, cy
+ *
+ * Examples:
+ *
+ *     const double fx = pinhole_focal(752, 90.0); // 90 deg field of view
+ *     const Mat3 K = pinhole_K(fx, fx, 376.0, 240.0);
+ *     Vec2 z;
+ *     pinhole_project(Vec2i{752, 480}, Vec4{fx, fx, 376.0, 240.0}, p_C, z);
+ */
+
 #include "../core/DataType.hpp"
 
 #include "CameraModel.hpp"
 
 namespace cartesian {
 
-///////////////////////////////////////////////////////////////////////////////
-// PINHOLE UTILS                                                             //
-///////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+ * PINHOLE PROJECTION
+ ******************************************************************************/
 
 /**
  * Estimate pinhole focal length using image size in pixels and field of view
- * in radians.
+ * in degrees.
  */
 double pinhole_focal(const int image_size, const double fov);
 
@@ -39,11 +65,22 @@ Mat2 pinhole_point_jacobian(const Vec4 &proj_params);
 /** Form pinhole params jacobian (2x4) w.r.t. fx, fy, cx, cy at point `x`. */
 Mat<2, 4> pinhole_params_jacobian(const Vec2 &x);
 
-///////////////////////////////////////////////////////////////////////////////
-// PINHOLE                                                                   //
-///////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+ * CAMERA MODEL
+ ******************************************************************************/
 
-/** Pinhole Model, no distortion, parameters: fx, fy, cx, cy */
+/**
+ * Pinhole Model, no distortion, parameters: fx, fy, cx, cy
+ *
+ *     const Pinhole model;
+ *     VecX params(4);
+ *     params << fx, fy, cx, cy;
+ *     Vec2 z;
+ *     if (model.project(res, params, p_C, z) == 0) { // In the image
+ *       Vec3 ray;
+ *       model.back_project(params, z, ray); // Unit ray of the pixel
+ *     }
+ */
 struct Pinhole : CameraModel {
 
   /** Return camera model type, "Pinhole" */

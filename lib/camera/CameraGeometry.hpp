@@ -1,4 +1,29 @@
 #pragma once
+
+/**
+ * CameraGeometry: a camera, its model, resolution, intrinsics and extrinsic,
+ * and the difference of two cameras.
+ *
+ * Contents:
+ *
+ * - Camera:
+ *   - `CameraGeometry`: Camera model, resolution, intrinsics and extrinsic
+ *
+ * - Evaluation:
+ *   - `model_error`: Projection difference of two cameras [px]
+ *
+ * Examples:
+ *
+ *     const VecX intrinsic; // Empty for the default parameters of the model
+ *     ASSIGN_OR_RETURN(const auto camera,
+ *                      CameraGeometry::create(0, "Mei4", res, intrinsic));
+ *
+ *     // The projection difference of an estimate and the ground truth
+ *     double rmse = 0.0;
+ *     double max_err = 0.0;
+ *     model_error(gt, *camera, 85.0, rmse, max_err); // Within 85 deg
+ */
+
 #include <memory>
 
 #include "../core/DataType.hpp"
@@ -9,7 +34,23 @@
 
 namespace cartesian {
 
-/** Camera Geometry */
+/*******************************************************************************
+ * CAMERA
+ ******************************************************************************/
+
+/**
+ * A camera: its id, its projection model, the image resolution, the parameters
+ * of the model and the extrinsic, the pose T_C0Ci of the camera in the frame of
+ * camera 0.
+ *
+ *     const VecX intrinsic; // Empty for the default parameters of the model
+ *     ASSIGN_OR_RETURN(const auto camera,
+ *                      CameraGeometry::create(0, "Mei4", res, intrinsic));
+ *     Vec2 z;
+ *     if (camera->project(p_C, z) == 0) {
+ *       const Vec3 ray = camera->unit_ray(z);
+ *     }
+ */
 struct CameraGeometry {
   using Ptr = std::shared_ptr<CameraGeometry>;
 
@@ -62,6 +103,10 @@ struct CameraGeometry {
   /** Undistort */
   Vec2 undistort(const Vec2 &z) const;
 };
+
+/*******************************************************************************
+ * EVALUATION
+ ******************************************************************************/
 
 /**
  * Difference between the estimated and ground truth projections [px], over the
