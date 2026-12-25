@@ -11,7 +11,22 @@
 
 namespace cartesian {
 
-/** Timeline **/
+/**
+ * The events of the sensors, images, IMU measurements and calibration targets,
+ * ordered by timestamp.
+ *
+ *     Timeline timeline;
+ *     timeline.add(ts, camera_id, image_path); // Camera
+ *     timeline.add(ts, acc, gyr);              // IMU
+ *     timeline.add(ts, camera_id, target);     // Calibration target
+ *
+ *     // The events in the order of their timestamps
+ *     for (const timestamp_t ts : timeline.timestamps) {
+ *       for (TimelineEvent *event : timeline.getEvents(ts)) {
+ *         ...
+ *       }
+ *     }
+ */
 struct Timeline {
   std::set<timestamp_t> timestamps;
   std::multimap<timestamp_t, TimelineEvent *> data;
