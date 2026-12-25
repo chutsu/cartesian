@@ -42,6 +42,17 @@ using CameraMap = std::map<int, AprilGridMap>;
  * SIMULATION
  ******************************************************************************/
 
+/**
+ * Simulated calibration data: AprilGrid targets, cameras and an IMU, a
+ * trajectory of the sensors, the IMU measurements along it, and the views of
+ * the targets by the cameras.
+ *
+ *     SimCalib sim;
+ *     sim.sim_camera_calib(); // Camera poses on a grid in front of the target
+ *     ...
+ *     sim.sim_camimu_calib(10.0, "fig8-horiz", 0.5, 10.0); // 10 Hz, 10 s
+ *     const Timeline timeline = sim.get_timeline();
+ */
 struct SimCalib {
 
   // Calibration targets and sensor geometries

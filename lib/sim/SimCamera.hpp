@@ -66,6 +66,10 @@ bool camera_is_monotonic(const CameraGeometry &camera);
  *
  * The cameras are made such that the horizontal image edge, through the
  * principal point, sees exactly `fov` degrees (distortion included).
+ *
+ *     SimCamera sim_camera;
+ *     sim_camera.fov = 120.0; // [deg]
+ *     const CameraGeometry camera = sim_camera.make_kannala_brandt4();
  */
 struct SimCamera {
   Vec2i resolution{752, 480}; // Image size [px]
