@@ -1,9 +1,11 @@
 #pragma once
+
 #include <ceres/ceres.h>
 
 namespace cartesian {
 
-/** Tilt Manifold
+/**
+ * Tilt Manifold
  *
  * Pose manifold that only estimates roll and pitch (tilt) of the pose, in the
  * world frame. Translation and yaw (rotation about gravity) are held fixed.
@@ -14,6 +16,12 @@ namespace cartesian {
  *
  * Note: the Jacobian follows the same convention as `PoseManifold`, where the
  * residual Jacobians w.r.t. the ambient space are [J_r, J_alpha_local, 0].
+ *
+ *     // The target pose of a visual-inertial calibration, gravity only makes
+ *     // its tilt observable
+ *     TiltManifold tilt_plus;
+ *     problem.AddParameterBlock(T_WT0.data(), 7);
+ *     problem.SetManifold(T_WT0.data(), &tilt_plus);
  */
 struct TiltManifold : ceres::Manifold {
 

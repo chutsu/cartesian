@@ -1,9 +1,16 @@
 #pragma once
+
 #include <ceres/ceres.h>
 
 namespace cartesian {
 
-/** Pose Manifold **/
+/**
+ * The Ceres manifold of the poses, x y z qx qy qz qw, with a 6D tangent space.
+ *
+ *     PoseManifold pose_plus; // Keep it alive with the problem
+ *     problem.AddParameterBlock(pose.data(), 7);
+ *     problem.SetManifold(pose.data(), &pose_plus);
+ */
 struct PoseManifold : ceres::Manifold {
 
   /** Plus, `ParamBlock::plus` of a pose */

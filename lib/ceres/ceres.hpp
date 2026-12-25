@@ -1,4 +1,17 @@
 #pragma once
+
+/**
+ * All the ceres headers. Include the headers you use instead, this header is
+ * for the code that uses most of them.
+ *
+ * Contents:
+ *
+ * - CeresBlock.hpp: Factor added to a Ceres problem
+ * - CeresFactor.hpp: Ceres cost function of a factor
+ * - PoseManifold.hpp: Manifold of the poses
+ * - TiltManifold.hpp: Manifold of the tilt of a pose
+ */
+
 #include "CeresBlock.hpp"
 #include "CeresFactor.hpp"
 #include "PoseManifold.hpp"

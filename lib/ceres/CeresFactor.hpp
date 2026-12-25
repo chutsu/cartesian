@@ -1,4 +1,25 @@
 #pragma once
+
+/**
+ * CeresFactor: the Ceres cost function of a `Factor`, and the robust losses of
+ * Ceres as weights.
+ *
+ * Contents:
+ *
+ * - Cost function:
+ *   - `CeresFactor`: Ceres cost function of a factor
+ *
+ * - Robust loss:
+ *   - `ceres_robust_loss`: Ceres loss as a weight of MarginalizationFactor
+ *
+ * Examples:
+ *
+ *     // Keep the cost function alive while its residual block is in a problem
+ *     const auto cost = CeresFactor::create(factor);
+ *     const auto params = cost->get_param_ptrs();
+ *     problem.AddResidualBlock(cost.get(), nullptr, params);
+ */
+
 #include <functional>
 #include <memory>
 #include <vector>
@@ -8,6 +29,10 @@
 #include "../factors/Factor.hpp"
 
 namespace cartesian {
+
+/*******************************************************************************
+ * COST FUNCTION
+ ******************************************************************************/
 
 /**
  * Ceres cost function of a `Factor`
@@ -40,6 +65,10 @@ struct CeresFactor : ceres::CostFunction {
                 double *res,
                 double **jacs = nullptr) const override;
 };
+
+/*******************************************************************************
+ * ROBUST LOSS
+ ******************************************************************************/
 
 /** Robust loss of Ceres as the weight function of `MarginalizationFactor` */
 RobustLoss ceres_robust_loss(const ceres::LossFunction *loss);
