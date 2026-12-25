@@ -31,7 +31,7 @@ Status CalibCameraImu::load(const std::string &config_file) {
       // Expected in [0, 0.1] s
       const double t = readout_time;
       const char *f = config_file.c_str();
-      return STATUS_ERROR("Invalid readout_time [%f] in [%s]!", t, f);
+      return STATUS_ERROR(OUT_OF_RANGE, "readout_time [%f] of [%s]!", t, f);
     }
   }
   estimate_readout_time = has_readout_time;

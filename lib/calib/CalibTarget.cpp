@@ -93,7 +93,7 @@ Status CalibTarget::load(const fs::path &data_path,
                          std::map<int, Vec2> &corners) {
   std::ifstream file{data_path};
   if (file.is_open() == false) {
-    return STATUS_ERROR("Failed to open [%s]!", data_path.c_str());
+    return STATUS_ERROR(IO_ERROR, "Failed to open [%s]!", data_path.c_str());
   }
 
   // Parse "key value" lines until the blank line, then the corner lines
@@ -122,7 +122,7 @@ Status CalibTarget::load(const fs::path &data_path,
       if (!(ss >> id >> kp_x >> kp_y)) {
         const char *path = data_path.c_str();
         const char *l = line.c_str();
-        return STATUS_ERROR("Failed to parse line [%s] in [%s]!", l, path);
+        return STATUS_ERROR(PARSE_ERROR, "Bad line [%s] in [%s]!", l, path);
       }
       corners[id] = Vec2{kp_x, kp_y};
     }
@@ -133,7 +133,8 @@ Status CalibTarget::load(const fs::path &data_path,
   int num_corners = 0;
   const char *path = data_path.c_str();
   auto error = [&](const Status &status) {
-    return STATUS_ERROR("Bad header in [%s]: %s", path, status.error.c_str());
+    const char *e = status.error.c_str();
+    return STATUS_ERROR(PARSE_ERROR, "Bad header in [%s]: %s", path, e);
   };
   for (const Status &status :
        {get_field(config, "timestamp", ts_str),
@@ -153,16 +154,14 @@ Status CalibTarget::load(const fs::path &data_path,
     config.erase(key);
   }
   if (std::all_of(ts_str.begin(), ts_str.end(), ::isdigit) == false) {
-    return STATUS_ERROR("Bad timestamp [%s] in [%s]!", ts_str.c_str(), path);
+    const char *t = ts_str.c_str();
+    return STATUS_ERROR(PARSE_ERROR, "Bad timestamp [%s] in [%s]!", t, path);
   }
   ts = std::stoll(ts_str);
   if (static_cast<size_t>(num_corners) != corners.size()) {
     const size_t m = corners.size();
     const int n = num_corners;
-    return STATUS_ERROR("Expected %d corners but found %zu in [%s]!",
-                        n,
-                        m,
-                        path);
+    return STATUS_ERROR(PARSE_ERROR, "[%s]: %zu corners, not %d!", path, m, n);
   }
 
   return {};
@@ -172,7 +171,7 @@ Status CalibTarget::get_field(const std::map<std::string, std::string> &config,
                               const std::string &key,
                               std::string &value) {
   if (config.count(key) == 0) {
-    return STATUS_ERROR("Missing [%s]!", key.c_str());
+    return STATUS_ERROR(NOT_FOUND, "Missing [%s]!", key.c_str());
   }
   value = config.at(key);
   return {};
@@ -186,9 +185,9 @@ Status CalibTarget::get_field(const std::map<std::string, std::string> &config,
   char *end = nullptr;
   const long x = strtol(str.c_str(), &end, 10);
   if (str.empty() || *end != '\0') {
-    return STATUS_ERROR("[%s] is not an integer [%s]!",
-                        key.c_str(),
-                        str.c_str());
+    const char *k = key.c_str();
+    const char *v = str.c_str();
+    return STATUS_ERROR(PARSE_ERROR, "[%s] is not an integer [%s]!", k, v);
   }
   value = static_cast<int>(x);
   return {};
@@ -202,7 +201,9 @@ Status CalibTarget::get_field(const std::map<std::string, std::string> &config,
   char *end = nullptr;
   const double x = strtod(str.c_str(), &end);
   if (str.empty() || *end != '\0') {
-    return STATUS_ERROR("[%s] is not a number [%s]!", key.c_str(), str.c_str());
+    const char *k = key.c_str();
+    const char *v = str.c_str();
+    return STATUS_ERROR(PARSE_ERROR, "[%s] is not a number [%s]!", k, v);
   }
   value = x;
   return {};

@@ -16,7 +16,7 @@
  *     int nb_rows = 0;
  *     FILE *fp = file_open("data.csv", "r", &nb_rows);
  *     if (fp == nullptr) {
- *       return STATUS_ERROR("Failed to open [data.csv]!");
+ *       return STATUS_ERROR(IO_ERROR, "Failed to open [data.csv]!");
  *     }
  *     RETURN_IF_ERROR(skip_line(fp)); // e.g. the header
  *     ...

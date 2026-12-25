@@ -18,14 +18,14 @@ struct Derived : Base {};
 
 static Status fail(const bool error) {
   if (error) {
-    return STATUS_ERROR("Failed with [%d]!", 42);
+    return STATUS_ERROR(INVALID_ARGUMENT, "Failed with [%d]!", 42);
   }
   return {};
 }
 
 static StatusOr<int> half(const int x) {
   if (x % 2 != 0) {
-    return STATUS_ERROR("[%d] is odd!", x);
+    return STATUS_ERROR(INVALID_ARGUMENT, "[%d] is odd!", x);
   }
   return x / 2;
 }
@@ -50,9 +50,23 @@ TEST(Status, ok_and_error) {
   const Status status = fail(true);
   ASSERT_FALSE(status.ok());
 
-  // The message has the file and line, and is formatted like printf
+  ASSERT_EQ(status.code, Status::INVALID_ARGUMENT);
+
+  // The message has the file and line, the code, and is formatted like printf
   ASSERT_NE(status.error.find("TestStatus.cpp:"), std::string::npos);
-  ASSERT_NE(status.error.find("Failed with [42]!"), std::string::npos);
+  const std::string msg = "INVALID_ARGUMENT: Failed with [42]!";
+  ASSERT_NE(status.error.find(msg), std::string::npos);
+}
+
+TEST(Status, code_name) {
+  ASSERT_STREQ(code_name(Status::OK), "OK");
+  ASSERT_STREQ(code_name(Status::NOT_FOUND), "NOT_FOUND");
+  ASSERT_STREQ(code_name(Status::OUT_OF_RANGE), "OUT_OF_RANGE");
+  ASSERT_STREQ(code_name(Status::NOT_IMPLEMENTED), "NOT_IMPLEMENTED");
+}
+
+TEST(Status, error_needs_a_code) {
+  EXPECT_DEATH((void) STATUS_ERROR(OK, "Not an error"), "needs an error code");
 }
 
 TEST(Status, return_if_error) {
@@ -67,6 +81,7 @@ TEST(StatusOr, value_and_error) {
 
   const auto error = half(3);
   ASSERT_NOT_OK(error);
+  ASSERT_EQ(error.status.code, Status::INVALID_ARGUMENT);
   ASSERT_FALSE(error.value.has_value());
   ASSERT_NE(error.status.error.find("[3] is odd!"), std::string::npos);
 }

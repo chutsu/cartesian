@@ -54,8 +54,8 @@ double CharucoConfig::get_height() const { return rows * square_size; }
 
 Status CharucoConfig::check_dictionary() const {
   if (dictionaries.count(dictionary) == 0) {
-    return STATUS_ERROR("Unsupported ArUco dictionary [%s]!",
-                        dictionary.c_str());
+    const char *d = dictionary.c_str();
+    return STATUS_ERROR(INVALID_ARGUMENT, "Unknown dictionary [%s]!", d);
   }
   return {};
 }

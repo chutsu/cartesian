@@ -19,7 +19,7 @@
  *
  *     StatusOr<YamlConfig> YamlConfig::load(const std::string &path) {
  *       if (fs::exists(path) == false) {
- *         return STATUS_ERROR("File not found [%s]!", path.c_str());
+ *         return STATUS_ERROR(NOT_FOUND, "File not found [%s]!", path.c_str());
  *       }
  *       YamlConfig config;
  *       ...

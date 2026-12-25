@@ -17,7 +17,8 @@ static Status check_intrinsic(const CameraModel &model, const VecX &intrinsic) {
   const int size = intrinsic.size();
   if (size != 0 && size != n) {
     const auto type = model.type();
-    return STATUS_ERROR("%s has %d parameters, not %d!", type.c_str(), n, size);
+    const char *t = type.c_str();
+    return STATUS_ERROR(INVALID_ARGUMENT, "%s takes %d params!", t, n);
   }
   return {};
 }

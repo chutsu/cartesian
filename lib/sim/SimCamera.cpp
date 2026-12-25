@@ -102,8 +102,7 @@ StatusOr<CameraGeometry> SimCamera::make_camera(const std::string &model,
   if (params.size() != camera_model->num_params()) {
     const char *m = model.c_str();
     const int n = camera_model->num_params();
-    const int size = params.size();
-    return STATUS_ERROR("%s has %d parameters, not %d!", m, n, size);
+    return STATUS_ERROR(INVALID_ARGUMENT, "%s takes %d params!", m, n);
   }
   const double half_fov = deg2rad(fov / 2.0);
   const Vec3 ray{sin(half_fov), 0.0, cos(half_fov)};
@@ -111,7 +110,7 @@ StatusOr<CameraGeometry> SimCamera::make_camera(const std::string &model,
   Vec2 z;
   if (camera_model->project(res, params, ray, z) != 0) {
     const char *m = model.c_str();
-    return STATUS_ERROR("%s camera cannot see a %.0f deg fov!", m, fov);
+    return STATUS_ERROR(OUT_OF_RANGE, "%s cannot see %.0f deg!", m, fov);
   }
   return make(*this, model, z.x(), tail);
 }

@@ -24,9 +24,8 @@ CalibTargetConfig::parse(const YamlConfig &config,
   } else if (target_type == "charuco") {
     target_config = std::make_shared<CharucoConfig>();
   } else {
-    return STATUS_ERROR("Unsupported target type [%s], must be one of "
-                        "[aprilgrid, checkerboard, charuco]!",
-                        target_type.c_str());
+    const char *t = target_type.c_str();
+    return STATUS_ERROR(INVALID_ARGUMENT, "Unsupported target [%s]!", t);
   }
 
   target_config->target_id = target_id;

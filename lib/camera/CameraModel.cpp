@@ -63,7 +63,8 @@ StatusOr<CameraModel::Ptr> CameraModel::create(const std::string &type) {
       return model;
     }
   }
-  return STATUS_ERROR("Unsupported camera model [%s]!", type.c_str());
+  const char *t = type.c_str();
+  return STATUS_ERROR(INVALID_ARGUMENT, "Unknown camera model [%s]!", t);
 }
 
 std::vector<std::string> CameraModel::types() {

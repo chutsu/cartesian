@@ -30,7 +30,7 @@ Status skip_line(FILE *fp) {
   char header[BUFSIZ];
   char *retval = fgets(header, BUFSIZ, fp);
   if (retval == NULL) {
-    return STATUS_ERROR("Failed to skip line!");
+    return STATUS_ERROR(IO_ERROR, "Failed to skip line!");
   }
   return {};
 }

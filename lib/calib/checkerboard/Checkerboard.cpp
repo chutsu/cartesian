@@ -40,7 +40,7 @@ StatusOr<Checkerboard::Ptr> Checkerboard::load(const fs::path &data_path) {
                                     corners));
   const char *path = data_path.c_str();
   if (target_type != "checkerboard") {
-    return STATUS_ERROR("[%s] is not a checkerboard!", path);
+    return STATUS_ERROR(INVALID_ARGUMENT, "[%s] is not a checkerboard!", path);
   }
   RETURN_IF_ERROR(get_field(fields, "rows", config.rows));
   RETURN_IF_ERROR(get_field(fields, "cols", config.cols));

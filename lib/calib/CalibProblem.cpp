@@ -142,20 +142,22 @@ Status CalibProblem::load_camera_data(const int camera_id) {
 
     // Create target dir
     if (system(("mkdir -p " + target_dir.string()).c_str()) != 0) {
-      return STATUS_ERROR("Failed to create dir [%s]!", target_dir.c_str());
+      const char *dir = target_dir.c_str();
+      return STATUS_ERROR(IO_ERROR, "Cannot create dir [%s]!", dir);
     }
   }
 
   // Get image files, their names are their timestamps
   if (fs::is_directory(camera_dir) == false) {
-    return STATUS_ERROR("No camera data dir [%s]!", camera_dir.c_str());
+    const char *dir = camera_dir.c_str();
+    return STATUS_ERROR(NOT_FOUND, "No camera data dir [%s]!", dir);
   }
   std::vector<fs::path> image_paths;
   for (const auto &path : fs::directory_iterator(camera_dir)) {
     const std::string ts_str = path.path().stem();
     if (std::all_of(ts_str.begin(), ts_str.end(), ::isdigit) == false) {
       const char *p = path.path().c_str();
-      return STATUS_ERROR("Invalid image file [%s]!", p);
+      return STATUS_ERROR(PARSE_ERROR, "Invalid image file [%s]!", p);
     }
     image_paths.push_back(path);
   }
@@ -231,7 +233,8 @@ Status CalibProblem::load_imu_data(const int imu_id) {
   // Open IMU data.csv
   FILE *imu_csv = fopen(imu_path.c_str(), "r");
   if (imu_csv == nullptr) {
-    return STATUS_ERROR("IMU data not found [%s]!", imu_path.c_str());
+    const char *path = imu_path.c_str();
+    return STATUS_ERROR(NOT_FOUND, "IMU data not found [%s]!", path);
   }
   const Status header = skip_line(imu_csv);
   if (header.ok() == false) {
@@ -262,7 +265,7 @@ Status CalibProblem::load_imu_data(const int imu_id) {
     if (n != 7) {
       fclose(imu_csv);
       const char *path = imu_path.c_str();
-      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
+      return STATUS_ERROR(PARSE_ERROR, "Bad line %d in [%s]!", i, path);
     }
 
     // Add to imu buffer
@@ -353,13 +356,13 @@ CameraGeometry::Ptr &CalibProblem::get_camera_geometry(const int camera_id) {
 
 Status CalibProblem::check_data() const {
   if (camera_data.size() == 0) {
-    return STATUS_ERROR("No camera data!");
+    return STATUS_ERROR(FAILED_PRECONDITION, "No camera data!");
   }
   if (camera_geometries.size() == 0) {
-    return STATUS_ERROR("No cameras added!");
+    return STATUS_ERROR(FAILED_PRECONDITION, "No cameras added!");
   }
   if (target_geometries.size() == 0) {
-    return STATUS_ERROR("No targets added!");
+    return STATUS_ERROR(FAILED_PRECONDITION, "No targets added!");
   }
   return {};
 }
@@ -669,7 +672,7 @@ void CalibProblem::print_summary(FILE *fp, const bool max_digits) const {
 Status CalibProblem::save_results(const std::string &save_path) const {
   FILE *fp = fopen(save_path.c_str(), "w");
   if (fp == NULL) {
-    return STATUS_ERROR("Failed to open [%s]!", save_path.c_str());
+    return STATUS_ERROR(IO_ERROR, "Failed to open [%s]!", save_path.c_str());
   }
 
   print_settings(fp);

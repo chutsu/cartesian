@@ -213,7 +213,8 @@ Status parse(const YamlConfig &config,
   try {
     out = node.as<T>();
   } catch (const YAML::Exception &e) {
-    return STATUS_ERROR("Failed to parse [%s]: %s", key.c_str(), e.what());
+    const char *k = key.c_str();
+    return STATUS_ERROR(PARSE_ERROR, "Bad [%s]: %s", k, e.what());
   }
 
   return {};
@@ -236,7 +237,8 @@ Status parse(const YamlConfig &config,
     }
     out = values;
   } catch (const YAML::Exception &e) {
-    return STATUS_ERROR("Failed to parse [%s]: %s", key.c_str(), e.what());
+    const char *k = key.c_str();
+    return STATUS_ERROR(PARSE_ERROR, "Bad [%s]: %s", k, e.what());
   }
 
   return {};

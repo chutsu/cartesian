@@ -50,7 +50,7 @@ static StatusOr<int64_t> parse_dateline(const char *dt_str) {
   int Y = 0, M = 0, D = 0, h = 0, m = 0, s = 0, frac = 0;
   const int num_parsed = sscanf(dt_str, fmt, &Y, &M, &D, &h, &m, &s, &frac);
   if (num_parsed < 6) {
-    return STATUS_ERROR("Failed to parse date [%s]!", dt_str);
+    return STATUS_ERROR(PARSE_ERROR, "Failed to parse date [%s]!", dt_str);
   }
   tm.tm_year = Y - 1900; // Years since 1900
   tm.tm_mon = M - 1;     // 0-based months
@@ -62,7 +62,7 @@ static StatusOr<int64_t> parse_dateline(const char *dt_str) {
   // Convert to time_t (Unix timestamp)
   time_t timestamp = mktime(&tm);
   if (timestamp == -1) {
-    return STATUS_ERROR("Failed to convert [%s] to a timestamp!", dt_str);
+    return STATUS_ERROR(PARSE_ERROR, "Bad timestamp of [%s]!", dt_str);
   }
 
   // Convert to uint64_t: Combine seconds and fractional part
@@ -80,7 +80,7 @@ parse_value(FILE *fp, const char *key, const char *value_type, void *value) {
   const size_t buf_len = 1024;
   char buf[1024] = {0};
   if (fgets(buf, buf_len, fp) == NULL) {
-    return STATUS_ERROR("Failed to parse [%s]!", key);
+    return STATUS_ERROR(PARSE_ERROR, "Failed to parse [%s]!", key);
   }
 
   // Split key-value
@@ -90,7 +90,7 @@ parse_value(FILE *fp, const char *key, const char *value_type, void *value) {
 
   // Check key matches
   if (key_str == NULL || value_str == NULL || strcmp(key_str, key) != 0) {
-    return STATUS_ERROR("Failed to parse [%s]!", key);
+    return STATUS_ERROR(PARSE_ERROR, "Failed to parse [%s]!", key);
   }
 
   // Typecase value
@@ -121,7 +121,7 @@ parse_double_array(FILE *fp, const char *key, double *array, int size) {
   const size_t buf_len = 1024;
   char buf[1024] = {0};
   if (fgets(buf, buf_len, fp) == NULL) {
-    return STATUS_ERROR("Failed to parse [%s]!", key);
+    return STATUS_ERROR(PARSE_ERROR, "Failed to parse [%s]!", key);
   }
 
   // Split key-value
@@ -131,7 +131,7 @@ parse_double_array(FILE *fp, const char *key, double *array, int size) {
 
   // Check key matches
   if (key_str == NULL || value_str == NULL || strcmp(key_str, key) != 0) {
-    return STATUS_ERROR("Failed to parse [%s]!", key);
+    return STATUS_ERROR(PARSE_ERROR, "Failed to parse [%s]!", key);
   }
 
   int i = 0;
@@ -152,7 +152,7 @@ static Status parse_timestamps(FILE *fp,
   for (int i = 0; i < num_rows; ++i) {
     char line[1024] = {0};
     if (fgets(line, sizeof(line), fp) == NULL) {
-      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
+      return STATUS_ERROR(PARSE_ERROR, "Bad line %d in [%s]!", i, path);
     }
     ASSIGN_OR_RETURN(const int64_t ts, parse_dateline(line));
     timestamps.push_back(ts);
@@ -169,7 +169,7 @@ static StatusOr<std::vector<int64_t>> load_timestamps(const char *file_path) {
 
   FILE *fp = fopen(file_path, "r");
   if (fp == NULL) {
-    return STATUS_ERROR("Failed to open [%s]!", file_path);
+    return STATUS_ERROR(IO_ERROR, "Failed to open [%s]!", file_path);
   }
 
   std::vector<int64_t> timestamps;
@@ -262,7 +262,7 @@ static Status parse_oxts_entry(FILE *fp,
                       velmode_str,
                       orimode_str);
   if (retval != 30) {
-    return STATUS_ERROR("Failed to parse [%s]!", entry_path);
+    return STATUS_ERROR(PARSE_ERROR, "Failed to parse [%s]!", entry_path);
   }
 
   // There's a bug in the KITTI OXTS data where in should be integer
@@ -328,7 +328,7 @@ Status KittiOxts::load(const fs::path &data_dir) {
     sprintf(entry_path, "%s/%s/%010zu.txt", dir, "data", i);
     FILE *fp = fopen(entry_path, "r");
     if (fp == NULL) {
-      return STATUS_ERROR("Failed to open [%s]!", entry_path);
+      return STATUS_ERROR(IO_ERROR, "Failed to open [%s]!", entry_path);
     }
     const Status status = parse_oxts_entry(fp, entry_path, i, *this);
     fclose(fp);
@@ -357,7 +357,7 @@ Status KittiVelodyne::load(const fs::path &data_dir) {
   const fs::path velodyne_data_dir = data_dir / "data";
   if (!fs::exists(velodyne_data_dir) || !fs::is_directory(velodyne_data_dir)) {
     const std::string dir = velodyne_data_dir.string();
-    return STATUS_ERROR("Velodyne data dir does not exist [%s]!", dir.c_str());
+    return STATUS_ERROR(NOT_FOUND, "No Velodyne data dir [%s]!", dir.c_str());
   }
 
   // Build pcd_paths from .bin files in data directory
@@ -392,7 +392,8 @@ static StatusOr<KittiPoints> load_bin_points(FILE *pcd_file,
   const size_t point_size = sizeof(float) * 4;
   const size_t n = fread(points.data(), point_size, num_points, pcd_file);
   if (n != num_points) {
-    return STATUS_ERROR("Failed to read the points of [%s]!", pcd_path.c_str());
+    const char *path = pcd_path.c_str();
+    return STATUS_ERROR(IO_ERROR, "Failed to read the points of [%s]!", path);
   }
 
   // Form results
@@ -419,7 +420,7 @@ static StatusOr<KittiPoints> load_txt_points(FILE *pcd_file,
     const int retval = fscanf(pcd_file, fmt, &x, &y, &z, &intensity);
     if (retval != 4) {
       const char *path = pcd_path.c_str();
-      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
+      return STATUS_ERROR(PARSE_ERROR, "Bad line %d in [%s]!", i, path);
     }
     result.push_back({x, y, z, intensity});
   }
@@ -430,7 +431,7 @@ static StatusOr<KittiPoints> load_txt_points(FILE *pcd_file,
 StatusOr<KittiPoints> KittiVelodyne::load_points(const fs::path &pcd_path) {
   FILE *pcd_file = fopen(pcd_path.c_str(), "rb");
   if (pcd_file == NULL) {
-    return STATUS_ERROR("Failed to open [%s]!", pcd_path.c_str());
+    return STATUS_ERROR(IO_ERROR, "Failed to open [%s]!", pcd_path.c_str());
   }
 
   StatusOr<KittiPoints> result = KittiPoints{};
@@ -531,7 +532,7 @@ static Status parse_calib_file(const fs::path &path,
                                KittiCalib &calib) {
   FILE *fp = fopen(path.c_str(), "r");
   if (fp == NULL) {
-    return STATUS_ERROR("Failed to load [%s]!", path.c_str());
+    return STATUS_ERROR(IO_ERROR, "Failed to load [%s]!", path.c_str());
   }
   const Status status = parser(fp, calib);
   fclose(fp);

@@ -100,7 +100,7 @@ TEST(CameraModel, camera_geometry) {
     // fatal in the constructor
     const VecX wrong = VecX::Zero(model->num_params() + 1);
     ASSERT_NOT_OK(CameraGeometry::create(0, type, res, wrong));
-    EXPECT_DEATH(CameraGeometry(0, type, res, wrong), "parameters");
+    EXPECT_DEATH(CameraGeometry(0, type, res, wrong), "params");
   }
 }
 

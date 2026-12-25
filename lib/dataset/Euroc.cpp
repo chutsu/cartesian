@@ -31,7 +31,7 @@ static Status parse_imu_data(FILE *fp,
     int retval = fscanf(fp, fmt, &ts, &w[0], &w[1], &w[2], &a[0], &a[1], &a[2]);
     if (retval != 7) {
       const char *path = data_path.c_str();
-      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
+      return STATUS_ERROR(PARSE_ERROR, "Bad line %d in [%s]!", i, path);
     }
 
     imu.timestamps.push_back(ts);
@@ -55,7 +55,7 @@ Status EurocImu::load(const fs::path &data_dir) {
   int num_rows = 0;
   FILE *fp = file_open(data_path, "r", &num_rows);
   if (fp == nullptr) {
-    return STATUS_ERROR("Failed to open [%s]!", data_path.c_str());
+    return STATUS_ERROR(IO_ERROR, "Failed to open [%s]!", data_path.c_str());
   }
   const Status status = parse_imu_data(fp, num_rows, data_path, *this);
   fclose(fp);
@@ -106,7 +106,7 @@ static Status parse_camera_data(FILE *fp,
     int retval = fscanf(fp, "%" SCNu64 ",%49s", &ts, filename);
     if (retval != 2) {
       const char *path = data_path.c_str();
-      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
+      return STATUS_ERROR(PARSE_ERROR, "Bad line %d in [%s]!", i, path);
     }
 
     // Check if file exists
@@ -114,7 +114,7 @@ static Status parse_camera_data(FILE *fp,
     const fs::path image_path = camera.data_dir / "data" / image_file;
     if (fs::exists(image_path) == false) {
       const char *path = image_path.c_str();
-      return STATUS_ERROR("File [%s] does not exist!", path);
+      return STATUS_ERROR(NOT_FOUND, "File [%s] does not exist!", path);
     }
 
     // Add data
@@ -134,7 +134,7 @@ Status EurocCamera::load(const fs::path &data_dir, const bool is_calib_data) {
   int num_rows = 0;
   FILE *fp = file_open(data_path, "r", &num_rows);
   if (fp == nullptr) {
-    return STATUS_ERROR("Failed to open [%s]!", data_path.c_str());
+    return STATUS_ERROR(IO_ERROR, "Failed to open [%s]!", data_path.c_str());
   }
   const Status status = parse_camera_data(fp, num_rows, data_path, *this);
   fclose(fp);
@@ -196,7 +196,7 @@ static Status parse_ground_truth(FILE *fp,
     }
     if (retval != 17) {
       const char *path = data_path.c_str();
-      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
+      return STATUS_ERROR(PARSE_ERROR, "Bad line %d in [%s]!", i, path);
     }
 
     gt.timestamps.push_back(ts);
@@ -216,7 +216,7 @@ Status EurocGroundTruth::load(const fs::path &data_dir) {
   int num_rows = 0;
   FILE *fp = file_open(data_path, "r", &num_rows);
   if (fp == nullptr) {
-    return STATUS_ERROR("Failed to open [%s]!", data_path.c_str());
+    return STATUS_ERROR(IO_ERROR, "Failed to open [%s]!", data_path.c_str());
   }
   const Status status = parse_ground_truth(fp, num_rows, data_path, *this);
   fclose(fp);
@@ -259,7 +259,8 @@ Status EurocData::load(const fs::path &data_path) {
   }
   // -- Set camera image size
   if (cam0_data.image_paths.empty() || imu_data.timestamps.empty()) {
-    return STATUS_ERROR("No images or IMU data in [%s]!", data_path.c_str());
+    const char *path = data_path.c_str();
+    return STATUS_ERROR(NOT_FOUND, "No images or IMU data in [%s]!", path);
   }
   cv::Mat image = cv::imread(cam0_data.image_paths[0]);
   image_size = cv::Size(image.size());
@@ -375,7 +376,7 @@ Status EurocCalib::load(const fs::path &data_path) {
 
   // Get image size
   if (cam0_data.image_paths.empty()) {
-    return STATUS_ERROR("No images in [%s]!", cam0_dir.c_str());
+    return STATUS_ERROR(NOT_FOUND, "No images in [%s]!", cam0_dir.c_str());
   }
   const cv::Mat image = cv::imread(cam0_data.image_paths[0]);
   image_size = cv::Size(image.size());

@@ -85,10 +85,9 @@ TEST(TransformChain, unknown_and_disconnected_frames) {
   chain.insert(0, 1, Mat4::Identity());
   chain.insert(2, 3, Mat4::Identity());
 
-  ASSERT_NOT_OK(chain.find(0, 9)); // Not in the chain
-  ASSERT_NOT_OK(chain.find(9, 0)); // Not in the chain
-  const Status status = get_status(chain.find(0, 3));
-  ASSERT_NE(status.error.find("not connected"), std::string::npos);
+  ASSERT_EQ(chain.find(0, 9).status.code, Status::NOT_FOUND);
+  ASSERT_EQ(chain.find(9, 0).status.code, Status::NOT_FOUND);
+  ASSERT_EQ(chain.find(0, 3).status.code, Status::NOT_CONNECTED);
 }
 
 } // namespace cartesian

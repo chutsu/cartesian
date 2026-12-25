@@ -10,7 +10,7 @@ namespace cartesian {
 
 StatusOr<YamlConfig> YamlConfig::load(const std::string &file_path) {
   if (fs::exists(file_path) == false) {
-    return STATUS_ERROR("File not found [%s]!", file_path.c_str());
+    return STATUS_ERROR(NOT_FOUND, "File not found [%s]!", file_path.c_str());
   }
 
   YamlConfig config;
@@ -19,7 +19,7 @@ StatusOr<YamlConfig> YamlConfig::load(const std::string &file_path) {
     config.root = YAML::LoadFile(file_path);
   } catch (const YAML::Exception &e) {
     const char *path = file_path.c_str();
-    return STATUS_ERROR("Failed to load [%s]: %s", path, e.what());
+    return STATUS_ERROR(PARSE_ERROR, "Failed to load [%s]: %s", path, e.what());
   }
 
   return config;
@@ -49,7 +49,7 @@ StatusOr<YAML::Node> yaml_get_node(const YamlConfig &config,
   if (node.IsDefined() == false && optional == false) {
     const char *k = key.c_str();
     const char *path = config.file_path.c_str();
-    return STATUS_ERROR("Key [%s] is missing in [%s]!", k, path);
+    return STATUS_ERROR(NOT_FOUND, "Key [%s] is missing in [%s]!", k, path);
   }
 
   return node;
@@ -82,10 +82,10 @@ static Status parse_vector(const YamlConfig &config,
   const int size = node.size();
   const char *k = key.c_str();
   if (node.IsSequence() == false) {
-    return STATUS_ERROR("[%s] is not a vector!", k);
+    return STATUS_ERROR(PARSE_ERROR, "[%s] is not a vector!", k);
   }
   if (n != Eigen::Dynamic && size != n) {
-    return STATUS_ERROR("[%s] has %d values, not %d!", k, size, n);
+    return STATUS_ERROR(INVALID_ARGUMENT, "[%s]: not %d values!", k, n);
   }
 
   // Parse
@@ -97,7 +97,8 @@ static Status parse_vector(const YamlConfig &config,
     }
     vec = values;
   } catch (const YAML::Exception &e) {
-    return STATUS_ERROR("Failed to parse [%s]: %s", key.c_str(), e.what());
+    const char *k = key.c_str();
+    return STATUS_ERROR(PARSE_ERROR, "Bad [%s]: %s", k, e.what());
   }
 
   return {};
@@ -122,7 +123,7 @@ static Status get_matrix(const YamlConfig &config,
   for (const auto field : {"rows", "cols", "data"}) {
     if (!node[field]) {
       const char *k = key.c_str();
-      return STATUS_ERROR("Key [%s] is missing for matrix [%s]!", field, k);
+      return STATUS_ERROR(PARSE_ERROR, "Matrix [%s] has no [%s]!", k, field);
     }
   }
 
@@ -131,11 +132,12 @@ static Status get_matrix(const YamlConfig &config,
     rows = node["rows"].as<int>();
     cols = node["cols"].as<int>();
   } catch (const YAML::Exception &e) {
-    return STATUS_ERROR("Failed to parse [%s]: %s", key.c_str(), e.what());
+    const char *k = key.c_str();
+    return STATUS_ERROR(PARSE_ERROR, "Bad [%s]: %s", k, e.what());
   }
   if (rows < 0 || cols < 0 || (int) node["data"].size() != rows * cols) {
     const char *k = key.c_str();
-    return STATUS_ERROR("Matrix [%s] does not have rows x cols values!", k);
+    return STATUS_ERROR(INVALID_ARGUMENT, "Matrix [%s] is not rows x cols!", k);
   }
 
   return {};
@@ -161,7 +163,7 @@ static Status parse_matrix(const YamlConfig &config,
   if ((r != Eigen::Dynamic && rows != r) ||
       (c != Eigen::Dynamic && cols != c)) {
     const char *k = key.c_str();
-    return STATUS_ERROR("Matrix [%s] is not %d x %d!", k, r, c);
+    return STATUS_ERROR(INVALID_ARGUMENT, "Matrix [%s] is not %dx%d!", k, r, c);
   }
 
   // Parse
@@ -175,7 +177,8 @@ static Status parse_matrix(const YamlConfig &config,
     }
     mat = values;
   } catch (const YAML::Exception &e) {
-    return STATUS_ERROR("Failed to parse [%s]: %s", key.c_str(), e.what());
+    const char *k = key.c_str();
+    return STATUS_ERROR(PARSE_ERROR, "Bad [%s]: %s", k, e.what());
   }
 
   return {};

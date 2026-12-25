@@ -246,7 +246,7 @@ static Status aprilgrid_parse_line(FILE *fp,
   const size_t buf_len = 1024;
   char buf[1024] = {0};
   if (fgets(buf, buf_len, fp) == NULL) {
-    return STATUS_ERROR("Failed to parse [%s]!", key);
+    return STATUS_ERROR(PARSE_ERROR, "Failed to parse [%s]!", key);
   }
 
   // Split key-value
@@ -256,7 +256,7 @@ static Status aprilgrid_parse_line(FILE *fp,
 
   // Check key matches
   if (key_str == NULL || value_str == NULL || strcmp(key_str, key) != 0) {
-    return STATUS_ERROR("Failed to parse [%s]!", key);
+    return STATUS_ERROR(PARSE_ERROR, "Failed to parse [%s]!", key);
   }
 
   // Typecase value
@@ -321,7 +321,7 @@ static StatusOr<AprilGrid::Ptr> aprilgrid_parse(FILE *fp,
     const int n = fscanf(fp, fmt, &tid, &ci, &z[0], &z[1], &p[0], &p[1], &p[2]);
     if (n != 7) {
       const char *path = data_path.c_str();
-      return STATUS_ERROR("Failed to parse line %d in [%s]!", i, path);
+      return STATUS_ERROR(PARSE_ERROR, "Bad line %d in [%s]!", i, path);
     }
     grid->add(tid, ci, {z[0], z[1]});
   }
@@ -332,7 +332,7 @@ static StatusOr<AprilGrid::Ptr> aprilgrid_parse(FILE *fp,
 StatusOr<AprilGrid::Ptr> AprilGrid::load(const fs::path &data_path) {
   FILE *fp = fopen(data_path.c_str(), "r");
   if (fp == NULL) {
-    return STATUS_ERROR("Failed to open [%s]!", data_path.c_str());
+    return STATUS_ERROR(IO_ERROR, "Failed to open [%s]!", data_path.c_str());
   }
   const auto grid = aprilgrid_parse(fp, data_path);
   fclose(fp);

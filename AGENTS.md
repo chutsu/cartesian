@@ -18,6 +18,19 @@
   `namespace SE3 {`, then the blank line follows the last of them. Close a
   namespace with a comment, `} // namespace cartesian`.
 
+## Errors
+
+- Return a `Status`, or a `StatusOr<T>` with a value, for the errors at
+  runtime: a missing file, a bad config or dataset, an unknown name. Do not
+  throw. Create the error with `STATUS_ERROR(CODE, "message", ...)`, the
+  `Status::Code` of its kind, e.g. `NOT_FOUND`, `IO_ERROR`, `PARSE_ERROR` or
+  `INVALID_ARGUMENT`, see `lib/core/Status.hpp`, and pass it on with
+  `RETURN_IF_ERROR` and `ASSIGN_OR_RETURN`.
+- The kind is in the code, keep the message short, e.g. "Bad line %d in
+  [%s]!" for a `PARSE_ERROR`. Check the code, not the message, when a caller
+  handles an error.
+- Use `FATAL` for the bugs, a broken precondition of the caller.
+
 ## Headers
 
 - Keep the `#include` lines sorted. Group them in blocks separated by a blank

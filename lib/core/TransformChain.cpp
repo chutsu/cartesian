@@ -70,7 +70,7 @@ StatusOr<Mat4> TransformChain::find(const int i, const int j) const {
   // Check if both frames are in the chain
   if (adjlist.count(i) == 0 || adjlist.count(j) == 0) {
     const int k = adjlist.count(i) ? j : i;
-    return STATUS_ERROR("Frame [%d] is not in the chain!", k);
+    return STATUS_ERROR(NOT_FOUND, "Frame [%d] is not in the chain!", k);
   }
 
   // Check if we have a direct link
@@ -93,7 +93,7 @@ StatusOr<Mat4> TransformChain::find(const int i, const int j) const {
     }
   }
   if (parents.count(j) == 0) {
-    return STATUS_ERROR("Frames [%d] and [%d] are not connected!", i, j);
+    return STATUS_ERROR(NOT_CONNECTED, "Frames [%d] and [%d]!", i, j);
   }
 
   // Chain the links along the path from j back to i, T_ij = T_i,n1 * T_n1,n2..

@@ -192,7 +192,7 @@ Status CalibInit::initialize_camera_extrinsics(
     const auto T_C0Ci = camchain.find(0, camera_id);
     if (T_C0Ci.ok() == false) {
       const int id = camera_id;
-      return STATUS_ERROR("No observations between camera0 and camera%d!", id);
+      return STATUS_ERROR(NOT_CONNECTED, "No views of cam0 and cam%d!", id);
     }
     camera_geometry->set_extrinsic(*T_C0Ci);
   }
@@ -203,7 +203,7 @@ Status CalibInit::initialize_camera_extrinsics(
     const auto T_T0Tj = targetchain.find(0, target_id);
     if (T_T0Tj.ok() == false) {
       const int id = target_id;
-      return STATUS_ERROR("No observations between target0 and target%d!", id);
+      return STATUS_ERROR(NOT_CONNECTED, "No views of target0 and %d!", id);
     }
     t_geom->set_extrinsic(*T_T0Tj);
   }
