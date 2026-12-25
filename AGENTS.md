@@ -104,6 +104,11 @@ indented by four spaces, without a contents list or section blocks:
      */
     struct ImuBuffer {
 
+Every class has a docstring with a code example, also in a header with more
+than one class: what the class is, and how to create and use it, indented by
+four spaces like the examples of a header. A nested class is shown in the
+example of the class it is in.
+
 The header of a module that includes all its headers, e.g. `core.hpp`, lists
 the headers in its contents, one `- Name.hpp: Description` line each, without
 a group, and has no examples or section blocks:
