@@ -8,7 +8,12 @@
 
 namespace cartesian {
 
-/** IMU Geometry */
+/**
+ * An IMU, its parameters and its extrinsic pose.
+ *
+ *     auto imu = std::make_shared<ImuGeometry>(0, imu_params, tf_vec());
+ *     imu->setExtrinsic(T_C0S);
+ */
 struct ImuGeometry {
   using Ptr = std::shared_ptr<ImuGeometry>;
 

@@ -1,10 +1,21 @@
 #pragma once
+
 #include <deque>
 
 #include "../core/DataType.hpp"
 
 namespace cartesian {
 
+/**
+ * A buffer of timestamped IMU measurements.
+ *
+ *     ImuBuffer buffer;
+ *     buffer.add(ts, acc, gyr);
+ *
+ *     // The measurements between two camera frames, to preintegrate
+ *     const ImuBuffer window = buffer.extract(ts_i, ts_j);
+ *     buffer.trim_before(ts_j); // Keeps one before ts_j to interpolate
+ */
 struct ImuBuffer {
   std::deque<timestamp_t> timestamps;
   std::deque<Vec3> acc_data;

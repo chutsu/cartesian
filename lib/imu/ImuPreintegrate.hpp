@@ -1,4 +1,5 @@
 #pragma once
+
 #include "../core/DataType.hpp"
 #include "../core/LinearAlgebra.hpp"
 
@@ -7,6 +8,22 @@
 
 namespace cartesian {
 
+/**
+ * The relative motion of IMU measurements between two times, with its jacobians
+ * and covariance.
+ *
+ *     const ImuPreintegrate preint{imu_params, buffer, ba_i, bg_i};
+ *
+ *     // Pose and velocity at the end of the buffer
+ *     Mat4 T_j;
+ *     Vec3 v_j;
+ *     preint.predict(T_i, v_i, ba_i, bg_i, T_j, v_j);
+ *
+ *     // The relative motion for new biases, without integrating again
+ *     Quat dq;
+ *     Vec3 dr, dv;
+ *     preint.correct(ba, bg, dq, dr, dv);
+ */
 struct ImuPreintegrate {
   // Pre-integrate relative position, velocity, rotation and biases
   Quat dq{1.0, 0.0, 0.0, 0.0}; // Relative rotation
