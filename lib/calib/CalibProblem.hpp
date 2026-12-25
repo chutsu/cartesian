@@ -15,6 +15,8 @@
 #include "../imu/ImuBuffer.hpp"
 #include "../imu/ImuGeometry.hpp"
 #include "../imu/ImuParams.hpp"
+#include "../lidar/LidarGeometry.hpp"
+#include "../lidar/LidarScan.hpp"
 
 #include "aprilgrid/AprilGrid.hpp"
 #include "aprilgrid/AprilGridConfig.hpp"
@@ -31,9 +33,10 @@
 namespace cartesian {
 
 /**
- * Calibration problem: the targets, cameras and IMUs of a calibration, their
- * data, and the Ceres problem of their parameters. The calibrators,
- * `CalibCamera` and `CalibCameraImu`, build on it.
+ * Calibration problem: the targets, cameras, IMUs and LiDARs of a
+ * calibration, their data, and the Ceres problem of their parameters. The
+ * calibrators, `CalibCamera`, `CalibCameraImu` and `CalibCameraLidar`, build
+ * on it.
  *
  *     CalibProblem problem;
  *     RETURN_IF_ERROR(problem.load("config.yaml")); // Detects the targets
@@ -62,9 +65,11 @@ struct CalibProblem {
 
   std::map<int, CalibTargetData> camera_data;
   std::map<int, ImuBuffer> imu_data;
+  std::map<int, std::map<timestamp_t, LidarScan::Ptr>> lidar_data;
   std::map<int, CalibTargetGeometry::Ptr> target_geometries;
   std::map<int, CameraGeometry::Ptr> camera_geometries;
   std::map<int, ImuGeometry::Ptr> imu_geometries;
+  std::map<int, LidarGeometry::Ptr> lidar_geometries;
 
   // Ceres
   ceres::Problem::Options prob_options;
@@ -77,8 +82,8 @@ struct CalibProblem {
   virtual ~CalibProblem() = default;
 
   /**
-   * Load the calibration config `config_path`: the targets, the cameras and
-   * the IMU, and their data
+   * Load the calibration config `config_path`: the targets, the cameras, the
+   * IMU and the LiDARs, and their data
    */
   virtual Status load(const std::string &config_path);
 
@@ -101,6 +106,9 @@ struct CalibProblem {
 
   /** Load IMU Data */
   Status load_imu_data(const int imu_id);
+
+  /** Load the scans of `lidar_id`, `<data_path>/lidar<i>/data/<ts>.pcd` */
+  Status load_lidar_data(const int lidar_id);
 
   //////////////////////////////////////////////////////////////////////////////
   // CAMERA METHODS                                                           //
@@ -170,6 +178,25 @@ struct CalibProblem {
 
   /** Get IMU geometry */
   ImuGeometry::Ptr &get_imu_geometry(const int imu_id);
+
+  //////////////////////////////////////////////////////////////////////////////
+  // LIDAR METHODS                                                            //
+  //////////////////////////////////////////////////////////////////////////////
+
+  /** Add the LiDAR `lidar_id` with its `extrinsic` */
+  void add_lidar(const int lidar_id, const Vec7 &extrinsic);
+
+  /** Add a scan of the LiDAR `lidar_id` */
+  void add_lidar_measurement(const int lidar_id, const LidarScan::Ptr &scan);
+
+  /** Get number of LiDARs */
+  int get_num_lidars() const;
+
+  /** Get the scans of the LiDAR `lidar_id`, by timestamp */
+  std::map<timestamp_t, LidarScan::Ptr> &get_lidar_data(const int lidar_id);
+
+  /** Get LiDAR geometry */
+  LidarGeometry::Ptr &get_lidar_geometry(const int lidar_id);
 
   //////////////////////////////////////////////////////////////////////////////
   // CALIBRATION TARGET METHODS                                               //
@@ -278,6 +305,9 @@ struct CalibProblem {
 
   /** Print IMU geometries */
   void print_imu_geometries(FILE *fp, const bool max_digits = false) const;
+
+  /** Print LiDAR geometries */
+  void print_lidar_geometries(FILE *fp, const bool max_digits = false) const;
 
   /** Print time delay */
   void print_time_delay(FILE *fp) const;

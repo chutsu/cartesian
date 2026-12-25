@@ -17,7 +17,7 @@
  * - checkerboard/CheckerboardDetector.hpp: Checkerboard detector
  * - CalibCamera.hpp: Camera calibrator
  * - CalibCameraImu.hpp: Camera-IMU calibrator
- * - CalibCameraLidar.hpp: Camera-LiDAR calibrator, a placeholder
+ * - CalibCameraLidar.hpp: Camera-LiDAR calibrator, LiDAR extrinsics
  * - CalibInit.hpp: Initial estimates of a calibration
  * - CalibProblem.hpp: Calibration problem, the base of the calibrators
  * - CalibTarget.hpp: Base of the calibration targets

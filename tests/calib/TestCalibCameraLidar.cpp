@@ -2,6 +2,7 @@
 #include <cmath>
 #include <fstream>
 #include <iostream>
+#include <random>
 
 #include <gtest/gtest.h>
 #include <pcl/filters/extract_indices.h>
@@ -10,8 +11,12 @@
 #include <pcl/point_types.h>
 #include <pcl/segmentation/sac_segmentation.h>
 
+#include "../AssertStatus.hpp"
+
+#include "calib/CalibCameraLidar.hpp"
 #include "core/core.hpp"
 #include "core/DataType.hpp"
+#include "sim/SimCalib.hpp"
 
 // Types
 using PointT = pcl::PointXYZI;
@@ -318,5 +323,117 @@ void lidar_detect_target(const pcl::PointCloud<PointT>::Ptr &pcl_in,
 //
 //   lidar_detect_target(cloud, log);
 // }
+
+/** A camera calibration simulated, with a LiDAR at T_C0L seeing the target */
+struct SimCameraLidar {
+  SimCalib sim;
+  Mat4 T_C0L = tf(euler321(Vec3{0.1, -0.15, 0.05}), Vec3{0.08, -0.12, 0.05});
+  std::map<timestamp_t, LidarScan::Ptr> scans;
+
+  SimCameraLidar() {
+    sim.sim_camera_calib(10.0, 1.0, 1.0, 0.3, 1.0, 3, 3, 2);
+
+    // The rectangle of the target, with a border
+    Vec2 min_xy = Vec2::Constant(1e9);
+    Vec2 max_xy = -min_xy;
+    for (const auto &[_, p] : sim.targets.at(0).points) {
+      min_xy = min_xy.cwiseMin(p.head<2>());
+      max_xy = max_xy.cwiseMax(p.head<2>());
+    }
+    min_xy -= Vec2{0.05, 0.05};
+    max_xy += Vec2{0.05, 0.05};
+
+    // A scan 10 ms after each image, of the target and of a wall behind it
+    std::mt19937 gen(0);
+    std::uniform_real_distribution<double> ux(min_xy.x(), max_xy.x());
+    std::uniform_real_distribution<double> uy(min_xy.y(), max_xy.y());
+    std::uniform_real_distribution<double> wall(-2.0, 3.0);
+    std::normal_distribution<double> noise(0.0, 0.005);
+    const Mat4 T_WT0 = sim.target_poses.at(0);
+    for (const auto &[ts, T_WC0] : sim.camera_poses) {
+      const Mat4 T_LT0 = tf_inv(T_C0L) * tf_inv(T_WC0) * T_WT0;
+      auto scan = std::make_shared<LidarScan>();
+      scan->ts = ts + 10000000;
+      for (int i = 0; i < 500; i++) {
+        const Vec3 p_T{ux(gen), uy(gen), noise(gen)};
+        scan->add(scan->ts + i * 1000, tf_point(T_LT0, p_T));
+      }
+      for (int i = 0; i < 500; i++) {
+        const Vec3 p_T{wall(gen), wall(gen), -1.0 + noise(gen)};
+        scan->add(scan->ts + (500 + i) * 1000, tf_point(T_LT0, p_T));
+      }
+      scans[scan->ts] = scan;
+    }
+  }
+
+  /** Add the cameras, the target and the camera measurements to `calib` */
+  void setup(CalibCameraLidar &calib) const {
+    for (const auto &[camera_id, c] : sim.cameras) {
+      const auto model = c.camera_model->type();
+      const auto &res = c.resolution;
+      const auto &ext = c.extrinsic;
+      ASSERT_OK(calib.add_camera(camera_id, model, res, c.intrinsic, ext));
+    }
+    for (const auto &[_, config] : sim.target_configs) {
+      calib.add_target(config, tf_vec());
+    }
+    const Timeline timeline = sim.get_timeline();
+    for (const auto &ts : timeline.timestamps) {
+      for (const auto &event : timeline.getEvents(ts)) {
+        if (auto target = dynamic_cast<CalibTargetEvent *>(event)) {
+          const auto &calib_target = target->calib_target;
+          calib.add_camera_measurement(ts, target->camera_id, calib_target);
+        }
+      }
+    }
+  }
+};
+
+TEST(CalibCameraLidar, solve_sim) {
+  SimCameraLidar sim;
+  CalibCameraLidar calib;
+  sim.setup(calib);
+
+  // A guess 10 cm and a few degrees off
+  const Vec3 drpy = deg2rad(Vec3{3.0, -3.0, 3.0});
+  const Mat4 dT = tf(euler321(drpy), Vec3{0.1, -0.05, 0.05});
+  calib.add_lidar(0, tf_vec(sim.T_C0L * dT));
+  for (const auto &[_, scan] : sim.scans) {
+    calib.add_lidar_measurement(0, scan);
+  }
+  ASSERT_OK(calib.solve());
+
+  // The extrinsic within 0.1 degrees and 2 mm
+  const Mat4 T_C0L = tf(calib.get_lidar_geometry(0)->extrinsic);
+  const Mat4 error = tf_inv(sim.T_C0L) * T_C0L;
+  const double angle = Eigen::AngleAxisd(tf_rot(error)).angle();
+  ASSERT_LT(rad2deg(angle), 0.1);
+  ASSERT_LT(tf_trans(error).norm(), 0.002);
+  ASSERT_GT(calib.lidar_factors.at(0).size(), 0);
+}
+
+TEST(CalibCameraLidar, solve_errors) {
+  SimCameraLidar sim;
+
+  // No LiDAR
+  {
+    CalibCameraLidar calib;
+    sim.setup(calib);
+    ASSERT_EQ(calib.solve().code, Status::FAILED_PRECONDITION);
+  }
+
+  // Scans too far in time from the images
+  {
+    CalibCameraLidar calib;
+    sim.setup(calib);
+    calib.add_lidar(0, tf_vec(sim.T_C0L));
+    for (const auto &[ts, scan] : sim.scans) {
+      auto late = std::make_shared<LidarScan>(*scan);
+      late->ts = ts + 1000000000000;
+      calib.add_lidar_measurement(0, late);
+    }
+    ASSERT_EQ(calib.solve().code, Status::FAILED_PRECONDITION);
+  }
+}
 
 } // namespace cartesian

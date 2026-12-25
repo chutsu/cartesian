@@ -72,6 +72,19 @@ Status CalibProblem::load(const std::string &config_path) {
     RETURN_IF_ERROR(load_camera_data(camera_id));
   }
 
+  // -- Parse LiDAR settings, the extrinsics are the initial guesses
+  for (int lidar_id = 0; lidar_id < 100; lidar_id++) {
+    const std::string prefix = "lidar" + std::to_string(lidar_id);
+    if (yaml_has_key(config, prefix) == 0) {
+      continue;
+    }
+
+    Vec7 extrinsic = tf_vec();
+    RETURN_IF_ERROR(parse(config, prefix + ".extrinsic", extrinsic, true));
+    add_lidar(lidar_id, extrinsic);
+    RETURN_IF_ERROR(load_lidar_data(lidar_id));
+  }
+
   // -- Parse IMU settings
   {
     const int imu_id = 0;
@@ -282,6 +295,25 @@ Status CalibProblem::load_imu_data(const int imu_id) {
   return {};
 }
 
+Status CalibProblem::load_lidar_data(const int lidar_id) {
+  const std::string lidar_string = "lidar" + std::to_string(lidar_id);
+  const fs::path lidar_dir = data_path / lidar_string / "data";
+  if (fs::is_directory(lidar_dir) == false) {
+    const char *dir = lidar_dir.c_str();
+    return STATUS_ERROR(NOT_FOUND, "No lidar data dir [%s]!", dir);
+  }
+
+  for (const auto &entry : fs::directory_iterator(lidar_dir)) {
+    if (entry.path().extension() != ".pcd") {
+      continue;
+    }
+    ASSIGN_OR_RETURN(const auto scan, LidarScan::load(entry.path()));
+    add_lidar_measurement(lidar_id, scan);
+  }
+
+  return {};
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // CAMERA METHODS                                                             //
 ////////////////////////////////////////////////////////////////////////////////
@@ -427,6 +459,36 @@ std::map<int, ImuGeometry::Ptr> &CalibProblem::get_all_imu_geometries() {
 
 ImuGeometry::Ptr &CalibProblem::get_imu_geometry(const int imu_id) {
   return imu_geometries.at(imu_id);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// LIDAR METHODS                                                              //
+////////////////////////////////////////////////////////////////////////////////
+
+void CalibProblem::add_lidar(const int lidar_id, const Vec7 &extrinsic) {
+  if (lidar_geometries.count(lidar_id)) {
+    FATAL("LiDAR [%d] already exists!", lidar_id);
+  }
+  auto lidar = std::make_shared<LidarGeometry>(lidar_id, extrinsic);
+  lidar_geometries[lidar_id] = lidar;
+  problem->AddParameterBlock(lidar->extrinsic.data(), 7);
+  problem->SetManifold(lidar->extrinsic.data(), &pose_plus);
+}
+
+void CalibProblem::add_lidar_measurement(const int lidar_id,
+                                         const LidarScan::Ptr &scan) {
+  lidar_data[lidar_id][scan->ts] = scan;
+}
+
+int CalibProblem::get_num_lidars() const { return lidar_geometries.size(); }
+
+std::map<timestamp_t, LidarScan::Ptr> &
+CalibProblem::get_lidar_data(const int lidar_id) {
+  return lidar_data.at(lidar_id);
+}
+
+LidarGeometry::Ptr &CalibProblem::get_lidar_geometry(const int lidar_id) {
+  return lidar_geometries.at(lidar_id);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -641,6 +703,16 @@ void CalibProblem::print_imu_geometries(FILE *fp, const bool max_digits) const {
     fprintf(fp, "\n");
   }
 }
+
+void CalibProblem::print_lidar_geometries(FILE *fp,
+                                          const bool max_digits) const {
+  for (const auto &[lidar_id, lidar] : lidar_geometries) {
+    const auto extrinsic = vec2str(lidar->extrinsic, false, max_digits);
+    fprintf(fp, "lidar%d:\n", lidar_id);
+    fprintf(fp, "  extrinsic: [%s]\n", extrinsic.c_str());
+    fprintf(fp, "\n");
+  }
+}
 void CalibProblem::print_time_delay(FILE *fp) const {
   fprintf(fp, "time_delay:\n");
   fprintf(fp, "  data: %f  # [s]\n", time_delay);
@@ -665,6 +737,7 @@ void CalibProblem::print_summary(FILE *fp, const bool max_digits) const {
   print_calib_target_configs(fp);
   print_camera_geometries(fp, max_digits);
   print_imu_geometries(fp, max_digits);
+  print_lidar_geometries(fp, max_digits);
   print_time_delay(fp);
   print_target_geometries(fp, max_digits);
 }
@@ -678,6 +751,7 @@ Status CalibProblem::save_results(const std::string &save_path) const {
   print_settings(fp);
   print_calib_target_configs(fp);
   print_camera_geometries(fp, true);
+  print_lidar_geometries(fp, true);
 
   fclose(fp);
   return {};

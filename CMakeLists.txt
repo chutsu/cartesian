@@ -65,6 +65,7 @@ add_library(
   lib/calib/aprilgrid/AprilGridDetector.cpp
   lib/calib/CalibCamera.cpp
   lib/calib/CalibCameraImu.cpp
+  lib/calib/CalibCameraLidar.cpp
   lib/calib/CalibInit.cpp
   lib/calib/CalibProblem.cpp
   lib/calib/CalibTarget.cpp
