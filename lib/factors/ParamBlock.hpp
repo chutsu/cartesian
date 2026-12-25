@@ -2,7 +2,20 @@
 
 namespace cartesian {
 
-/** Parameter Block **/
+/**
+ * Parameter blocks: the types of the parameters of the factors, their sizes,
+ * the sizes of their tangent spaces, and the update and difference of a
+ * parameter in its tangent space. The poses are x y z qx qy qz qw, with a 6D
+ * tangent space, the other types are vector spaces.
+ *
+ *     ParamBlock::get_param_size(ParamBlock::POSE); // 7
+ *     ParamBlock::get_local_size(ParamBlock::POSE); // 6
+ *     ParamBlock::intrinsic_type(camera->intrinsic.size()); // e.g. INTRINSIC8
+ *
+ *     // x_plus = x [+] delta, and back
+ *     ParamBlock::plus(ParamBlock::POSE, x, delta, x_plus);
+ *     ParamBlock::minus(ParamBlock::POSE, x_plus, x, delta);
+ */
 struct ParamBlock {
   enum Type {
     // Poses [r, q], quaternion q = [x, y, z, w], size 7

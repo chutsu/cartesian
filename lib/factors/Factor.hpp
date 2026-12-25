@@ -1,4 +1,32 @@
 #pragma once
+
+/**
+ * Factor: the base of the factors, residuals over parameter blocks that any
+ * solver can use, and the robust losses as weights.
+ *
+ * Contents:
+ *
+ * - Robust loss:
+ *   - `RobustLoss`: Weight of a residual, the derivative of a loss
+ *
+ * - Factor:
+ *   - `Factor`: Residual over parameter blocks
+ *
+ * Examples:
+ *
+ *     // A factor evaluates its residuals and the jacobians w.r.t. the minimal
+ *     // parameters of its parameter blocks
+ *     const Factor::Ptr factor = CameraFactor::create(cam, T_WB, p_W, z, I2);
+ *     VecX r(factor->num_residuals);
+ *     factor->eval(factor->param_ptrs.data(), r.data());
+ *
+ *     // Check the jacobian of a parameter block numerically
+ *     factor->check_jacobian(0, "J_pose");
+ *
+ *     // Solve with Ceres, see CeresFactor.hpp
+ *     add_factor(problem, factor);
+ */
+
 #include <functional>
 #include <memory>
 #include <string>
@@ -8,11 +36,19 @@
 
 namespace cartesian {
 
+/*******************************************************************************
+ * ROBUST LOSS
+ ******************************************************************************/
+
 /**
  * Robust loss as the weight it gives to a residual, rho'(s) where s is the
  * squared norm of the residual. Empty for none.
  */
 using RobustLoss = std::function<double(const double)>;
+
+/*******************************************************************************
+ * FACTOR
+ ******************************************************************************/
 
 /**
  * Factor

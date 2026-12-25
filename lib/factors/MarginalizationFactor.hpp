@@ -29,6 +29,11 @@ namespace cartesian {
  * factors (empty for none), empty for none at all. They are applied as
  * iteratively reweighted least squares, at the linearization point, so that an
  * outlier does not get the full weight of a quadratic in the prior.
+ *
+ *     // Marginalize the parameters of the oldest frame out of its factors,
+ *     // into a prior on the parameters they share with the rest of the problem
+ *     auto prior = MarginalizationFactor::create(factors, marg_params);
+ *     add_factor(problem, prior);
  */
 struct MarginalizationFactor : Factor {
   using Ptr = std::shared_ptr<MarginalizationFactor>;

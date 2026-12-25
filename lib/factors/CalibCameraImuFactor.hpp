@@ -49,6 +49,22 @@ namespace cartesian {
  *
  * Parameters, in order: T_WS_k, T_WT0, p_Tj, T_T0Tj, T_C0S, T_C0Ci, intrinsic,
  * and for POSE_INTERP also td, T_WS_km1 and, for a rolling shutter, readout.
+ *
+ *     // A corner of the target seen at the pixel z_k by the camera at ts_k,
+ *     // between the sensor poses at ts_km1 and ts_k
+ *     const auto mode = CalibCameraImuFactor::POSE_INTERP;
+ *     auto factor = CalibCameraImuFactor::create(mode,
+ *                                                ts_km1,
+ *                                                ts_k,
+ *                                                camera,
+ *                                                imu,
+ *                                                target,
+ *                                                pose_km1,
+ *                                                pose_k,
+ *                                                target_pose,
+ *                                                &time_delay,
+ *                                                point_id,
+ *                                                z_k);
  */
 struct CalibCameraImuFactor : Factor {
   using Ptr = std::shared_ptr<CalibCameraImuFactor>;

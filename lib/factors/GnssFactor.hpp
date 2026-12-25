@@ -13,12 +13,13 @@ namespace cartesian {
  * A measurement `z_W` of the position of the gnss antenna in the world frame
  * and, optionally, a measurement `z_h` of the heading of the baseline between
  * two gnss antennas. The antenna sits at `r_BA` in the body frame (the lever
- * arm) and the baseline points along `b_B` in the body frame. The heading is the angle of the baseline in the world xy
- * plane, counter-clockwise from the world x axis. The factor constrains the
- * pose `T_WB`, the lever arm `r_BA`, a `ParamBlock::LEVER_ARM`, and with a
- * heading the baseline `b_B`, a `ParamBlock::BASELINE`. Set them constant in
- * the problem to keep them fixed. The heading does not depend on the length
- * of `b_B`, so its length is not observable:
+ * arm) and the baseline points along `b_B` in the body frame. The heading is
+ * the angle of the baseline in the world xy plane, counter-clockwise from the
+ * world x axis. The factor constrains the pose `T_WB`, the lever arm `r_BA`, a
+ * `ParamBlock::LEVER_ARM`, and with a heading the baseline `b_B`, a
+ * `ParamBlock::BASELINE`. Set them constant in the problem to keep them fixed.
+ * The heading does not depend on the length of `b_B`, so its length is not
+ * observable:
  *
  *   d = C_WB * b_B
  *   e = sqrt_info * [r_WB + C_WB * r_BA - z_W; atan2(d_y, d_x) - z_h]
@@ -28,6 +29,12 @@ namespace cartesian {
  * the covariance of the measurement, the position in the world frame then the
  * heading. The heading is not defined for a vertical baseline, `eval` returns
  * false then.
+ *
+ *     // The antenna position z_W, r_BA is the antenna in the body frame
+ *     auto position = GnssFactor::create(T_WB, r_BA, z_W, covar3);
+ *
+ *     // With the heading z_h of the baseline b_B between two antennas
+ *     auto heading = GnssFactor::create(T_WB, r_BA, b_B, z_W, z_h, covar4);
  */
 struct GnssFactor : Factor {
   using Ptr = std::shared_ptr<GnssFactor>;

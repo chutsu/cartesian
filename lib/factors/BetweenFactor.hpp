@@ -19,6 +19,10 @@ namespace cartesian {
  * The residual is 6D, [e_r, e_C] in meters and radians, weighted by the square
  * root information. `covar` is the covariance of the measurement in the same
  * order.
+ *
+ *     // The odometry T_ij between the poses T_i and T_j, x y z qx qy qz qw
+ *     const Mat6 covar = 0.01 * Mat6::Identity();
+ *     auto factor = BetweenFactor::create(T_i.data(), T_j.data(), T_ij, covar);
  */
 struct BetweenFactor : Factor {
   using Ptr = std::shared_ptr<BetweenFactor>;

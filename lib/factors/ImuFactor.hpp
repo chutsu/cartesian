@@ -43,6 +43,12 @@ namespace cartesian {
  * `sqrt_info` is the square root of the inverse of the preintegration
  * covariance, with its rotation and velocity blocks swapped to the order of
  * the residual, or what `set_sqrt_info` sets.
+ *
+ *     // The IMU measurements between the states i and j
+ *     const ImuBuffer buffer = imu_buffer.extract(ts_i, ts_j);
+ *     auto factor = ImuFactor::create(imu_params, buffer,
+ *                                     pose_i, vel_i, ba_i, bg_i,
+ *                                     pose_j, vel_j, ba_j, bg_j);
  */
 struct ImuFactor : Factor {
   using Ptr = std::shared_ptr<ImuFactor>;

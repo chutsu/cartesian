@@ -23,6 +23,13 @@ namespace cartesian {
  * held constant.
  *
  * Parameters, in order: T_WB, p_W, T_BCi, intrinsic.
+ *
+ *     // The point p_W seen at the pixel z from the body pose T_WB
+ *     auto factor = CameraFactor::create(cam, T_WB.data(), p_W.data(), z, I2);
+ *     double error = 0.0;
+ *     if (factor->get_reproj_error(&error)) { // Of the last evaluation [px]
+ *       ...
+ *     }
  */
 struct CameraFactor : Factor {
   using Ptr = std::shared_ptr<CameraFactor>;

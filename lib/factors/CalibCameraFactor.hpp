@@ -27,6 +27,11 @@ namespace cartesian {
  * Jacobians are zero then.
  *
  * Parameters, in order: T_C0T0, p_Tj, T_T0Tj, T_C0Ci, intrinsic.
+ *
+ *     // The corner `point_id` of the target seen at the pixel z, T_C0T0 is the
+ *     // pose of the target relative to camera 0 at the time of the image
+ *     auto factor = CalibCameraFactor::create(camera, target, point_id,
+ *                                             T_C0T0.data(), z);
  */
 struct CalibCameraFactor : Factor {
   using Ptr = std::shared_ptr<CalibCameraFactor>;
