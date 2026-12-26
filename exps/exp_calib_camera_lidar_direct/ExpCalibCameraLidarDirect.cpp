@@ -7,9 +7,10 @@
  * the progress, the result and its change from the guess.
  *
  * With --jackknife, calibrates again without each view, for the spread of
- * the extrinsic, its standard deviation.
+ * the extrinsic, its standard deviation. With --search, searches the
+ * rotation of the guess first, only its translation is used.
  *
- * Usage: exp_calib_camera_lidar_direct <config.yaml> [--jackknife]
+ * Usage: exp_calib_camera_lidar_direct <config.yaml> [--jackknife] [--search]
  */
 #include <cmath>
 #include <cstdio>
@@ -72,14 +73,23 @@ static int jackknife(const CalibCameraLidarDirect &calib, const Mat4 &T_CL) {
 }
 
 int main(int argc, char *argv[]) {
-  const bool jack = (argc == 3 && std::string(argv[2]) == "--jackknife");
-  if (argc != 2 && jack == false) {
-    printf("Usage: %s <config.yaml> [--jackknife]\n", argv[0]);
+  bool jack = false;
+  bool search = false;
+  bool ok = (argc >= 2);
+  for (int i = 2; i < argc; i++) {
+    const std::string arg = argv[i];
+    jack |= (arg == "--jackknife");
+    search |= (arg == "--search");
+    ok &= (arg == "--jackknife" || arg == "--search");
+  }
+  if (ok == false) {
+    printf("Usage: %s <config.yaml> [--jackknife] [--search]\n", argv[0]);
     return -1;
   }
 
   CalibCameraLidarDirect calib;
   calib.verbose = true;
+  calib.init_search = search;
   const Status loaded = calib.load(argv[1]);
   if (loaded.ok() == false) {
     printf("%s\n", loaded.error.c_str());
