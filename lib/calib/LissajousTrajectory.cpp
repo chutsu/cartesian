@@ -9,6 +9,78 @@
 
 namespace cartesian {
 
+/**
+ * The attitude of the sensor in the calib origin frame `t` [s] after the
+ * start of `traj`: the angles `x` and `y` of its rotations about the x and
+ * y axes, of `euler321(x, y, 0)`, and their rates [rad/s]. Both follow
+ * k = sin^2(w t / 4), from 0 to 1 and back over the period.
+ */
+struct Attitude {
+  double x;
+  double y;
+  double x_dot;
+  double y_dot;
+};
+
+static Attitude attitude(const LissajousTrajectory &traj, const double t) {
+  const double w = traj.w;
+  const double k = pow(sin(0.25 * w * t), 2);
+  const double k_dot = 0.25 * w * sin(0.5 * w * t);
+  const double fx = 2.0 * M_PI * traj.pitch_scale;
+  const double fy = 2.0 * M_PI * traj.yaw_scale;
+
+  Attitude att;
+  att.x = M_PI + traj.pitch_bound * sin(fx * k);
+  att.y = traj.yaw_bound * sin(fy * k);
+  att.x_dot = traj.pitch_bound * fx * cos(fx * k) * k_dot;
+  att.y_dot = traj.yaw_bound * fy * cos(fy * k) * k_dot;
+  return att;
+}
+
+/**
+ * The position of the sensor in the calib origin frame `t` [s] after the
+ * start of `traj`, its velocity and acceleration: x = A sin(a k + delta) and
+ * y = B sin(b k) across the target, of k = sin^2(w t / 4), and z on the
+ * sphere of radius R about the origin.
+ */
+struct Motion {
+  Vec3 r;
+  Vec3 v;
+  Vec3 a;
+};
+
+static Motion motion(const LissajousTrajectory &traj, const double t) {
+  // k and its derivatives
+  const double w = traj.w;
+  const double k = pow(sin(0.25 * w * t), 2);
+  const double k_dot = 0.25 * w * sin(0.5 * w * t);
+  const double k_ddot = 0.125 * w * w * cos(0.5 * w * t);
+
+  // Across the target
+  const double A = traj.A;
+  const double B = traj.B;
+  const double a = traj.a;
+  const double b = traj.b;
+  const double sx = sin(a * k + traj.delta);
+  const double cx = cos(a * k + traj.delta);
+  const double sy = sin(b * k);
+  const double cy = cos(b * k);
+  const double x = A * sx;
+  const double y = B * sy;
+  const double vx = A * a * cx * k_dot;
+  const double vy = B * b * cy * k_dot;
+  const double ax = A * a * (cx * k_ddot - a * sx * k_dot * k_dot);
+  const double ay = B * b * (cy * k_ddot - b * sy * k_dot * k_dot);
+
+  // On the sphere, z^2 = R^2 - x^2 - y^2, differentiated twice
+  const double z = sqrt(traj.R * traj.R - x * x - y * y);
+  const double vz = -(x * vx + y * vy) / z;
+  const double v2 = vx * vx + vy * vy + vz * vz;
+  const double az = -(v2 + x * ax + y * ay) / z;
+
+  return Motion{Vec3{x, y, z}, Vec3{vx, vy, vz}, Vec3{ax, ay, az}};
+}
+
 LissajousTrajectory::LissajousTrajectory(const std::string &traj_type_,
                                          const timestamp_t ts_start_,
                                          const Mat4 &T_WT_,
@@ -120,33 +192,13 @@ Quat LissajousTrajectory::get_q_OS(const timestamp_t ts_k) const {
     FATAL("Implementation Error!");
   }
 
-  const double w = 2.0 * M_PI * f;
-  const double k = pow(sin(0.25 * w * t), 2.0);
-
-  const double att_x = M_PI + pitch_bound * sin(2 * M_PI * pitch_scale * k);
-  const double att_y = yaw_bound * sin(2 * M_PI * yaw_scale * k);
-  const double att_z = 0.0;
-
-  const double phi = att_x;
-  const double theta = att_y;
-  const double psi = att_z;
-
-  const double c_phi = cos(phi / 2.0);
-  const double c_theta = cos(theta / 2.0);
-  const double c_psi = cos(psi / 2.0);
-  const double s_phi = sin(phi / 2.0);
-  const double s_theta = sin(theta / 2.0);
-  const double s_psi = sin(psi / 2.0);
-
-  const double qw = c_psi * c_theta * c_phi + s_psi * s_theta * s_phi;
-  const double qx = c_psi * c_theta * s_phi - s_psi * s_theta * c_phi;
-  const double qy = c_psi * s_theta * c_phi + s_psi * c_theta * s_phi;
-  const double qz = s_psi * c_theta * c_phi - c_psi * s_theta * s_phi;
-
-  const double mag = sqrt(qw * qw + qx * qx + qy * qy + qz * qz);
-  const Quat q_OS{qw / mag, qx / mag, qy / mag, qz / mag};
-
-  return q_OS;
+  // The quaternion of euler321(x, y, 0), of the half angles
+  const Attitude att = attitude(*this, t);
+  const double cx = cos(att.x / 2.0);
+  const double sx = sin(att.x / 2.0);
+  const double cy = cos(att.y / 2.0);
+  const double sy = sin(att.y / 2.0);
+  return Quat{cy * cx, cy * sx, sy * cx, -sy * sx};
 }
 
 Quat LissajousTrajectory::get_q_OS_dot(const timestamp_t ts_k) const {
@@ -155,15 +207,20 @@ Quat LissajousTrajectory::get_q_OS_dot(const timestamp_t ts_k) const {
     FATAL("Implementation Error!");
   }
 
-  // clang-format off
-  const double w = 2.0 * M_PI * f;
-  const double q_OS_w_dot = -1.5707963267948966*pitch_bound*pitch_scale*w*sin(0.25*t*w)*sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966)*cos(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2))*cos(0.25*t*w)*cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2)))/sqrt(pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2)*pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2) + pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2)) - 1.5707963267948966*w*yaw_bound*yaw_scale*sin(0.25*t*w)*sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2)))*cos(0.25*t*w)*cos(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))*cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966)/sqrt(pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2)*pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2) + pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2));
-  const double q_OS_x_dot = 1.5707963267948966*pitch_bound*pitch_scale*w*sin(0.25*t*w)*cos(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2))*cos(0.25*t*w)*cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2)))*cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966)/sqrt(pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2)*pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2) + pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2)) - 1.5707963267948966*w*yaw_bound*yaw_scale*sin(0.25*t*w)*sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2)))*sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966)*cos(0.25*t*w)*cos(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))/sqrt(pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2)*pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2) + pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2));
-  const double q_OS_y_dot = -1.5707963267948966*pitch_bound*pitch_scale*w*sin(0.25*t*w)*sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2)))*sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966)*cos(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2))*cos(0.25*t*w)/sqrt(pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2)*pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2) + pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2)) + 1.5707963267948966*w*yaw_bound*yaw_scale*sin(0.25*t*w)*cos(0.25*t*w)*cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2)))*cos(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))*cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966)/sqrt(pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2)*pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2) + pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2));
-  const double q_OS_z_dot = -1.5707963267948966*pitch_bound*pitch_scale*w*sin(0.25*t*w)*sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2)))*cos(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2))*cos(0.25*t*w)*cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966)/sqrt(pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2)*pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2) + pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2)) - 1.5707963267948966*w*yaw_bound*yaw_scale*sin(0.25*t*w)*sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966)*cos(0.25*t*w)*cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2)))*cos(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))/sqrt(pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2) + pow(sin(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2)*pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2) + pow(cos(0.5*yaw_bound*sin(6.2831853071795862*yaw_scale*pow(sin(0.25*t*w), 2))), 2)*pow(cos(0.5*pitch_bound*sin(6.2831853071795862*pitch_scale*pow(sin(0.25*t*w), 2)) + 1.5707963267948966), 2));
-  // clang-format on
-
-  return Quat{q_OS_w_dot, q_OS_x_dot, q_OS_y_dot, q_OS_z_dot};
+  // The derivative of the quaternion of `get_q_OS` by the chain rule, of
+  // the half angles and their rates
+  const Attitude att = attitude(*this, t);
+  const double cx = cos(att.x / 2.0);
+  const double sx = sin(att.x / 2.0);
+  const double cy = cos(att.y / 2.0);
+  const double sy = sin(att.y / 2.0);
+  const double dx = att.x_dot / 2.0;
+  const double dy = att.y_dot / 2.0;
+  const double qw_dot = -sy * cx * dy - cy * sx * dx;
+  const double qx_dot = -sy * sx * dy + cy * cx * dx;
+  const double qy_dot = cy * cx * dy - sy * sx * dx;
+  const double qz_dot = -cy * sx * dy - sy * cx * dx;
+  return Quat{qw_dot, qx_dot, qy_dot, qz_dot};
 }
 
 Mat4 LissajousTrajectory::get_pose(const timestamp_t ts_k) const {
@@ -172,27 +229,11 @@ Mat4 LissajousTrajectory::get_pose(const timestamp_t ts_k) const {
     FATAL("Implementation Error!");
   }
 
-  // Setup
-  const double w = 2.0 * M_PI * f;
-  const double theta = pow(sin(0.25 * w * t), 2);
-
-  // Rotation
-  const double pitch = pitch_bound * sin(w * T * pitch_scale * theta);
-  const double yaw = yaw_bound * sin(w * T * yaw_scale * theta);
-  const Vec3 rpy{M_PI + pitch, yaw, 0.0};
-  const Mat3 C_OS = euler321(rpy);
-
-  // Position
-  const double x = A * sin(a * theta + delta);
-  const double y = B * sin(b * theta);
-  const double z = sqrt(R * R - x * x - y * y);
-  const Vec3 r_OS{x, y, z};
-
-  // Form pose
-  const Mat4 T_OS = tf(C_OS, r_OS);
-  const Mat4 T_WS = T_WT * T_TO * T_OS;
-
-  return T_WS;
+  // The pose in the calib origin frame, in the world frame
+  const Attitude att = attitude(*this, t);
+  const Mat3 C_OS = euler321(Vec3{att.x, att.y, 0.0});
+  const Vec3 r_OS = motion(*this, t).r;
+  return T_WT * T_TO * tf(C_OS, r_OS);
 }
 
 Vec3 LissajousTrajectory::get_velocity(const timestamp_t ts_k) const {
@@ -201,27 +242,9 @@ Vec3 LissajousTrajectory::get_velocity(const timestamp_t ts_k) const {
     FATAL("Implementation Error!");
   }
 
-  const double vx = 0.5 * A * a * w * sin(0.25 * t * w) * cos(0.25 * t * w) *
-                    cos(a * pow(sin(0.25 * t * w), 2) + delta);
-  const double vy = 0.5 * B * b * w * sin(0.25 * t * w) *
-                    cos(b * pow(sin(0.25 * t * w), 2)) * cos(0.25 * t * w);
-  const double vz =
-      (-0.5 * pow(A, 2) * a * w * sin(0.25 * t * w) *
-           sin(a * pow(sin(0.25 * t * w), 2) + delta) * cos(0.25 * t * w) *
-           cos(a * pow(sin(0.25 * t * w), 2) + delta) -
-       0.5 * pow(B, 2) * b * w * sin(b * pow(sin(0.25 * t * w), 2)) *
-           sin(0.25 * t * w) * cos(b * pow(sin(0.25 * t * w), 2)) *
-           cos(0.25 * t * w)) /
-      sqrt(-pow(A, 2) * pow(sin(a * pow(sin(0.25 * t * w), 2) + delta), 2) -
-           pow(B, 2) * pow(sin(b * pow(sin(0.25 * t * w), 2)), 2) + pow(R, 2));
-  const Vec3 v_OS{vx, vy, vz};
-
-  // Transform velocity from calib origin frame (O) to world frame (W)
-  const Mat4 T_WO = T_WT * T_TO;
-  const Mat3 C_WO = tf_rot(T_WO);
-  const Vec3 v_WS = C_WO * v_OS;
-
-  return v_WS;
+  // The velocity in the calib origin frame, in the world frame
+  const Mat3 C_WO = tf_rot(T_WT * T_TO);
+  return C_WO * motion(*this, t).v;
 }
 
 Vec3 LissajousTrajectory::get_acceleration(const timestamp_t ts_k) const {
@@ -230,72 +253,9 @@ Vec3 LissajousTrajectory::get_acceleration(const timestamp_t ts_k) const {
     FATAL("Implementation Error!");
   }
 
-  const double ax =
-      A * a * pow(w, 2) *
-      (-0.03125 * a * (1 - cos(1.0 * t * w)) *
-           sin(-1.0 / 2.0 * a * cos(0.5 * t * w) + (1.0 / 2.0) * a + delta) -
-       0.125 * pow(sin(0.25 * t * w), 2) *
-           cos(a * pow(sin(0.25 * t * w), 2) + delta) +
-       0.125 * pow(cos(0.25 * t * w), 2) *
-           cos(a * pow(sin(0.25 * t * w), 2) + delta));
-  const double ay =
-      -0.25 * B * pow(b, 2) * pow(w, 2) * sin(b * pow(sin(0.25 * t * w), 2)) *
-          pow(sin(0.25 * t * w), 2) * pow(cos(0.25 * t * w), 2) -
-      0.125 * B * b * pow(w, 2) * pow(sin(0.25 * t * w), 2) *
-          cos(b * pow(sin(0.25 * t * w), 2)) +
-      0.125 * B * b * pow(w, 2) * cos(b * pow(sin(0.25 * t * w), 2)) *
-          pow(cos(0.25 * t * w), 2);
-  const double az =
-      (-0.5 * pow(A, 2) * a * w * sin(0.25 * t * w) *
-           sin(a * pow(sin(0.25 * t * w), 2) + delta) * cos(0.25 * t * w) *
-           cos(a * pow(sin(0.25 * t * w), 2) + delta) -
-       0.5 * pow(B, 2) * b * w * sin(b * pow(sin(0.25 * t * w), 2)) *
-           sin(0.25 * t * w) * cos(b * pow(sin(0.25 * t * w), 2)) *
-           cos(0.25 * t * w)) *
-          (0.5 * pow(A, 2) * a * w * sin(0.25 * t * w) *
-               sin(a * pow(sin(0.25 * t * w), 2) + delta) * cos(0.25 * t * w) *
-               cos(a * pow(sin(0.25 * t * w), 2) + delta) +
-           0.5 * pow(B, 2) * b * w * sin(b * pow(sin(0.25 * t * w), 2)) *
-               sin(0.25 * t * w) * cos(b * pow(sin(0.25 * t * w), 2)) *
-               cos(0.25 * t * w)) /
-          pow(-pow(A, 2) * pow(sin(a * pow(sin(0.25 * t * w), 2) + delta), 2) -
-                  pow(B, 2) * pow(sin(b * pow(sin(0.25 * t * w), 2)), 2) +
-                  pow(R, 2),
-              3.0 / 2.0) +
-      (0.25 * pow(A, 2) * pow(a, 2) * pow(w, 2) * pow(sin(0.25 * t * w), 2) *
-           pow(sin(a * pow(sin(0.25 * t * w), 2) + delta), 2) *
-           pow(cos(0.25 * t * w), 2) -
-       0.25 * pow(A, 2) * pow(a, 2) * pow(w, 2) * pow(sin(0.25 * t * w), 2) *
-           pow(cos(0.25 * t * w), 2) *
-           pow(cos(a * pow(sin(0.25 * t * w), 2) + delta), 2) +
-       0.125 * pow(A, 2) * a * pow(w, 2) * pow(sin(0.25 * t * w), 2) *
-           sin(a * pow(sin(0.25 * t * w), 2) + delta) *
-           cos(a * pow(sin(0.25 * t * w), 2) + delta) -
-       0.125 * pow(A, 2) * a * pow(w, 2) *
-           sin(a * pow(sin(0.25 * t * w), 2) + delta) *
-           pow(cos(0.25 * t * w), 2) *
-           cos(a * pow(sin(0.25 * t * w), 2) + delta) +
-       0.25 * pow(B, 2) * pow(b, 2) * pow(w, 2) *
-           pow(sin(b * pow(sin(0.25 * t * w), 2)), 2) *
-           pow(sin(0.25 * t * w), 2) * pow(cos(0.25 * t * w), 2) -
-       0.25 * pow(B, 2) * pow(b, 2) * pow(w, 2) * pow(sin(0.25 * t * w), 2) *
-           pow(cos(b * pow(sin(0.25 * t * w), 2)), 2) *
-           pow(cos(0.25 * t * w), 2) +
-       0.125 * pow(B, 2) * b * pow(w, 2) * sin(b * pow(sin(0.25 * t * w), 2)) *
-           pow(sin(0.25 * t * w), 2) * cos(b * pow(sin(0.25 * t * w), 2)) -
-       0.125 * pow(B, 2) * b * pow(w, 2) * sin(b * pow(sin(0.25 * t * w), 2)) *
-           cos(b * pow(sin(0.25 * t * w), 2)) * pow(cos(0.25 * t * w), 2)) /
-          sqrt(-pow(A, 2) * pow(sin(a * pow(sin(0.25 * t * w), 2) + delta), 2) -
-               pow(B, 2) * pow(sin(b * pow(sin(0.25 * t * w), 2)), 2) +
-               pow(R, 2));
-  const Vec3 a_OS{ax, ay, az};
-
-  // Transform velocity from calib origin frame (O) to world frame (W)
-  const Mat4 T_WO = T_WT * T_TO;
-  const Mat3 C_WO = tf_rot(T_WO);
-  const Vec3 a_WS = C_WO * a_OS;
-
-  return a_WS;
+  // The acceleration in the calib origin frame, in the world frame
+  const Mat3 C_WO = tf_rot(T_WT * T_TO);
+  return C_WO * motion(*this, t).a;
 }
 
 Vec3 LissajousTrajectory::get_angular_velocity(const timestamp_t ts_k) const {

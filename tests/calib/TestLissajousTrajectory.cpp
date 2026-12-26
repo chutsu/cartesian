@@ -1,3 +1,7 @@
+#include <algorithm>
+#include <string>
+#include <vector>
+
 #include <gtest/gtest.h>
 
 #include "calib/aprilgrid/AprilGridConfig.hpp"
@@ -179,6 +183,75 @@ TEST(LissajousTrajectory, construct) {
     log.log_poses("pose", poses, 0.1);
     log.log_trajectory("trajectory", poses);
     log.log_target("calib_target", config, T_WT);
+  }
+}
+
+TEST(LissajousTrajectory, velocity_acceleration) {
+  // For every type, R larger than its amplitudes: the velocity as central
+  // differences of the position, the acceleration of the velocity
+  const AprilGridConfig config = setup_target_config();
+  const Mat4 T_WT = setup_target_pose(config);
+  const Mat4 T_TO = setup_target_center_pose(config);
+  const double w = config.get_width_height().x();
+  const double h = config.get_width_height().y();
+  const std::vector<std::string> types{"fig8-horiz",
+                                       "fig8-vert",
+                                       "s-horiz",
+                                       "s-vert",
+                                       "pan-vert",
+                                       "pan-horiz",
+                                       "diag0",
+                                       "diag1"};
+  for (const std::string &type : types) {
+    const LissajousTrajectory traj{type, 0, T_WT, T_TO, w, h, 1.5, 3.0};
+    for (int k = 1; k < 100; k++) {
+      const timestamp_t ts = sec2ts(3.0 * k / 100.0);
+      const timestamp_t dt = 10000; // 10 us
+      const double h_dt = 2.0 * 1e-5;
+      const Vec3 r_next = tf_trans(traj.get_pose(ts + dt));
+      const Vec3 r_prev = tf_trans(traj.get_pose(ts - dt));
+      const Vec3 v_fd = (r_next - r_prev) / h_dt;
+      const Vec3 v = traj.get_velocity(ts);
+      ASSERT_LT((v - v_fd).norm(), 1e-5 * std::max(1.0, v.norm()));
+
+      const Vec3 v_next = traj.get_velocity(ts + dt);
+      const Vec3 v_prev = traj.get_velocity(ts - dt);
+      const Vec3 a_fd = (v_next - v_prev) / h_dt;
+      const Vec3 acc = traj.get_acceleration(ts);
+      ASSERT_LT((acc - a_fd).norm(), 1e-4 * std::max(1.0, acc.norm()));
+    }
+  }
+}
+
+TEST(LissajousTrajectory, q_OS_dot) {
+  // For every type: the orientation a unit quaternion, its derivative as
+  // central differences, over the period
+  const AprilGridConfig config = setup_target_config();
+  const Mat4 T_WT = setup_target_pose(config);
+  const Mat4 T_TO = setup_target_center_pose(config);
+  const double w = config.get_width_height().x();
+  const double h = config.get_width_height().y();
+  const std::vector<std::string> types{"fig8-horiz",
+                                       "fig8-vert",
+                                       "s-horiz",
+                                       "s-vert",
+                                       "pan-vert",
+                                       "pan-horiz",
+                                       "diag0",
+                                       "diag1"};
+  for (const std::string &type : types) {
+    const LissajousTrajectory traj{type, 0, T_WT, T_TO, w, h, 0.5, 3.0};
+    for (int k = 1; k < 100; k++) {
+      const timestamp_t ts = sec2ts(3.0 * k / 100.0);
+      const timestamp_t dt = 1000; // 1 us
+      const Quat q = traj.get_q_OS(ts);
+      const Quat q_next = traj.get_q_OS(ts + dt);
+      const Quat q_prev = traj.get_q_OS(ts - dt);
+      const Vec4 fd = (q_next.coeffs() - q_prev.coeffs()) / (2.0 * 1e-6);
+      const Vec4 q_dot = traj.get_q_OS_dot(ts).coeffs();
+      ASSERT_NEAR(q.norm(), 1.0, 1e-12);
+      ASSERT_LT((q_dot - fd).norm(), 1e-5 * std::max(1.0, fd.norm()));
+    }
   }
 }
 
