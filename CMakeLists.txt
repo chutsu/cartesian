@@ -167,7 +167,7 @@ add_library(
   lib/timeline/Timeline.cpp
   lib/timeline/TimelineEvent.cpp
 )
-target_link_libraries(${PROJECT_NAME} ${DEPS})
+target_link_libraries(${PROJECT_NAME} ${DEPS} OpenMP::OpenMP_CXX)
 
 # Parse the heavy third party headers once for the whole library. Only the
 # OpenCV headers the library includes, the precompiled header is included in
