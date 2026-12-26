@@ -304,6 +304,10 @@ target_link_libraries(exp_calib_camera ${PROJECT_NAME} ${DEPS})
 add_executable(exp_calib_camera_imu exps/exp_calib_camera_imu/ExpCalibCameraImu.cpp)
 target_link_libraries(exp_calib_camera_imu ${PROJECT_NAME} ${DEPS})
 
+# Camera-LiDAR calibration on real data
+add_executable(exp_calib_camera_lidar exps/exp_calib_camera_lidar/ExpCalibCameraLidar.cpp)
+target_link_libraries(exp_calib_camera_lidar ${PROJECT_NAME} ${DEPS})
+
 ###############################################################################
 # BUILD TOOLS
 ###############################################################################
