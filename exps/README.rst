@@ -19,6 +19,10 @@ Experiment                  Question
                             delay between camera and IMU, with each of its time
                             delay methods, for different delays and amounts of
                             noise?
+``exp_solve_pnp``           How accurate and fast is ``SolvePnp`` with OpenCV's
+                            solvePnP, Ceres and Eigen on the camera model, for
+                            fields of view of 90 - 180 degrees and different
+                            amounts of keypoint noise?
 ==========================  =====================================================
 
 The reports are checked in:
@@ -47,6 +51,7 @@ The reports are generated with Python 3 and need ``numpy``, ``pandas``,
   make exp_detector      # Run the detector experiment and write its report
   make exp_calib_camera  # Run the calibration experiment and write its report
   make exp_calib_camera_imu  # Run the camera-IMU time delay benchmark
+  make exp_solve_pnp     # Compare the methods of SolvePnp, a printed table
   make all               # Run both
   make clean             # Remove the outputs (the reports are kept)
 
@@ -63,6 +68,7 @@ directory:
   ./build/exp_detector exps/exp_detector/config.yaml
   ./build/exp_calib_camera exps/exp_calib_camera/config.yaml
   ./build/exp_calib_camera_imu exps/exp_calib_camera_imu/config.yaml
+  ./build/exp_solve_pnp exps/exp_solve_pnp/config.yaml
 
 
 Settings
@@ -80,6 +86,8 @@ setting is required, so the files are the complete description of a run.
 - ``exp_calib_camera_imu/config.yaml``: time delay methods, true delays, noise
   levels of the pixels and of the IMU, number of datasets per setting, the
   trajectory and the initial guess of the camera-IMU extrinsic.
+- ``exp_solve_pnp/config.yaml``: target grid, cameras and their fields of
+  view, keypoint noise levels, pose sampling, and the errors of a failure.
 
 The figures of the calibration report are made from the sample renders, so leave
 ``save_samples`` on if you regenerate that report.
@@ -107,6 +115,9 @@ Layout
       ExpCalibCameraImu.cpp        The benchmark, and its errors
       make_report.py               Report generator (reStructuredText)
       report/                      Checked in report
+    exp_solve_pnp/
+      config.yaml                  Settings
+      exp_solve_pnp.cpp            The experiment, a summary table and a CSV
 
 The simulation is part of the library, and both experiments link against it:
 

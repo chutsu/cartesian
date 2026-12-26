@@ -217,6 +217,7 @@ add_executable(unittests
   tests/calib/TestCheckerboard.cpp
   tests/calib/TestCornerRefinement.cpp
   tests/calib/TestLissajousTrajectory.cpp
+  tests/calib/TestSolvePnp.cpp
   # camera
   tests/camera/TestBrownConrady4.cpp
   tests/camera/TestBrownConrady5.cpp
@@ -307,6 +308,10 @@ target_link_libraries(exp_calib_camera ${PROJECT_NAME} ${DEPS})
 # Camera-IMU calibration benchmark
 add_executable(exp_calib_camera_imu exps/exp_calib_camera_imu/ExpCalibCameraImu.cpp)
 target_link_libraries(exp_calib_camera_imu ${PROJECT_NAME} ${DEPS})
+
+# SolvePnp experiment, OpenCV against Ceres and Eigen
+add_executable(exp_solve_pnp exps/exp_solve_pnp/exp_solve_pnp.cpp)
+target_link_libraries(exp_solve_pnp ${PROJECT_NAME} ${DEPS})
 
 # Camera-LiDAR calibration on real data
 add_executable(exp_calib_camera_lidar exps/exp_calib_camera_lidar/ExpCalibCameraLidar.cpp)

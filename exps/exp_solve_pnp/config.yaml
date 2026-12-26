@@ -1,0 +1,37 @@
+# SolvePnp experiment settings
+# Usage:
+#   ./build/exp_solve_pnp exps/exp_solve_pnp/config.yaml
+
+# General
+output_dir: "exp_solve_pnp_output" # Results are saved here
+num_poses: 300                     # Target poses per camera
+seed: 42                           # Random seed (poses and keypoint noise)
+
+# Target, a planar grid of points
+target:
+  rows: 6
+  cols: 8
+  spacing: 0.05 # [m]
+
+# Cameras, the i-th of each list, the field of view across the image [deg],
+# and xi of a Mei4 camera, distortion only of the BrownConrady4 camera
+cameras:
+  models: ["BrownConrady4", "KannalaBrandt4", "KannalaBrandt4", "Mei4"]
+  fovs: [90.0, 120.0, 180.0, 180.0]
+  xi: 1.0
+  brown_conrady4_dist: [-0.2, 0.05, 0.0, 0.0] # k1, k2, p1, p2
+
+# Keypoint noise, Gaussian [px]
+noise: [0.0, 0.5, 1.0]
+
+# Target poses, the whole target in the image, within the field of view
+poses:
+  min_dist: 0.3  # Distance to the target center [m]
+  max_dist: 1.0
+  max_tilt: 60.0 # Max angle between the camera and the target normal [deg]
+
+# A failure: no estimate, or an error larger than these, far beyond the
+# errors of the noise, a wrong pose
+failure:
+  rotation: 10.0   # [deg]
+  translation: 0.2 # [m]

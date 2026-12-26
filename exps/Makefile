@@ -34,7 +34,8 @@ build: ## Build the experiments
 			-DCMAKE_PREFIX_PATH=$(PREFIX) \
 			-DCMAKE_LIBRARY_PATH=$(PREFIX)/lib \
 			.. \
-		&& make -j$(NUM_PROCS) exp_detector exp_calib_camera exp_calib_camera_imu
+		&& make -j$(NUM_PROCS) exp_detector exp_calib_camera exp_calib_camera_imu \
+			exp_solve_pnp
 
 .PHONY: exp_detector
 exp_detector: build ## Run the detector experiment and generate its report
@@ -62,6 +63,12 @@ exp_calib_camera_imu: build ## Run the camera-IMU time delay benchmark and gener
 		$(OUT_DIR)/exp_calib_camera_imu_output \
 		$(EXP_CALIB_CAMERA_IMU_CONFIG) \
 		$(EXP_CALIB_CAMERA_IMU_REPORT)
+
+.PHONY: exp_solve_pnp
+exp_solve_pnp: build ## Compare the methods of SolvePnp
+	@mkdir -p $(OUT_DIR)
+	@cd $(OUT_DIR) && $(BUILD_DIR)/exp_solve_pnp \
+		$(MKFILE_DIR)/exp_solve_pnp/config.yaml
 
 .PHONY: all
 all: exp_detector exp_calib_camera exp_calib_camera_imu ## Run all experiments
