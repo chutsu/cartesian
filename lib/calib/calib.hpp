@@ -18,6 +18,7 @@
  * - CalibCamera.hpp: Camera calibrator
  * - CalibCameraImu.hpp: Camera-IMU calibrator
  * - CalibCameraLidar.hpp: Camera-LiDAR calibrator, LiDAR extrinsics
+ * - CalibCameraLidarDirect.hpp: Camera-LiDAR calibrator without a target
  * - CalibInit.hpp: Initial estimates of a calibration
  * - CalibProblem.hpp: Calibration problem, the base of the calibrators
  * - CalibTarget.hpp: Base of the calibration targets
@@ -42,6 +43,7 @@
 #include "CalibCamera.hpp"
 #include "CalibCameraImu.hpp"
 #include "CalibCameraLidar.hpp"
+#include "CalibCameraLidarDirect.hpp"
 #include "CalibInit.hpp"
 #include "CalibProblem.hpp"
 #include "CalibTarget.hpp"
