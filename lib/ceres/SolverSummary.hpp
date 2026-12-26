@@ -9,6 +9,8 @@
 #include "../core/DataType.hpp"
 #include "../core/Status.hpp"
 
+#include "CeresCovariance.hpp"
+
 namespace cartesian {
 
 /**
@@ -38,7 +40,7 @@ namespace cartesian {
  *     summary.print(stdout);
  */
 struct SolverSummary {
-  using Params = std::map<std::string, double *>; ///< Parameter blocks by name
+  using Params = CeresCovariance::Params; ///< Parameter blocks by name
 
   // Solver
   bool converged = false;  ///< Converged, within the tolerances
@@ -64,7 +66,8 @@ struct SolverSummary {
    * Estimate the covariances of the parameter blocks `params`, by name, at
    * the solution of `problem`, scaled by `reduced_chi2` if `scale`. An error
    * if the problem does not constrain them, their covariance does not exist,
-   * or a block is not in the problem or held constant
+   * or a block is not in the problem, held constant or given twice. Use
+   * `CeresCovariance` for the covariances between the parameters
    */
   Status estimate_covariances(ceres::Problem &problem,
                               const Params &params,

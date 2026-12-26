@@ -108,6 +108,7 @@ add_library(
   lib/factors/ParamBlock.cpp
   # ceres
   lib/ceres/CeresBlock.cpp
+  lib/ceres/CeresCovariance.cpp
   lib/ceres/CeresFactor.cpp
   lib/ceres/PoseManifold.cpp
   lib/ceres/SolverSummary.cpp
@@ -251,6 +252,7 @@ add_executable(unittests
   tests/factors/TestParamBlock.cpp
   # ceres
   tests/ceres/TestCeresBlock.cpp
+  tests/ceres/TestCeresCovariance.cpp
   tests/ceres/TestCeresFactor.cpp
   tests/ceres/TestPoseManifold.cpp
   tests/ceres/TestSolverSummary.cpp

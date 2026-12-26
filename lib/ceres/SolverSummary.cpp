@@ -1,8 +1,5 @@
 #include "SolverSummary.hpp"
 
-#include <utility>
-#include <vector>
-
 namespace cartesian {
 
 SolverSummary::SolverSummary(const ceres::Solver::Summary &summary)
@@ -20,36 +17,13 @@ SolverSummary::SolverSummary(const ceres::Solver::Summary &summary)
 Status SolverSummary::estimate_covariances(ceres::Problem &problem,
                                            const Params &params,
                                            const bool scale) {
-  for (const auto &[name, ptr] : params) {
-    if (problem.HasParameterBlock(ptr) == false) {
-      const char *n = name.c_str();
-      return STATUS_ERROR(INVALID_ARGUMENT, "No parameter [%s]!", n);
-    }
-    if (problem.IsParameterBlockConstant(ptr)) {
-      const char *n = name.c_str();
-      return STATUS_ERROR(INVALID_ARGUMENT, "Parameter [%s] is fixed!", n);
-    }
-  }
-
-  // The covariance blocks of the parameters, also between them
-  std::vector<std::pair<const double *, const double *>> blocks;
-  for (const auto &[_, ptr] : params) {
-    blocks.emplace_back(ptr, ptr);
-  }
-  ceres::Covariance::Options options;
-  ceres::Covariance covariance(options);
-  if (covariance.Compute(blocks, &problem) == false) {
-    return STATUS_ERROR(FAILED_PRECONDITION, "Parameters not constrained!");
-  }
-
-  // The covariances, de-whitened by the variance of the whitened residuals
+  // De-whitened by the variance of the whitened residuals
   const bool dof = (num_residuals > num_params);
   const double variance = (scale && dof) ? reduced_chi2 : 1.0;
-  for (const auto &[name, ptr] : params) {
-    const int size = problem.ParameterBlockTangentSize(ptr);
-    Eigen::Matrix<double, -1, -1, Eigen::RowMajor> covar(size, size);
-    covariance.GetCovarianceBlockInTangentSpace(ptr, ptr, covar.data());
-    covariances[name] = variance * covar;
+  CeresCovariance estimator;
+  RETURN_IF_ERROR(estimator.estimate(problem, params, variance));
+  for (const auto &[name, _] : params) {
+    covariances[name] = estimator.get_covariance(name);
   }
   return {};
 }

@@ -7,6 +7,7 @@
  * Contents:
  *
  * - CeresBlock.hpp: Factor added to a Ceres problem
+ * - CeresCovariance.hpp: Covariance of the parameters of a problem
  * - CeresFactor.hpp: Ceres cost function of a factor
  * - PoseManifold.hpp: Manifold of the poses
  * - SolverSummary.hpp: Summary of a solve, uncertainty of the parameters
@@ -14,6 +15,7 @@
  */
 
 #include "CeresBlock.hpp"
+#include "CeresCovariance.hpp"
 #include "CeresFactor.hpp"
 #include "PoseManifold.hpp"
 #include "SolverSummary.hpp"
