@@ -599,7 +599,7 @@ TEST(CalibCamera, load_dataset_charuco) {
   const int sq = 80;
   cv::Mat board;
   const cv::Size size{config.cols * sq, config.rows * sq};
-  charuco_board(config).generateImage(size, board, 0, 1);
+  config.board().generateImage(size, board, 0, 1);
   const int border = cv::BORDER_CONSTANT;
   cv::copyMakeBorder(board, board, sq, sq, sq, sq, border, cv::Scalar{255});
 

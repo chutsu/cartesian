@@ -29,7 +29,7 @@ static cv::Mat render_charuco(const CharucoConfig &config,
   const int sq = square_px;
   cv::Mat board;
   const cv::Size size{config.cols * sq, config.rows * sq};
-  charuco_board(config).generateImage(size, board, 0, 1);
+  config.board().generateImage(size, board, 0, 1);
 
   cv::Mat image;
   const int border = cv::BORDER_CONSTANT;

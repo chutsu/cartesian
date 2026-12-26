@@ -38,10 +38,6 @@ static const std::map<std::string, DictType> dictionaries{
     {"DICT_APRILTAG_36h11", cv::aruco::DICT_APRILTAG_36h11},
 };
 
-/*******************************************************************************
- * CONFIG
- ******************************************************************************/
-
 ////////////////////////////////////////////////////////////////////////////////
 // BOARD GEOMETRY                                                             //
 ////////////////////////////////////////////////////////////////////////////////
@@ -58,6 +54,20 @@ Status CharucoConfig::check_dictionary() const {
     return STATUS_ERROR(INVALID_ARGUMENT, "Unknown dictionary [%s]!", d);
   }
   return {};
+}
+
+cv::aruco::CharucoBoard CharucoConfig::board() const {
+  const Status status = check_dictionary();
+  if (status.ok() == false) {
+    FATAL("%s", status.error.c_str());
+  }
+
+  const DictType dict_type = dictionaries.at(dictionary);
+  const auto dict = cv::aruco::getPredefinedDictionary(dict_type);
+  const cv::Size size{cols, rows};
+  const auto square = static_cast<float>(square_size);
+  const auto marker = static_cast<float>(marker_size);
+  return cv::aruco::CharucoBoard{size, square, marker, dict};
 }
 
 std::map<int, Vec3> CharucoConfig::get_board_points() const {
@@ -77,8 +87,7 @@ std::map<int, Vec3> CharucoConfig::get_board_points() const {
 ////////////////////////////////////////////////////////////////////////////////
 
 std::map<int, Vec3> CharucoConfig::get_object_points() const {
-  const auto board = charuco_board(*this);
-  const auto corners = board.getChessboardCorners();
+  const auto corners = board().getChessboardCorners();
 
   std::map<int, Vec3> points;
   for (size_t id = 0; id < corners.size(); ++id) {
@@ -131,24 +140,6 @@ std::vector<CalibTargetDetector::Ptr> CharucoConfig::create_detectors(
     detectors.push_back(std::make_shared<CharucoDetector>(cfg));
   }
   return detectors;
-}
-
-/*******************************************************************************
- * BOARD
- ******************************************************************************/
-
-cv::aruco::CharucoBoard charuco_board(const CharucoConfig &config) {
-  const Status status = config.check_dictionary();
-  if (status.ok() == false) {
-    FATAL("%s", status.error.c_str());
-  }
-
-  const DictType dict_type = dictionaries.at(config.dictionary);
-  const auto dict = cv::aruco::getPredefinedDictionary(dict_type);
-  const cv::Size size{config.cols, config.rows};
-  const auto square_size = static_cast<float>(config.square_size);
-  const auto marker_size = static_cast<float>(config.marker_size);
-  return cv::aruco::CharucoBoard{size, square_size, marker_size, dict};
 }
 
 } // namespace cartesian

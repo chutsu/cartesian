@@ -15,7 +15,7 @@ make_detector_params(const bool refine_corners) {
 }
 
 CharucoDetector::CharucoDetector(const CharucoConfig &config)
-    : config{config}, board{charuco_board(config)} {
+    : config{config}, board{config.board()} {
   const cv::aruco::CharucoParameters charuco_params;
   const auto params = make_detector_params(config.refine_corners);
   using Detector = cv::aruco::CharucoDetector;

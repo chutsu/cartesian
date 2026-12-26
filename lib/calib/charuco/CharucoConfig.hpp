@@ -1,26 +1,5 @@
 #pragma once
 
-/**
- * CharucoConfig: the config of a ChArUco board, and its OpenCV board.
- *
- * Contents:
- *
- * - Config:
- *   - `CharucoConfig`: Squares, markers and dictionary of a board
- *
- * - Board:
- *   - `charuco_board`: OpenCV CharucoBoard of a config
- *
- * Examples:
- *
- *     CharucoConfig config;
- *     config.rows = 8;
- *     config.cols = 9;
- *     config.square_size = 0.07;  // [m]
- *     config.marker_size = 0.056; // [m]
- *     const cv::aruco::CharucoBoard board = charuco_board(config);
- */
-
 #include <map>
 #include <string>
 
@@ -33,12 +12,9 @@
 
 namespace cartesian {
 
-/*******************************************************************************
- * CONFIG
- ******************************************************************************/
-
 /**
- * ChArUco board config, `rows` x `cols` squares with ArUco markers
+ * ChArUco board config, `rows` x `cols` squares with ArUco markers, and its
+ * OpenCV board
  *
  *     CharucoConfig config;
  *     config.rows = 8;
@@ -46,6 +22,7 @@ namespace cartesian {
  *     config.square_size = 0.07;  // [m]
  *     config.marker_size = 0.056; // [m]
  *     RETURN_IF_ERROR(config.check_dictionary());
+ *     const cv::aruco::CharucoBoard board = config.board();
  */
 struct CharucoConfig : CalibTargetConfig {
   int rows = 0;             // Number of squares in the vertical direction
@@ -73,6 +50,9 @@ struct CharucoConfig : CalibTargetConfig {
   /** Check that `dictionary` is an OpenCV ArUco dictionary */
   Status check_dictionary() const;
 
+  /** The OpenCV ChArUco board, fatal if the dictionary is unknown */
+  cv::aruco::CharucoBoard board() const;
+
   //////////////////////////////////////////////////////////////////////////////
   // CALIB TARGET                                                             //
   //////////////////////////////////////////////////////////////////////////////
@@ -99,12 +79,5 @@ struct CharucoConfig : CalibTargetConfig {
   std::vector<CalibTargetDetector::Ptr> create_detectors(
       const std::vector<const CalibTargetConfig *> &configs) const override;
 };
-
-/*******************************************************************************
- * BOARD
- ******************************************************************************/
-
-/** Get the OpenCV ChArUco board of a config, fatal if dictionary is unknown */
-cv::aruco::CharucoBoard charuco_board(const CharucoConfig &config);
 
 } // namespace cartesian

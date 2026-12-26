@@ -142,7 +142,7 @@ static cv::Mat charuco_board_image(const CharucoConfig &config,
   const int h = meters2px(config.get_height(), ppm);
   const int margin = 0;
   const int border_bits = 1;
-  const auto board = charuco_board(config);
+  const auto board = config.board();
   board.generateImage(cv::Size{w, h}, image, margin, border_bits);
   return image;
 }
