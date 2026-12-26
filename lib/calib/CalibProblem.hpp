@@ -41,7 +41,7 @@ namespace cartesian {
  *     CalibProblem problem;
  *     RETURN_IF_ERROR(problem.load("config.yaml")); // Detects the targets
  *     const CameraGeometry::Ptr &cam0 = problem.get_camera_geometry(0);
- *     const CalibTargetData &cam0_data = problem.get_camera_data(0);
+ *     const CalibTarget::Data &cam0_data = problem.get_camera_data(0);
  */
 struct CalibProblem {
   using Ptr = std::shared_ptr<CalibProblem>;
@@ -63,7 +63,7 @@ struct CalibProblem {
   double time_delay = 0.0;
   bool time_delay_added = false;
 
-  std::map<int, CalibTargetData> camera_data;
+  std::map<int, CalibTarget::Data> camera_data;
   std::map<int, ImuBuffer> imu_data;
   std::map<int, std::map<timestamp_t, LidarScan::Ptr>> lidar_data;
   std::map<int, CalibTargetGeometry::Ptr> target_geometries;
@@ -135,10 +135,10 @@ struct CalibProblem {
   int get_num_cameras() const;
 
   /** Get all camera data */
-  std::map<int, CalibTargetData> &get_all_camera_data();
+  std::map<int, CalibTarget::Data> &get_all_camera_data();
 
   /** Get camera data */
-  CalibTargetData &get_camera_data(const int camera_id);
+  CalibTarget::Data &get_camera_data(const int camera_id);
 
   /** Get camera geometries */
   std::map<int, CameraGeometry::Ptr> &get_all_camera_geometries();
@@ -183,7 +183,7 @@ struct CalibProblem {
   // LIDAR METHODS                                                            //
   //////////////////////////////////////////////////////////////////////////////
 
-  /** Add the LiDAR `lidar_id` with its `extrinsic` */
+  /** Add the LiDAR `lidar_id` with its `extrinsic`, and its scale, fixed */
   void add_lidar(const int lidar_id, const Vec7 &extrinsic);
 
   /** Add a scan of the LiDAR `lidar_id` */

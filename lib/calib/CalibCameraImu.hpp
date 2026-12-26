@@ -27,6 +27,10 @@ namespace cartesian {
  *     calib.solve();
  */
 struct CalibCameraImu : CalibProblem {
+  using CameraResiduals = std::map<int, Factor::Ptrs>;
+  using ImuResiduals = std::map<int, ImuFactor::Ptr>;
+  using CameraBuffers = std::map<int, CalibTarget::Map>;
+
   // Settings
   bool verbose = true;
   bool estimate_time_delay = true;
@@ -43,9 +47,6 @@ struct CalibCameraImu : CalibProblem {
   bool readout_time_added = false;
 
   // Residuals
-  using CameraResiduals = std::map<int, Factor::Ptrs>;
-  using ImuResiduals = std::map<int, ImuFactor::Ptr>;
-  using CameraBuffers = std::map<int, CalibTargetMap>;
   std::map<timestamp_t, CameraResiduals> camera_resblocks;
   std::map<timestamp_t, ImuResiduals> imu_resblocks;
 

@@ -9,10 +9,12 @@
  * - CeresBlock.hpp: Factor added to a Ceres problem
  * - CeresFactor.hpp: Ceres cost function of a factor
  * - PoseManifold.hpp: Manifold of the poses
+ * - SolverSummary.hpp: Summary of a solve, uncertainty of the parameters
  * - TiltManifold.hpp: Manifold of the tilt of a pose
  */
 
 #include "CeresBlock.hpp"
 #include "CeresFactor.hpp"
 #include "PoseManifold.hpp"
+#include "SolverSummary.hpp"
 #include "TiltManifold.hpp"

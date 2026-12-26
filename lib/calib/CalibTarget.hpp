@@ -1,27 +1,5 @@
 #pragma once
 
-/**
- * CalibTarget: the base of the calibration targets detected in an image,
- * AprilGrids, checkerboards and ChArUco boards, and the maps of the detections.
- *
- * Contents:
- *
- * - Calibration target:
- *   - `CalibTarget`: Points of a target detected in an image
- *
- * - Detections:
- *   - `CalibTargetMap`: Detections by target id
- *   - `CalibTargetData`: Detections by timestamp and target id
- *
- * Examples:
- *
- *     // The detections of a camera, by timestamp and target id
- *     CalibTargetData camera_data;
- *     for (const auto &target : detector.detect(ts, camera_id, image)) {
- *       camera_data[ts][target->target_id] = target;
- *     }
- */
-
 #include <map>
 #include <memory>
 #include <string>
@@ -31,17 +9,13 @@
 
 namespace cartesian {
 
-/*******************************************************************************
- * CALIBRATION TARGET
- ******************************************************************************/
-
 /**
  * Calibration Target
  *
  * A set of points, e.g. the corners of a checkerboard, a ChArUco board or the
  * tags of an AprilGrid. Every point has an id and a known position in the
  * target frame. The measurements are the points that were detected in an
- * image.
+ * image. The base of the AprilGrids, checkerboards and ChArUco boards.
  *
  *     for (const CalibTarget::Ptr &target : detector.detect(ts, 0, image)) {
  *       if (target->detected()) {
@@ -51,9 +25,17 @@ namespace cartesian {
  *         target->get_measurements(point_ids, keypoints, object_points);
  *       }
  *     }
+ *
+ *     // The detections of a camera, by timestamp and target id
+ *     CalibTarget::Data camera_data;
+ *     for (const auto &target : detector.detect(ts, camera_id, image)) {
+ *       camera_data[ts][target->target_id] = target;
+ *     }
  */
 struct CalibTarget {
   using Ptr = std::shared_ptr<CalibTarget>;
+  using Map = std::map<int, Ptr>;          ///< Detections by target id
+  using Data = std::map<timestamp_t, Map>; ///< Detections by timestamp
 
   std::string target_type;
   timestamp_t ts = 0;
@@ -126,12 +108,5 @@ struct CalibTarget {
                           const std::string &key,
                           double &value);
 };
-
-/*******************************************************************************
- * DETECTIONS
- ******************************************************************************/
-
-using CalibTargetMap = std::map<int, CalibTarget::Ptr>;
-using CalibTargetData = std::map<timestamp_t, CalibTargetMap>;
 
 } // namespace cartesian

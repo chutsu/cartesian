@@ -26,12 +26,14 @@ namespace cartesian {
  *     calib.print_summary(stdout);
  */
 struct CalibCamera : CalibProblem {
+  using ViewSet = std::map<int, CalibTarget::Map>; ///< Targets by camera id
+  using CameraResiduals = std::map<int, std::vector<CalibCameraFactor::Ptr>>;
+
   // Settings
   int window_size = 0;       // Number of views kept in the problem, 0 for all
   int window_max_iters = 10; // Max iterations of the optimization / view
 
   // Residuals
-  using CameraResiduals = std::map<int, std::vector<CalibCameraFactor::Ptr>>;
   std::deque<timestamp_t> view_timestamps; // Views in the problem, oldest first
   std::map<timestamp_t, CameraResiduals> resblocks;
   std::map<timestamp_t, std::vector<ceres::ResidualBlockId>> resblock_ids;
@@ -40,7 +42,7 @@ struct CalibCamera : CalibProblem {
   CalibCamera() = default;
 
   /** Add camera calibration view */
-  void add_view(const std::map<int, CalibTargetMap> &measurements);
+  void add_view(const ViewSet &measurements);
 
   /** Remove the view at `ts`, its pose and residual blocks, from the problem */
   void remove_view(const timestamp_t ts);

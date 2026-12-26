@@ -14,9 +14,9 @@
 
 namespace cartesian {
 
-void CalibCamera::add_view(const std::map<int, CalibTargetMap> &measurements) {
+void CalibCamera::add_view(const ViewSet &measurements) {
   // Lambda function - Find the target with the most observations
-  auto find_optimal_target = [](const std::map<int, CalibTargetMap> &m) {
+  auto find_optimal_target = [](const ViewSet &m) {
     int best_count = 0;
     int optimal_camera_id = 0;
     int optimal_target_id = 0;
@@ -172,7 +172,7 @@ Status CalibCamera::solve() {
 
   // Loop through timeline
   for (const auto ts : timeline.timestamps) {
-    std::map<int, CalibTargetMap> viewset;
+    ViewSet viewset;
     for (const auto &event : timeline.getEvents(ts)) {
       if (auto target_event = dynamic_cast<CalibTargetEvent *>(event)) {
         const auto camera_id = target_event->camera_id;

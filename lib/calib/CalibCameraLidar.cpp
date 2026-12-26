@@ -109,7 +109,8 @@ Status CalibCameraLidar::initialize_lidar_extrinsic(const int lidar_id) {
   const auto &p_L = planes_L;
   const double angle = deg2rad(5.0);
   const double dist = 0.05;
-  const auto T_C0L = lidar_init_extrinsic(p_C0, p_L, angle, dist, 200);
+  const Vec3 r = Vec3::Zero();
+  const auto T_C0L = lidar_init_extrinsic(p_C0, p_L, r, angle, dist, 200);
   RETURN_IF_ERROR(T_C0L);
   get_lidar_geometry(lidar_id)->set_extrinsic(*T_C0L);
 
@@ -161,7 +162,7 @@ Status CalibCameraLidar::solve() {
   }
 
   // The poses of the views from the camera measurements
-  std::map<timestamp_t, std::map<int, CalibTargetMap>> viewsets;
+  std::map<timestamp_t, std::map<int, CalibTarget::Map>> viewsets;
   for (const auto &[camera_id, measurements] : camera_data) {
     for (const auto &[ts, targets] : measurements) {
       for (const auto &[target_id, target] : targets) {

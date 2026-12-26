@@ -43,6 +43,12 @@ CalibCameraFactor::create(const CameraGeometry::Ptr &camera,
   return std::make_shared<CalibCameraFactor>(camera, ptrs, types, z, covar);
 }
 
+void CalibCameraFactor::set_covariance_matrix(const Mat2 &covar) {
+  this->covar = covar;
+  info = covar.inverse();
+  sqrt_info = info.llt().matrixU();
+}
+
 Mat2 CalibCameraFactor::get_covariance_matrix() const { return covar; }
 
 bool CalibCameraFactor::get_residuals(Vec2 &r) const {

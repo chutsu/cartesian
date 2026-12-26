@@ -370,11 +370,11 @@ bool CalibProblem::has_camera_measurement(const timestamp_t ts,
 
 int CalibProblem::get_num_cameras() const { return camera_geometries.size(); }
 
-std::map<int, CalibTargetData> &CalibProblem::get_all_camera_data() {
+std::map<int, CalibTarget::Data> &CalibProblem::get_all_camera_data() {
   return camera_data;
 }
 
-CalibTargetData &CalibProblem::get_camera_data(const int camera_id) {
+CalibTarget::Data &CalibProblem::get_camera_data(const int camera_id) {
   return camera_data.at(camera_id);
 }
 
@@ -473,6 +473,10 @@ void CalibProblem::add_lidar(const int lidar_id, const Vec7 &extrinsic) {
   lidar_geometries[lidar_id] = lidar;
   problem->AddParameterBlock(lidar->extrinsic.data(), 7);
   problem->SetManifold(lidar->extrinsic.data(), &pose_plus);
+
+  // The scale of the ranges, fixed unless a calibrator estimates it
+  problem->AddParameterBlock(&lidar->scale, 1);
+  problem->SetParameterBlockConstant(&lidar->scale);
 }
 
 void CalibProblem::add_lidar_measurement(const int lidar_id,
@@ -710,6 +714,7 @@ void CalibProblem::print_lidar_geometries(FILE *fp,
     const auto extrinsic = vec2str(lidar->extrinsic, false, max_digits);
     fprintf(fp, "lidar%d:\n", lidar_id);
     fprintf(fp, "  extrinsic: [%s]\n", extrinsic.c_str());
+    fprintf(fp, "  scale: %.6f\n", lidar->scale);
     fprintf(fp, "\n");
   }
 }

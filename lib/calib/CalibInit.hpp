@@ -32,14 +32,14 @@ struct CalibInit {
    * calibration target (target id -> point id -> p_T)
    */
   static void initialize_camera_intrinsics(
-      const std::map<int, CalibTargetData> camera_data,
+      const std::map<int, CalibTarget::Data> camera_data,
       const std::map<int, std::map<int, Vec3>> target_points,
       std::map<int, CameraGeometry::Ptr> &cam_geoms,
       const bool verbose = false);
 
   /** Initialize camera intrinsics, with AprilGrid calibration targets */
   static void initialize_camera_intrinsics(
-      const std::map<int, CalibTargetData> camera_data,
+      const std::map<int, CalibTarget::Data> camera_data,
       const std::map<int, AprilGridConfig> target_configs,
       std::map<int, CameraGeometry::Ptr> &cam_geoms,
       const bool verbose = false);
@@ -49,7 +49,7 @@ struct CalibInit {
    * no observations in common with the first
    */
   static Status initialize_camera_extrinsics(
-      const std::map<int, CalibTargetData> camera_data,
+      const std::map<int, CalibTarget::Data> camera_data,
       std::map<int, CameraGeometry::Ptr> &cam_geoms,
       std::map<int, CalibTargetGeometry::Ptr> &target_geoms,
       const bool verbose = false);

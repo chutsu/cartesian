@@ -23,6 +23,7 @@ int ParamBlock::get_param_size(const ParamBlock::Type type) {
     case BASELINE: return 3;
     // Scalars
     case TIME_DELAY: return 1;
+    case SCALE: return 1;
     // Camera intrinsics
     case INTRINSIC4: return 4;
     case INTRINSIC5: return 5;
@@ -62,6 +63,7 @@ int ParamBlock::get_local_size(const ParamBlock::Type type) {
     case BASELINE: return 3;
     // Scalars
     case TIME_DELAY: return 1;
+    case SCALE: return 1;
     // Camera intrinsics
     case INTRINSIC4: return 4;
     case INTRINSIC5: return 5;

@@ -34,6 +34,7 @@ struct ParamBlock {
 
     // Scalars
     TIME_DELAY, ///< Time delay of the camera w.r.t. the imu (1)
+    SCALE,      ///< Scale, e.g. of the ranges of a LiDAR (1)
 
     // Camera intrinsics
     INTRINSIC4,  ///< Camera intrinsics (4)

@@ -10,10 +10,6 @@
 
 namespace cartesian {
 
-/*******************************************************************************
- * CALIBRATION TARGET
- ******************************************************************************/
-
 CalibTarget::CalibTarget(const std::string &target_type,
                          const timestamp_t &ts,
                          const int camera_id,

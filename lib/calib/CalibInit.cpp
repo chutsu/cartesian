@@ -17,7 +17,7 @@
 namespace cartesian {
 
 void CalibInit::initialize_camera_intrinsics(
-    const std::map<int, CalibTargetData> camera_data,
+    const std::map<int, CalibTarget::Data> camera_data,
     const std::map<int, AprilGridConfig> target_configs,
     std::map<int, CameraGeometry::Ptr> &cam_geoms,
     const bool verbose) {
@@ -29,12 +29,12 @@ void CalibInit::initialize_camera_intrinsics(
 }
 
 void CalibInit::initialize_camera_intrinsics(
-    const std::map<int, CalibTargetData> camera_data,
+    const std::map<int, CalibTarget::Data> camera_data,
     const std::map<int, std::map<int, Vec3>> target_points,
     std::map<int, CameraGeometry::Ptr> &cam_geoms,
     const bool verbose) {
   // Find the target with the most observations for a particular camera
-  auto find_optimal_target = [&](const CalibTargetData &camera_data) {
+  auto find_optimal_target = [&](const CalibTarget::Data &camera_data) {
     std::map<int, int> target_count; // target_id, count
 
     // Initialize map
@@ -64,7 +64,7 @@ void CalibInit::initialize_camera_intrinsics(
 
   // Solve intrinsics of a single camera
   auto solve_intrinsics = [&](const int camera_id,
-                              const CalibTargetData &camera_data) {
+                              const CalibTarget::Data &camera_data) {
     // Setup Problem
     PoseManifold pose_plus;
     std::map<timestamp_t, Vec7> relposes;
@@ -182,7 +182,7 @@ void CalibInit::initialize_camera_intrinsics(
 }
 
 Status CalibInit::initialize_camera_extrinsics(
-    const std::map<int, CalibTargetData> cam_data,
+    const std::map<int, CalibTarget::Data> cam_data,
     std::map<int, CameraGeometry::Ptr> &cam_geoms,
     std::map<int, CalibTargetGeometry::Ptr> &target_geoms,
     const bool verbose) {

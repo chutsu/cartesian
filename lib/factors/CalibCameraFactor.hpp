@@ -67,6 +67,9 @@ struct CalibCameraFactor : Factor {
                                        const Vec2 &z,
                                        const Mat2 &covar = eye(2));
 
+  /** Set the covariance of the pixel `z`, and its information */
+  void set_covariance_matrix(const Mat2 &covar);
+
   /** Get covariance matrix */
   Mat2 get_covariance_matrix() const;
 

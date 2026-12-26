@@ -1,3 +1,4 @@
+#include <array>
 #include <random>
 
 #include <gtest/gtest.h>
@@ -82,6 +83,33 @@ TEST(LidarTarget, target_points) {
   ASSERT_EQ(far.status.code, Status::NOT_FOUND);
 }
 
+TEST(LidarTarget, target_edges) {
+  // A grid of points every 5 mm on the board [0, 1] x [0, 0.8], 1 m away
+  const Mat4 T_LT = tf(euler321(Vec3{0.1, 0.2, 0.0}), Vec3{-0.5, -0.4, 1.0});
+  std::vector<Vec3> points;
+  for (double x = 0.0025; x < 1.0; x += 0.005) {
+    for (double y = 0.0025; y < 0.8; y += 0.005) {
+      points.push_back(tf_point(T_LT, Vec3{x, y, 0.0}));
+    }
+  }
+
+  // An edge point per 2 cm bin, without the 5 cm of the corners, on its
+  // edge, also from a guess of the pose 10 cm off along the board
+  const Mat4 T_LT_guess = T_LT * tf(eye(3), Vec3{0.1, -0.1, 0.0});
+  const auto edges = lidar_target_edges(points, T_LT_guess);
+  const Mat4 T_TL = tf_inv(T_LT);
+  const std::array<int, 4> axis{0, 0, 1, 1};
+  const Vec4 edge{0.0, 1.0, 0.0, 0.8};
+  const std::array<int, 4> num_bins{35, 35, 45, 45};
+  for (int side = 0; side < 4; side++) {
+    ASSERT_NEAR(edges[side].size(), num_bins[side], 1);
+    for (const int i : edges[side]) {
+      const Vec3 p_T = tf_point(T_TL, points[i]);
+      ASSERT_NEAR(p_T[axis[side]], edge[side], 0.003);
+    }
+  }
+}
+
 TEST(LidarTarget, target_plane) {
   // A target 2m in front, facing away from the origin
   const Mat4 T_FT = tf(euler321(Vec3{M_PI, 0.0, 0.0}), Vec3{0.0, 0.0, 2.0});
@@ -141,13 +169,40 @@ TEST(LidarTarget, init_extrinsic_outliers) {
   planes_L.push_back(target_plane(T_LW1));
 
   // The extrinsic of the 4 views of the target, the walls are outliers
-  std::vector<int> inliers;
+  std::vector<int> ids; // The inliers
   const auto &p_C0 = planes_C0;
   const auto &p_L = planes_L;
-  const auto T_C0L = lidar_init_extrinsic(p_C0, p_L, 0.1, 0.05, 200, &inliers);
+  const Vec3 r = Vec3::Zero();
+  const auto T_C0L = lidar_init_extrinsic(p_C0, p_L, r, 0.1, 0.05, 200, &ids);
   ASSERT_OK(T_C0L);
   ASSERT_LT((*T_C0L - setup.T_C0L).norm(), 1e-6);
-  ASSERT_EQ(inliers, (std::vector<int>{0, 1, 2, 3}));
+  ASSERT_EQ(ids, (std::vector<int>{0, 1, 2, 3}));
+}
+
+TEST(LidarTarget, init_extrinsic_one_axis) {
+  // Views of the target turned about the y axis of the camera only, the
+  // normals do not constrain the translation along y
+  LidarTargetSetup setup;
+  const Mat4 T_LC0 = tf_inv(setup.T_C0L);
+  std::vector<Plane> planes_C0;
+  std::vector<Plane> planes_L;
+  for (const double yaw : {-0.5, -0.2, 0.0, 0.3, 0.6}) {
+    const Mat4 T_C0T = tf(euler321(Vec3{0.0, yaw, 0.0}), Vec3{0, 0, 2});
+    planes_C0.push_back(target_plane(T_C0T));
+    planes_L.push_back(target_plane(T_LC0 * T_C0T));
+  }
+
+  // The rotation, the translation along x and z, and the guess along y
+  const Vec3 r_true = tf_trans(setup.T_C0L);
+  const Vec3 r_guess{0.0, 0.3, 0.0};
+  const auto T_C0L = lidar_init_extrinsic(planes_C0, planes_L, r_guess);
+  ASSERT_OK(T_C0L);
+  const Mat3 dC = tf_rot(setup.T_C0L).transpose() * tf_rot(*T_C0L);
+  ASSERT_LT(Eigen::AngleAxisd(dC).angle(), 1e-6);
+  const Vec3 r = tf_trans(*T_C0L);
+  ASSERT_NEAR(r.x(), r_true.x(), 1e-6);
+  ASSERT_NEAR(r.y(), r_guess.y(), 1e-6);
+  ASSERT_NEAR(r.z(), r_true.z(), 1e-6);
 }
 
 TEST(LidarTarget, init_extrinsic_errors) {

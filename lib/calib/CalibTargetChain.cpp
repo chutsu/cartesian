@@ -10,11 +10,11 @@ namespace cartesian {
 
 CalibTargetChain::CalibTargetChain(
     const std::map<int, CameraGeometry::Ptr> &camera_geoms,
-    const std::map<int, CalibTargetData> &camera_data) {
-  using CameraData = std::map<int, CalibTargetData>;
+    const std::map<int, CalibTarget::Data> &camera_data) {
+  using CameraData = std::map<int, CalibTarget::Data>;
 
   // Lambda function - Get all camera timestamps
-  auto get_timestamps = [](const std::map<int, CalibTargetData> &camera_data) {
+  auto get_timestamps = [](const CameraData &camera_data) {
     std::set<timestamp_t> timestamps;
     for (const auto &[_, camera_data] : camera_data) {
       for (const auto &[ts, _] : camera_data) {

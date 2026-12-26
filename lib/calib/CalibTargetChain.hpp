@@ -36,7 +36,7 @@ struct CalibTargetChain : TransformChain {
    */
   CalibTargetChain() = default;
   CalibTargetChain(const std::map<int, CameraGeometry::Ptr> &camera_geoms,
-                   const std::map<int, CalibTargetData> &camera_data);
+                   const std::map<int, CalibTarget::Data> &camera_data);
 };
 
 } // namespace cartesian

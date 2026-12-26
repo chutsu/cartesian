@@ -9,8 +9,8 @@
 namespace cartesian {
 
 CameraChain::CameraChain(const std::map<int, CameraGeometry::Ptr> &camera_geoms,
-                         const std::map<int, CalibTargetData> &camera_data) {
-  using CameraData = std::map<int, CalibTargetData>;
+                         const std::map<int, CalibTarget::Data> &camera_data) {
+  using CameraData = std::map<int, CalibTarget::Data>;
 
   // Lambda function - Get all camera timestamps
   auto get_timestamps = [](const CameraData &camera_data) {

@@ -1,6 +1,8 @@
 #include "LidarTarget.hpp"
 
 #include <cmath>
+#include <limits>
+#include <map>
 #include <random>
 
 #include "../core/Transform.hpp"
@@ -53,6 +55,53 @@ StatusOr<std::vector<int>> lidar_target_points(const std::vector<Vec3> &points,
   return indices;
 }
 
+std::array<std::vector<int>, 4>
+lidar_target_edges(const std::vector<Vec3> &points,
+                   const Mat4 &T_LT,
+                   const double bin,
+                   const double corner) {
+  // The points in the target frame, and their extent
+  const Mat4 T_TL = tf_inv(T_LT);
+  std::vector<Vec2> p_T;
+  Vec2 min_xy = Vec2::Constant(std::numeric_limits<double>::max());
+  Vec2 max_xy = -min_xy;
+  for (const Vec3 &p_L : points) {
+    p_T.push_back(tf_point(T_TL, p_L).head<2>());
+    min_xy = min_xy.cwiseMin(p_T.back());
+    max_xy = max_xy.cwiseMax(p_T.back());
+  }
+
+  // The point the farthest out of each bin of each side, by its bin. The
+  // sides X_MIN and X_MAX are along y, the sides Y_MIN and Y_MAX along x
+  std::array<std::map<int, int>, 4> best;
+  for (size_t i = 0; i < p_T.size(); i++) {
+    for (int side = 0; side < 4; side++) {
+      const int a = (side < 2) ? 1 : 0; // Along the side
+      const int o = 1 - a;              // Out of the side
+      const double sign = (side % 2 == 0) ? -1.0 : 1.0;
+      const double along = p_T[i](a);
+      if (along < min_xy(a) + corner || along > max_xy(a) - corner) {
+        continue;
+      }
+
+      const int k = std::floor((along - min_xy(a)) / bin);
+      const auto it = best[side].find(k);
+      const bool first = (it == best[side].end());
+      if (first || sign * p_T[i](o) > sign * p_T[it->second](o)) {
+        best[side][k] = i;
+      }
+    }
+  }
+
+  std::array<std::vector<int>, 4> edges;
+  for (int side = 0; side < 4; side++) {
+    for (const auto &[_, i] : best[side]) {
+      edges[side].push_back(i);
+    }
+  }
+  return edges;
+}
+
 /*******************************************************************************
  * PLANES
  ******************************************************************************/
@@ -81,13 +130,21 @@ Plane target_plane(const Mat4 &T_FT) {
  * INITIALIZATION
  ******************************************************************************/
 
-/** Extrinsic T_C0L of the views `ids`, false if their normals do not span */
+/**
+ * Extrinsic T_C0L of the views `ids`, false if their normals do not span 2
+ * dimensions, the translation along the directions they do not constrain is
+ * the one of `r_guess`
+ */
 static bool solve_extrinsic(const std::vector<Plane> &planes_C0,
                             const std::vector<Plane> &planes_L,
                             const std::vector<int> &ids,
+                            const Vec3 &r_guess,
                             Mat4 &T_C0L) {
-  // The normals must span the 3 dimensions for the translation
+  // The normals must span 2 dimensions for the rotation
   const int n = ids.size();
+  if (n < 2) {
+    return false;
+  }
   MatX A(n, 3);
   VecX b(n);
   for (int k = 0; k < n; k++) {
@@ -95,8 +152,11 @@ static bool solve_extrinsic(const std::vector<Plane> &planes_C0,
     A.row(k) = planes_C0[i].normal.transpose();
     b(k) = planes_L[i].d - planes_C0[i].d;
   }
+  const auto thin = Eigen::ComputeThinU | Eigen::ComputeThinV;
+  const Eigen::JacobiSVD<MatX> svd_A(A, thin);
+  const VecX s = svd_A.singularValues();
   const double min_sv = 0.1;
-  if (n < 3 || A.jacobiSvd().singularValues()(2) < min_sv) {
+  if (s.size() < 2 || s(1) < min_sv) {
     return false;
   }
 
@@ -113,8 +173,25 @@ static bool solve_extrinsic(const std::vector<Plane> &planes_C0,
   S(2, 2) = (V * U.transpose()).determinant() > 0.0 ? 1.0 : -1.0;
   const Mat3 C_C0L = V * S * U.transpose();
 
-  // Translation, least squares of the plane distances
-  const Vec3 r_C0L = A.colPivHouseholderQr().solve(b);
+  // Translation, least squares of the plane distances along the directions
+  // the normals constrain, and the guess along the others
+  const MatX &U_A = svd_A.matrixU();
+  const MatX &V_A = svd_A.matrixV();
+  Vec3 r_C0L = Vec3::Zero();
+  for (int k = 0; k < s.size(); k++) {
+    const Vec3 v = V_A.col(k);
+    if (s(k) >= min_sv) {
+      r_C0L += v * U_A.col(k).dot(b) / s(k);
+    } else {
+      r_C0L += v * v.dot(r_guess);
+    }
+  }
+  if (s.size() < 3) {
+    const Vec3 v0 = V_A.col(0);
+    const Vec3 v1 = V_A.col(1);
+    const Vec3 v = v0.cross(v1);
+    r_C0L += v * v.dot(r_guess);
+  }
 
   T_C0L = tf(C_C0L, r_C0L);
   return true;
@@ -122,6 +199,7 @@ static bool solve_extrinsic(const std::vector<Plane> &planes_C0,
 
 StatusOr<Mat4> lidar_init_extrinsic(const std::vector<Plane> &planes_C0,
                                     const std::vector<Plane> &planes_L,
+                                    const Vec3 &r_guess,
                                     const double angle_threshold,
                                     const double dist_threshold,
                                     const int iterations,
@@ -159,7 +237,7 @@ StatusOr<Mat4> lidar_init_extrinsic(const std::vector<Plane> &planes_C0,
     for (int k = 0; k < iterations; k++) {
       const std::vector<int> sample{dis(gen), dis(gen), dis(gen)};
       Mat4 T_C0L;
-      if (!solve_extrinsic(planes_C0, planes_L, sample, T_C0L)) {
+      if (!solve_extrinsic(planes_C0, planes_L, sample, r_guess, T_C0L)) {
         continue; // The same view twice, or normals that do not span
       }
       const std::vector<int> ids = agree(T_C0L);
@@ -171,7 +249,7 @@ StatusOr<Mat4> lidar_init_extrinsic(const std::vector<Plane> &planes_C0,
 
   // Solve again from all the views that agree
   Mat4 T_C0L;
-  if (!solve_extrinsic(planes_C0, planes_L, best, T_C0L)) {
+  if (!solve_extrinsic(planes_C0, planes_L, best, r_guess, T_C0L)) {
     return STATUS_ERROR(FAILED_PRECONDITION, "Views of too few angles!");
   }
   if (inliers) {

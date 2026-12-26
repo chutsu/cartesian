@@ -110,6 +110,7 @@ add_library(
   lib/ceres/CeresBlock.cpp
   lib/ceres/CeresFactor.cpp
   lib/ceres/PoseManifold.cpp
+  lib/ceres/SolverSummary.cpp
   lib/ceres/TiltManifold.cpp
   # core
   lib/core/Algebra.cpp
@@ -252,6 +253,7 @@ add_executable(unittests
   tests/ceres/TestCeresBlock.cpp
   tests/ceres/TestCeresFactor.cpp
   tests/ceres/TestPoseManifold.cpp
+  tests/ceres/TestSolverSummary.cpp
   tests/ceres/TestTiltManifold.cpp
   # core
   tests/core/TestAlgebra.cpp
