@@ -123,6 +123,7 @@ add_library(
   lib/core/Interpolation.cpp
   lib/core/LinearAlgebra.cpp
   lib/core/Logger.cpp
+  lib/core/NelderMead.cpp
   lib/core/OpenCv.cpp
   lib/core/Plane.cpp
   lib/core/SE3.cpp
@@ -268,6 +269,7 @@ add_executable(unittests
   tests/core/TestInterpolation.cpp
   tests/core/TestLinearAlgebra.cpp
   tests/core/TestLogger.cpp
+  tests/core/TestNelderMead.cpp
   tests/core/TestPlane.cpp
   tests/core/TestSE3.cpp
   tests/core/TestSO3.cpp

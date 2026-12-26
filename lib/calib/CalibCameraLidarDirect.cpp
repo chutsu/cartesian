@@ -13,6 +13,7 @@
 #include <opencv2/imgproc.hpp>
 
 #include "../core/LinearAlgebra.hpp"
+#include "../core/NelderMead.hpp"
 #include "../core/Transform.hpp"
 #include "../core/YamlConfig.hpp"
 #include "../factors/ParamBlock.hpp"
@@ -194,82 +195,6 @@ double nid(const std::vector<double> &a,
 /*******************************************************************************
  * CALIBRATION
  ******************************************************************************/
-
-/**
- * Minimize `f` over R^n from `x0` with Nelder-Mead, the first simplex `x0`
- * plus each of `steps`, for at most `max_evals` evaluations
- */
-template <typename F>
-static VecX nelder_mead(const F &f,
-                        const VecX &x0,
-                        const VecX &steps,
-                        const int max_evals) {
-  const int n = x0.size();
-  std::vector<VecX> x(n + 1, x0);
-  std::vector<double> fx(n + 1);
-  for (int i = 0; i < n; i++) {
-    x[i + 1](i) += steps(i);
-  }
-  int evals = 0;
-  for (int i = 0; i <= n; i++) {
-    fx[i] = f(x[i]);
-    evals++;
-  }
-
-  while (evals < max_evals) {
-    // The vertices from the best to the worst
-    std::vector<int> order(n + 1);
-    std::iota(order.begin(), order.end(), 0);
-    std::sort(order.begin(), order.end(), [&](int a, int b) {
-      return fx[a] < fx[b];
-    });
-    const int best = order.front();
-    const int worst = order.back();
-    const int second = order[n - 1];
-    if (std::abs(fx[worst] - fx[best]) < 1e-10) {
-      break;
-    }
-
-    // Reflect the worst through the centroid of the others, expand, contract
-    // or shrink
-    VecX centroid = VecX::Zero(n);
-    for (int i = 0; i <= n; i++) {
-      centroid += (i == worst) ? VecX::Zero(n) : VecX(x[i] / n);
-    }
-    const VecX xr = centroid + (centroid - x[worst]);
-    const double fr = f(xr);
-    evals++;
-    if (fr < fx[best]) {
-      const VecX xe = centroid + 2.0 * (centroid - x[worst]);
-      const double fe = f(xe);
-      evals++;
-      x[worst] = (fe < fr) ? xe : xr;
-      fx[worst] = std::min(fe, fr);
-    } else if (fr < fx[second]) {
-      x[worst] = xr;
-      fx[worst] = fr;
-    } else {
-      const VecX xc = centroid + 0.5 * (x[worst] - centroid);
-      const double fc = f(xc);
-      evals++;
-      if (fc < fx[worst]) {
-        x[worst] = xc;
-        fx[worst] = fc;
-      } else {
-        for (int i = 0; i <= n; i++) {
-          if (i != best) {
-            x[i] = x[best] + 0.5 * (x[i] - x[best]);
-            fx[i] = f(x[i]);
-            evals++;
-          }
-        }
-      }
-    }
-  }
-
-  const auto it = std::min_element(fx.begin(), fx.end());
-  return x[std::distance(fx.begin(), it)];
-}
 
 /**
  * The mean NID of the views at the extrinsic `T0` plus a change [dr, dalpha],
@@ -607,7 +532,9 @@ Status CalibCameraLidarDirect::solve() {
         ceres::Solve(options, problem, dx.data(), &summary);
       } else {
         auto f = [&](const VecX &x) { return cost(plus(x), visible, images); };
-        dx = nelder_mead(f, VecX::Zero(6), steps, max_evals);
+        NelderMead solver;
+        solver.max_evals = max_evals;
+        dx = solver.minimize(f, VecX::Zero(6), steps).x;
       }
       extrinsic = plus(dx);
       const double after = cost(extrinsic, visible, images);

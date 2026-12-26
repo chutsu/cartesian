@@ -17,6 +17,7 @@
  * - LinearAlgebra.hpp: creating, converting and decomposing matrices
  * - Logger.hpp: logging to the rerun viewer
  * - Macros.hpp: logging, fatal errors and terminal colors
+ * - NelderMead.hpp: minimizing a function without its derivatives
  * - OpenCv.hpp: images and keypoints, and tracking keypoints
  * - Plane.hpp: planes, and fitting them to point clouds
  * - SE3.hpp: the Lie group of the poses
@@ -40,6 +41,7 @@
 #include "LinearAlgebra.hpp"
 #include "Logger.hpp"
 #include "Macros.hpp"
+#include "NelderMead.hpp"
 #include "OpenCv.hpp"
 #include "Plane.hpp"
 #include "SE3.hpp"
