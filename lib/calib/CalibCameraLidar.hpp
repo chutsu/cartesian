@@ -1,231 +1,361 @@
 #pragma once
 
-#include <map>
-#include <set>
-#include <utility>
+/**
+ * CalibCameraLidar: camera-LiDAR calibration without a target, the
+ * extrinsic from features matched between the LiDAR and the images, then
+ * aligning the edges of the LiDAR points with the edges of the images.
+ *
+ * Contents:
+ *
+ * - Rendering:
+ *   - `render_lidar`: Indices of the points visible from a camera, z-buffered
+ *
+ * - Intensities:
+ *   - `rank_intensities`: Intensities as their ranks in [0, 1]
+ *
+ * - Feature matching:
+ *   - `render_lidar_image`: Intensity image of the points seen by a camera
+ *   - `shade_lidar_image`: Shaded image of the surfaces of a rendering
+ *   - `extrinsic_from_matches`: Extrinsic from points matched to pixels, PnP
+ *
+ * - Edges:
+ *   - `lidar_edge_points`: Points on depth and intensity edges of a view
+ *   - `edge_distance_image`: Distance of each pixel to the nearest image edge
+ *
+ * - Calibration:
+ *   - `DirectView`: Image of a camera and the points of a scan at the time
+ *   - `CalibCameraLidar`: Extrinsic of a LiDAR from views of a scene
+ *
+ * Examples:
+ *
+ *     // The points of a scan visible from the camera, at the extrinsic T_CL
+ *     const auto visible = render_lidar(*camera, T_CL, scan.points);
+ *
+ *     // The intensities of a scan as their ranks, an even histogram
+ *     const auto ranks = rank_intensities(scan.intensities);
+ *
+ *     // The LiDAR as a camera at T_CL would see it, at half the resolution,
+ *     // and the index of the point of each pixel, -1 without one
+ *     cv::Mat image, index;
+ *     render_lidar_image(*camera, T_CL, pts, ranks, 0.5, 4, image, index);
+ *     const cv::Mat shaded = shade_lidar_image(T_CL, pts, index);
+ *
+ *     // T_CL from the points p_L matched to the pixels z, PnP with RANSAC
+ *     const auto T = extrinsic_from_matches(*camera, p_L, z, 8.0, 30);
+ *
+ *     // The points on edges, and the distance of the pixels to image edges
+ *     const auto edges = lidar_edge_points(*camera, T_CL, pts, ranks, 0.5);
+ *     const cv::Mat dist = edge_distance_image(gray, 2.0);
+ *
+ *     // Features + edges
+ *     CalibCameraLidar calib;
+ *     RETURN_IF_ERROR(calib.load("config.yaml"));
+ *     calib.aliked_model = "aliked-n16rot-top1k-640.onnx";
+ *     calib.lightglue_model = "aliked_lightglue.onnx";
+ *     RETURN_IF_ERROR(calib.solve());
+ *     const Mat4 T_CL = tf(calib.extrinsic);
+ */
+
+#include <memory>
+#include <string>
 #include <vector>
 
-#include <ceres/ceres.h>
+#include <opencv2/core.hpp>
 
+#include "../camera/CameraGeometry.hpp"
 #include "../core/DataType.hpp"
-#include "../ceres/SolverSummary.hpp"
+#include "../core/Status.hpp"
 #include "../core/StatusOr.hpp"
-#include "../factors/CalibCameraFactor.hpp"
-#include "../factors/LidarPlaneFactor.hpp"
 #include "../lidar/LidarScan.hpp"
-
-#include "CalibProblem.hpp"
 
 namespace cartesian {
 
+/*******************************************************************************
+ * RENDERING
+ ******************************************************************************/
+
 /**
- * Camera-LiDAR calibrator: the extrinsic T_C0L of each LiDAR, its pose in the
- * frame of camera 0, from views of planar targets. The cameras and the
- * targets are calibrated, and fixed.
+ * Indices of the `points` (LiDAR frame) visible from the camera at the
+ * extrinsic `T_CL`: they project into the image, at least `min_depth` [m]
+ * away, and within `depth_tol` (relative) of the nearest point of their cell
+ * of `cell` x `cell` pixels, a z-buffer coarser than the image so that the
+ * points of a sparse scan cover what is behind them
+ */
+std::vector<int> render_lidar(const CameraGeometry &camera,
+                              const Mat4 &T_CL,
+                              const std::vector<Vec3> &points,
+                              const int cell = 8,
+                              const double min_depth = 0.5,
+                              const double depth_tol = 0.05);
+
+/*******************************************************************************
+ * INTENSITIES
+ ******************************************************************************/
+
+/** The `intensities` as their ranks, in [0, 1], an even histogram */
+std::vector<double> rank_intensities(const std::vector<double> &intensities);
+
+/*******************************************************************************
+ * FEATURE MATCHING
+ ******************************************************************************/
+
+/**
+ * The intensity image of the `points` (LiDAR frame) seen by the camera at the
+ * extrinsic `T_CL`, its resolution scaled by `scale`: `image` the
+ * `intensities` in [0, 1] of the nearest point of each pixel, CV_8U, and
+ * `index` the index of the point of each pixel, CV_32S, -1 without one. The
+ * points are the ones `render_lidar` finds visible, with its defaults, the
+ * points behind others hidden even where the others are sparse. The holes
+ * between the points are filled from their nearest neighbours, up to `fill`
+ * pixels away. With dense points, the image looks like the camera's, for
+ * matching features.
+ */
+void render_lidar_image(const CameraGeometry &camera,
+                        const Mat4 &T_CL,
+                        const std::vector<Vec3> &points,
+                        const std::vector<double> &intensities,
+                        const double scale,
+                        const int fill,
+                        cv::Mat &image,
+                        cv::Mat &index);
+
+/**
+ * A shaded image of the surfaces of the rendering `index` of the `points`
+ * (LiDAR frame) at the extrinsic `T_CL`, of `render_lidar_image`, CV_8U: the
+ * cosine of the angle between the normal of the surface at a pixel, from the
+ * points `step` pixels away on either side, and the ray of the pixel, 0
+ * where there is no surface. It shows the shape of the scene whatever its
+ * reflectivity, for matching to the images where the intensities do not.
+ */
+cv::Mat shade_lidar_image(const Mat4 &T_CL,
+                          const std::vector<Vec3> &points,
+                          const cv::Mat &index,
+                          const int step = 3);
+
+/**
+ * The extrinsic T_CL from the LiDAR points `p_L` matched to the pixels `z` of
+ * the camera: PnP with RANSAC on the rays of the pixels, a match an inlier
+ * within `threshold` [px], refined on the inliers, the indices of the
+ * matches in `inliers`. NOT_FOUND if fewer than `min_inliers`.
+ */
+StatusOr<Mat4> extrinsic_from_matches(const CameraGeometry &camera,
+                                      const std::vector<Vec3> &p_L,
+                                      const std::vector<Vec2> &z,
+                                      const double threshold,
+                                      const int min_inliers,
+                                      std::vector<int> *inliers = nullptr);
+
+/*******************************************************************************
+ * EDGES
+ ******************************************************************************/
+
+/**
+ * Indices of the `points` on edges, seen by the camera at the extrinsic
+ * `T_CL`, rendered as `render_lidar_image` does at `scale`: the nearer point
+ * of a pixel whose depth is more than `depth_jump` (relative) nearer than a
+ * neighbour's, an occluding edge, and the point of a pixel on a Canny edge of
+ * the intensity image. Edges of the geometry show in the camera image
+ * whatever the intensities, for aligning them across the sensors.
+ */
+std::vector<int> lidar_edge_points(const CameraGeometry &camera,
+                                   const Mat4 &T_CL,
+                                   const std::vector<Vec3> &points,
+                                   const std::vector<double> &intensities,
+                                   const double scale,
+                                   const double depth_jump = 0.1);
+
+/**
+ * Distance [px] of each pixel of the grayscale `image`, CV_32F in [0, 1], to
+ * the nearest Canny edge of the image blurred by `blur` [px], CV_32F, at
+ * most `max_distance`. The thresholds of Canny are from Otsu's threshold.
+ */
+cv::Mat edge_distance_image(const cv::Mat &image,
+                            const double blur,
+                            const double max_distance = 30.0);
+
+/*******************************************************************************
+ * CALIBRATION
+ ******************************************************************************/
+
+/**
+ * A view of a scene: the image of the camera, grayscale, values in [0, 1],
+ * and the points of the LiDAR at the time, their intensities as ranks.
  *
- * - A view is an interval of at least `still_duration` where the targets are
- *   still, its scans merged, or every image with its nearest scan if 0.
- * - The target is found in each scan around its pose from the cameras, and
- *   its planes give the initial guess of T_C0L, with RANSAC over the views.
- * - The guess is refined with the distances of the target points to their
- *   plane, and with a board (`add_board`), of its edge points to its edges.
- * - Optionally the noise of each sensor is estimated (`reweight`), the
- *   outliers removed (`outlier_threshold`), and the camera intrinsics refined
- *   (`estimate_intrinsics`).
+ *     DirectView view;
+ *     view.image = gray_float_image;
+ *     view.points = scan.points;
+ *     view.intensities = rank_intensities(scan.intensities);
+ */
+struct DirectView {
+  cv::Mat image;                   ///< Grayscale image, CV_32F in [0, 1]
+  std::vector<Vec3> points;        ///< Points p_L in the LiDAR frame [m]
+  std::vector<double> intensities; ///< Intensity ranks of the points
+};
+
+/**
+ * Camera-LiDAR calibrator without a target: the extrinsic T_CL of a LiDAR,
+ * the pose of the LiDAR in the frame of the camera, from views of still
+ * scenes, each an image and its scans merged into a dense cloud. It runs in
+ * two steps, an initial guess of `init`, then the refinement on the edges,
+ * and `method()` names them, "features + edges" by default.
  *
- * The uncertainty in `summary` assumes independent noise, it is optimistic:
- * check it by leaving views out, e.g. `exp_calib_camera_lidar --jackknife`.
+ * Initial guess (`initial_guess`):
  *
- * The config is the one of the camera calibration, with a `lidar<i>` per
- * LiDAR, and optionally the board of target i, [min_x, min_y, max_x, max_y]
- * [m] in the target frame:
+ * - `FEATURES`, the default: matched features, as koide3's
+ *   (`match_features`): the LiDAR of each view rendered as an image from the
+ *   guess (`render_lidar_image`), its features matched to the camera image's
+ *   with ALIKED and LightGlue, OpenCV's ONNX models `aliked_model` and
+ *   `lightglue_model`, and the extrinsic solved from the matches of all the
+ *   views with PnP (`extrinsic_from_matches`). With `search_axes`, also from
+ *   the 24 rotations of the axes, the one with the most inliers kept. The
+ *   LiDAR is then rendered again at the result and matched again, up to
+ *   `rematch_iters` times while that gains inliers. With `match_shading`, a
+ *   shaded image of the geometry of each view (`shade_lidar_image`) is
+ *   matched too. A result farther than `max_translation` from the camera is
+ *   rejected. It needs the rotation of the guess within about 15 degrees,
+ *   the translation is solved.
+ * - `GUESS`: `extrinsic` as it is, within a few degrees and centimeters.
  *
- *     lidar0:
- *       extrinsic: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0]
- *     board0: [-0.05, -0.05, 1.05, 0.85]
+ * Refinement (`refine_edges`), at each of `blurs` of the images, coarse to
+ * fine: non-linear least squares of the distance of the LiDAR edge points,
+ * occluding edges and intensity edges, to the edges of the images where they
+ * project (`lidar_edge_points`, `edge_distance_image`), with a Cauchy loss,
+ * solved with Ceres. Also the `covariance` of the result, from Ceres or a
+ * block bootstrap of `bootstrap` refits.
  *
  *     CalibCameraLidar calib;
- *     RETURN_IF_ERROR(calib.load("config.yaml"));
+ *     RETURN_IF_ERROR(calib.add_camera("BrownConrady5", res, intrinsic));
+ *     calib.extrinsic = tf_vec(T_CL_guess);
+ *     calib.add_view(image, scan);
+ *     calib.aliked_model = "aliked-n16rot-top1k-640.onnx";
+ *     calib.lightglue_model = "aliked_lightglue.onnx";
+ *     RETURN_IF_ERROR(calib.solve()); // Features + edges
+ *
+ *     // Edges from the guess, within a few degrees and centimeters
+ *     calib.init = CalibCameraLidar::Init::GUESS;
  *     RETURN_IF_ERROR(calib.solve());
- *     const Mat4 T_C0L = tf(calib.get_lidar_geometry(0)->extrinsic);
- *     const VecX sigma = calib.summary.get_sigma("lidar0"); // [dr, dalpha]
+ *
+ * Or from a config, the camera `cam0`, the guess `lidar0.extrinsic`, and the
+ * views in `<data_path>/cam0/data/<ts>.png` and `lidar0/data/<ts>.pcd`, the
+ * scan of a view the one nearest the image.
  */
-struct CalibCameraLidar : CalibProblem {
+struct CalibCameraLidar {
   using Ptr = std::shared_ptr<CalibCameraLidar>; ///< Shared pointer
 
-  using ViewSet = std::map<int, CalibTarget::Map>; ///< Targets by camera id
-  using TargetPoints = std::map<timestamp_t, std::map<int, Vec3s>>; ///< By ts
-  using Interval = std::pair<timestamp_t, timestamp_t>; ///< [start, end] [ns]
-
-  // Settings
-  // -- Views
-  double still_duration = 0.5;     ///< Min time still of a view [s], or 0
-  double still_rotation = 0.005;   ///< Max rotation in a view [rad]
-  double still_translation = 0.01; ///< Max translation in a view [m]
-  double max_time_diff = 0.05;     ///< Max time from a scan to its image [s]
-  // -- Initial guess
-  bool init_extrinsic = true; ///< Initial guess from the planes
-  double init_margin = 0.5;   ///< Margin of the targets of the guess [m]
-  double init_angle = 0.1;    ///< Max angle of a view of the guess [rad]
-  double init_dist = 0.1;     ///< Max distance of a view of the guess [m]
-  // -- Targets in the scans
-  double target_margin = 0.1;    ///< Margin of the targets of the refine [m]
-  double plane_threshold = 0.03; ///< Max distance to the plane [m]
-  int max_view_points = 0;       ///< Max target points of a view, 0 all
-  // -- Board edges
-  double edge_sigma = 0.02;   ///< Noise of the edge points [m]
-  double edge_bin = 0.02;     ///< Length of a bin of an edge [m]
-  double max_edge_gap = 0.01; ///< Max gap of the edge points [m]
-  // -- Noise
-  double camera_sigma = 1.0; ///< Noise of the target points [px]
-  double lidar_sigma = 0.01; ///< LiDAR range noise [m]
-  // -- Noise estimation
-  bool reweight = false;          ///< Estimate the noise of each sensor
-  int max_reweights = 10;         ///< Max solves with the noise estimated
-  double reweight_tol = 0.02;     ///< Relative change of the noise to stop
-  double min_camera_sigma = 0.05; ///< Min noise estimated of a camera [px]
-  double min_lidar_sigma = 0.001; ///< Min noise estimated of a LiDAR [m]
-  // -- Outliers
-  double huber_delta = 1.0;       ///< Huber loss of the LiDAR, in noise
-  double outlier_threshold = 0.0; ///< Outliers beyond, in noise, 0 none
-  // -- Solver
-  int max_iters = 30;               ///< Max iterations of the solver
-  bool estimate_intrinsics = false; ///< Refine the camera intrinsics
-
-  // Boards and views
-  std::map<int, std::pair<Vec2, Vec2>> boards;    ///< Board of each target
-  std::map<timestamp_t, Interval> view_intervals; ///< Interval of each view
-  std::map<int, std::set<std::pair<timestamp_t, int>>> lidar_views; ///< Used
-
-  // Results: the summary of the solve, the uncertainty of the extrinsics, and
-  // the noise estimated with `reweight` or `outlier_threshold`
-  SolverSummary summary;
-  std::map<int, double> camera_sigmas; ///< Noise of each camera [px]
-  std::map<int, double> lidar_sigmas;  ///< Range noise of each LiDAR [m]
-  std::map<int, double> edge_scales;   ///< Scale of the noise of the edges
-  int num_outliers = 0;                ///< Residuals removed as outliers
-
-  // Residuals
-  ceres::LossFunctionWrapper loss{nullptr, ceres::TAKE_OWNERSHIP};
-  std::map<const Factor *, ceres::ResidualBlockId> block_ids;
-  std::map<timestamp_t, std::vector<CalibCameraFactor::Ptr>> camera_factors;
-  std::map<int, std::vector<LidarPlaneFactor::Ptr>> lidar_factors;
-  std::map<int, std::vector<LidarPlaneFactor::Ptr>> edge_factors;
-
   //////////////////////////////////////////////////////////////////////////////
-  // VIEW METHODS                                                             //
+  // SETTINGS                                                                 //
   //////////////////////////////////////////////////////////////////////////////
 
-  /** Load the config, see `CalibProblem::load`, and the boards */
-  Status load(const std::string &config_path) override;
+  /** The initial guess, see `initial_guess` */
+  enum class Init {
+    FEATURES, ///< Of the PnP of matched features, `match_features`
+    GUESS,    ///< The guess of `extrinsic` as it is
+  };
 
-  /**
-   * Add the board of the target `target_id`, for the edge residuals. The
-   * board is the rectangle [`min_xy`, `max_xy`] [m] of the plane z = 0 of the
-   * target frame, `min_xy` its bottom left corner and `max_xy` its top right
-   * corner. They are relative to the target points: the origin of an
-   * AprilGrid is the bottom left corner of tag 0, and the board is larger
-   * than the grid by its border, for a border `b` all round:
-   *
-   *     calib.add_board(0, Vec2{-b, -b}, Vec2{width + b, height + b});
-   *
-   * where `width` and `height` are of the grid, from the outer corners of
-   * its tags. Measure them on the board: an error of the board biases the
-   * extrinsic along the board by about as much.
-   */
-  void add_board(const int target_id, const Vec2 &min_xy, const Vec2 &max_xy);
+  // -- Method
+  bool verbose = false;       ///< Print the progress
+  Init init = Init::FEATURES; ///< The initial guess
 
-  /** Camera measurements by timestamp */
-  std::map<timestamp_t, ViewSet> get_viewsets() const;
+  // -- Initial guess: features
+  std::string aliked_model;     ///< ALIKED ONNX model, e.g. top1k-640
+  std::string lightglue_model;  ///< LightGlue ONNX model for ALIKED
+  bool search_axes = false;     ///< Also from the 24 rotations of the axes
+  int feature_size = 640;       ///< Input size of ALIKED, square [px]
+  double feature_scale = 0.5;   ///< Scale of the LiDAR images
+  int feature_fill = 4;         ///< Max hole filled in the LiDAR images [px]
+  double min_coverage = 0.2;    ///< Min of a LiDAR image covered, to match
+  bool match_shading = false;   ///< Also match a shaded image of the geometry
+  double pnp_threshold = 8.0;   ///< Max reprojection error of an inlier [px]
+  int min_inliers = 30;         ///< Min inliers of the PnP
+  int rematch_iters = 0;        ///< Renders at the PnP result, matched again
+  double max_translation = 1.0; ///< Max |r| of a PnP result [m], 0 any
 
-  /**
-   * Pose T_C0T0 of target 0 of a view, from the target the most detected,
-   * with PnP, an error if no target is detected enough
-   */
-  StatusOr<Mat4> estimate_view_pose(const ViewSet &viewset) const;
-
-  /**
-   * The intervals where the poses T_C0T0 of the targets stay within
-   * `still_rotation` and `still_translation` of the first pose for at least
-   * `still_duration`, by the timestamp in the middle, of the view
-   */
-  std::map<timestamp_t, Interval>
-  find_still_views(const std::map<timestamp_t, Mat4> &view_poses) const;
-
-  /** Add the view `ts` with its pose T_C0T0 and its camera measurements */
-  void add_view(const timestamp_t ts,
-                const Mat4 &T_C0T0,
-                const ViewSet &viewset);
-
-  /** The scan of `lidar_id` nearest to `ts`, null if none within the time */
-  LidarScan::Ptr find_scan(const int lidar_id, const timestamp_t ts) const;
-
-  /** The points of `lidar_id` measured in [start, end], null if none */
-  LidarScan::Ptr merge_scans(const int lidar_id,
-                             const timestamp_t start,
-                             const timestamp_t end) const;
-
-  /** The points of `lidar_id` of the view `ts`, of its interval */
-  LidarScan::Ptr get_view_scan(const int lidar_id, const timestamp_t ts) const;
-
-  /** Points of the targets in the views of `lidar_id` within `margin` */
-  TargetPoints find_target_points(const int lidar_id, const double margin);
+  // -- Refinement: edges
+  std::vector<double> blurs{4.0, 2.0, 1.0}; ///< Blur of the stages [px]
+  int max_rounds = 8;                       ///< Solves of a stage
+  double min_translation = 5e-4;            ///< Min move of a round [m]
+  double min_rotation = 1.7e-4;             ///< Min move of a round [rad]
+  double edge_scale = 0.5;       ///< Scale of the LiDAR images of the edges
+  double edge_depth_jump = 0.1;  ///< Relative depth jump of an occluding edge
+  double edge_loss = 3.0;        ///< Scale of the Cauchy loss of an edge [px]
+  double edge_max_distance = 30; ///< Max distance to an image edge [px]
+  int max_edge_points = 20000;   ///< Max edge points of a view, every k-th
+  int bootstrap = 0;             ///< Refits of the covariance, 0 from Ceres
+  int bootstrap_tile = 64;       ///< Tile of points resampled together [px]
 
   //////////////////////////////////////////////////////////////////////////////
-  // SOLVE                                                                    //
+  // CAMERA AND VIEWS                                                         //
   //////////////////////////////////////////////////////////////////////////////
 
-  /** Add the still views, or every image if `still_duration` is 0 */
-  Status add_views();
+  CameraGeometry::Ptr camera;    ///< The camera
+  Vec7 extrinsic = tf_vec();     ///< T_CL, the guess, then the result
+  std::vector<DirectView> views; ///< The views
 
-  /** Use the view of `ts` and `target_id` for `lidar_id`, in `lidar_views` */
-  bool use_view(const int lidar_id,
-                const timestamp_t ts,
-                const int target_id) const;
+  //////////////////////////////////////////////////////////////////////////////
+  // RESULTS                                                                  //
+  //////////////////////////////////////////////////////////////////////////////
 
-  /** Initial guess of the extrinsic of `lidar_id` from the target planes */
-  Status initialize_lidar_extrinsic(const int lidar_id);
+  int num_matches = 0;            ///< Feature matches of the views
+  int num_inliers = 0;            ///< Their inliers of the PnP
+  int num_edge_points = 0;        ///< Edge points of the last stage
+  Mat6 covariance = Mat6::Zero(); ///< Of the result [dr, dalpha]
+  Vec6 sigma = Vec6::Zero();      ///< Its standard deviations [m, rad]
 
-  /** Add the plane factors of the targets in the views of `lidar_id` */
-  Status add_lidar_factors(const int lidar_id);
+  //////////////////////////////////////////////////////////////////////////////
+  // SETUP METHODS                                                            //
+  //////////////////////////////////////////////////////////////////////////////
 
-  /**
-   * Add the edge factors of the boards in the views of `lidar_id`, of the
-   * targets with a board and enough points, the number of factors added
-   */
-  int add_edge_factors(const int lidar_id);
+  /** The method, of the initial guess and the refinement, "features + edges"
+   * or "guess + edges" */
+  std::string method() const;
 
-  /**
-   * Estimate the noise of each camera, and of the planes and the edges of
-   * each LiDAR, from their residuals, and set it in their factors. The
-   * largest relative change of the noise of a sensor
-   */
-  double reweight_factors();
+  /** Load the camera, the guess and the views of a config, see above */
+  Status load(const std::string &config_path);
 
-  /**
-   * Remove the outliers, the residuals beyond `outlier_threshold` times the
-   * noise of their kind, robust, from the median of their absolute values,
-   * per camera and per LiDAR for the planes and the edges. The number
-   * removed
-   */
-  int remove_outliers();
+  /** Add the camera, an error if there is no such model */
+  Status add_camera(const std::string &model,
+                    const Vec2i &resolution,
+                    const VecX &intrinsic);
 
-  /**
-   * Set the noise of each kind of residual from its inliers, their variance
-   * corrected for the residuals beyond `outlier_threshold` cut off, and the
-   * parameters fitted
-   */
-  void set_inlier_noise();
+  /** Add a view, an image (grayscale or color) and the scan at the time */
+  void add_view(const cv::Mat &image, const LidarScan &scan);
 
-  /** Optimize for at most `max_iters` */
-  SolverSummary optimize(const int max_iters);
+  //////////////////////////////////////////////////////////////////////////////
+  // INITIAL GUESS METHODS                                                    //
+  //////////////////////////////////////////////////////////////////////////////
 
   /**
-   * Calibrate the LiDARs, and their uncertainty in `summary`, the covariance
-   * of the extrinsic of LiDAR i, "lidar<i>", [dr, dalpha] [m, rad]. An error
-   * if the views do not constrain them.
-   * With `reweight` the summary is the one of the last solve
+   * Improve the guess by matching features, see above. NOT_FOUND if the
+   * matches have fewer than `min_inliers` inliers, FAILED_PRECONDITION
+   * without the models, and IO_ERROR if OpenCV fails to load or run them.
    */
+  Status match_features();
+
+  /** The initial guess of `init`: the PnP of `match_features`, or the guess */
+  Status initial_guess();
+
+  //////////////////////////////////////////////////////////////////////////////
+  // REFINEMENT METHODS                                                       //
+  //////////////////////////////////////////////////////////////////////////////
+
+  /**
+   * Refine the extrinsic with non-linear least squares on the edges, see
+   * above, at each of `blurs`, coarse to fine, the edge points rendered once
+   * a stage, solved up to `max_rounds` times, linearized again about the
+   * result, until a round barely moves the extrinsic. Then its `covariance`
+   * and `sigma`, from Ceres, scaled by the reduced chi-square of the
+   * residuals, optimistic as the edge points next to each other are not
+   * independent. With `bootstrap` > 0, from that many refits instead, the
+   * edge points drawn with replacement in tiles of `bootstrap_tile` pixels,
+   * the points next to each other together.
+   */
+  Status refine_edges();
+
+  //////////////////////////////////////////////////////////////////////////////
+  // SOLVE METHODS                                                            //
+  //////////////////////////////////////////////////////////////////////////////
+
+  /** Calibrate: the initial guess of `init`, then `refine_edges` */
   Status solve();
 };
 

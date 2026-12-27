@@ -1,5 +1,5 @@
 """Convert MIAS-LCEC TF70 or TF360, targetless pairs of a merged Livox scan
-and an image, for CalibCameraLidarDirect:
+and an image, for CalibCameraLidar:
 
 - <dst>/<name>: one view, the pair <name>, e.g. TF70_G1_01
 - <dst>/<group>: the views of the pairs of a group, e.g. TF70_G1, if they

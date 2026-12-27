@@ -1,6 +1,6 @@
 """Convert frames of a KITTI raw drive to cam0/data/<ts>.png and
 lidar0/data/<ts>.pcd, the rectified gray camera image_00 and the Velodyne,
-each frame a view, for CalibCameraLidarDirect.
+each frame a view, for CalibCameraLidar.
 
 KITTI's calibration, T_C0L = R_rect_00 * T_velo_to_cam, is written to
 truth.yaml, and the guess of config.yaml is it perturbed by `rpy` [deg] and

@@ -66,7 +66,6 @@ add_library(
   lib/calib/CalibCamera.cpp
   lib/calib/CalibCameraImu.cpp
   lib/calib/CalibCameraLidar.cpp
-  lib/calib/CalibCameraLidarDirect.cpp
   lib/calib/CalibInit.cpp
   lib/calib/CalibProblem.cpp
   lib/calib/CalibTarget.cpp
@@ -209,7 +208,6 @@ add_executable(unittests
   tests/calib/TestCalibCameraImu.cpp
   tests/calib/TestCalibCameraImuRollingShutter.cpp
   tests/calib/TestCalibCameraLidar.cpp
-  tests/calib/TestCalibCameraLidarDirect.cpp
   tests/calib/TestCalibInit.cpp
   tests/calib/TestCalibProblem.cpp
   tests/calib/TestCameraChain.cpp
@@ -313,13 +311,12 @@ target_link_libraries(exp_calib_camera_imu ${PROJECT_NAME} ${DEPS})
 add_executable(exp_solve_pnp exps/exp_solve_pnp/exp_solve_pnp.cpp)
 target_link_libraries(exp_solve_pnp ${PROJECT_NAME} ${DEPS})
 
-# Camera-LiDAR calibration on real data
-add_executable(exp_calib_camera_lidar exps/exp_calib_camera_lidar/ExpCalibCameraLidar.cpp)
-target_link_libraries(exp_calib_camera_lidar ${PROJECT_NAME} ${DEPS})
-
 # Camera-LiDAR calibration without a target, on real data
-add_executable(exp_calib_camera_lidar_direct exps/exp_calib_camera_lidar_direct/ExpCalibCameraLidarDirect.cpp)
-target_link_libraries(exp_calib_camera_lidar_direct ${PROJECT_NAME} ${DEPS})
+add_executable(
+  exp_calib_camera_lidar
+  exps/exp_calib_camera_lidar/exp_calib_camera_lidar.cpp
+  exps/exp_calib_camera_lidar/CalibCameraLidarExp.cpp)
+target_link_libraries(exp_calib_camera_lidar ${PROJECT_NAME} ${DEPS})
 
 ###############################################################################
 # BUILD TOOLS

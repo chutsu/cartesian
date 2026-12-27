@@ -35,8 +35,7 @@ namespace cartesian {
 /**
  * Calibration problem: the targets, cameras, IMUs and LiDARs of a
  * calibration, their data, and the Ceres problem of their parameters. The
- * calibrators, `CalibCamera`, `CalibCameraImu` and `CalibCameraLidar`, build
- * on it.
+ * calibrators `CalibCamera` and `CalibCameraImu` build on it.
  *
  *     CalibProblem problem;
  *     RETURN_IF_ERROR(problem.load("config.yaml")); // Detects the targets
