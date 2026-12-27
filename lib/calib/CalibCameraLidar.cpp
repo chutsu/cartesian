@@ -183,53 +183,6 @@ void render_lidar_image(const CameraGeometry &camera,
   }
 }
 
-cv::Mat shade_lidar_image(const Mat4 &T_CL,
-                          const std::vector<Vec3> &points,
-                          const cv::Mat &index,
-                          const int step) {
-  // The point of a pixel in the camera frame, if any
-  auto point = [&](const int u, const int v, Vec3 &p_C) {
-    if (u < 0 || v < 0 || u >= index.cols || v >= index.rows) {
-      return false;
-    }
-    const int i = index.at<int>(v, u);
-    if (i < 0) {
-      return false;
-    }
-    p_C = tf_point(T_CL, points[i]);
-    return true;
-  };
-
-  // The normal from the points `step` pixels away on either side, the holes
-  // filled copy a point, the neighbours next to it can be the same
-  cv::Mat image(index.size(), CV_8U, cv::Scalar(0));
-  for (int v = 0; v < index.rows; v++) {
-    for (int u = 0; u < index.cols; u++) {
-      Vec3 p;
-      Vec3 left;
-      Vec3 right;
-      Vec3 up;
-      Vec3 down;
-      if (!point(u, v, p) || !point(u - step, v, left)) {
-        continue;
-      }
-      if (!point(u + step, v, right) || !point(u, v - step, up)) {
-        continue;
-      }
-      if (!point(u, v + step, down)) {
-        continue;
-      }
-      const Vec3 n = (right - left).cross(down - up);
-      if (n.norm() < 1e-9) {
-        continue;
-      }
-      const double shade = std::abs(n.normalized().dot(p.normalized()));
-      image.at<uchar>(v, u) = cv::saturate_cast<uchar>(255 * shade);
-    }
-  }
-  return image;
-}
-
 StatusOr<Mat4> extrinsic_from_matches(const CameraGeometry &camera,
                                       const std::vector<Vec3> &p_L,
                                       const std::vector<Vec2> &z,
@@ -584,46 +537,41 @@ Status CalibCameraLidar::match_features() {
         if (coverage < min_coverage) {
           continue;
         }
-        // The matches of an image of the LiDAR, and their points
-        auto match = [&](const cv::Mat &lidar_image) {
-          const ImageFeatures lidar = detect(*aliked, lidar_image);
-          lightglue->setPairInfo(lidar.xy, cam.xy, lidar.size, cam.size);
-          std::vector<cv::DMatch> matches;
-          lightglue->match(lidar.descriptors, cam.descriptors, matches);
-          for (const auto &m : matches) {
-            const auto &a = lidar.keypoints[m.queryIdx].pt;
-            const auto &b = cam.keypoints[m.trainIdx].pt;
-            const int c = index.cols - 1;
-            const int r = index.rows - 1;
-            const int u = std::clamp<int>(std::round(a.x), 0, c);
-            const int w = std::clamp<int>(std::round(a.y), 0, r);
-            const int i = index.at<int>(w, u);
-            if (i >= 0) {
-              p_L.push_back(pts[i]);
-              z.emplace_back(b.x, b.y);
-            }
+
+        // The matches of the LiDAR image, and their points
+        const ImageFeatures lidar = detect(*aliked, image);
+        lightglue->setPairInfo(lidar.xy, cam.xy, lidar.size, cam.size);
+        std::vector<cv::DMatch> matches;
+        lightglue->match(lidar.descriptors, cam.descriptors, matches);
+        for (const auto &m : matches) {
+          const auto &a = lidar.keypoints[m.queryIdx].pt;
+          const auto &b = cam.keypoints[m.trainIdx].pt;
+          const int c = index.cols - 1;
+          const int r = index.rows - 1;
+          const int u = std::clamp<int>(std::round(a.x), 0, c);
+          const int w = std::clamp<int>(std::round(a.y), 0, r);
+          const int i = index.at<int>(w, u);
+          if (i >= 0) {
+            p_L.push_back(pts[i]);
+            z.emplace_back(b.x, b.y);
           }
-        };
-        match(image);
-        if (match_shading) {
-          match(shade_lidar_image(T, pts, index));
         }
       }
     };
 
-    // The extrinsic of the matches rendered at `T`, kept if it has more
-    // inliers than the best and its translation is within the prior, a
-    // LiDAR near the camera, the PnP of a wrong guess can be metres away
-    auto try_at = [&](const Mat4 &T) {
+    // The extrinsic of the matches rendered at each rotation, the one with
+    // the most inliers kept, if its translation is within the prior, a LiDAR
+    // near the camera, the PnP of a wrong guess can be metres away
+    for (const Mat3 &C : rotations) {
       std::vector<Vec3> p_L;
       std::vector<Vec2> z;
-      match_at(T, p_L, z);
+      match_at(tf(C, r), p_L, z);
       std::vector<int> in;
       const double th = pnp_threshold;
       const auto T_pnp = extrinsic_from_matches(*camera, p_L, z, th, 4, &in);
       const int num_in = in.size();
       if (T_pnp.ok() == false || num_in <= best_inliers) {
-        return false;
+        continue;
       }
       const double dist = tf_trans(*T_pnp).norm();
       if (max_translation > 0.0 && dist > max_translation) {
@@ -631,26 +579,11 @@ Status CalibCameraLidar::match_features() {
           printf("features: PnP of %d inliers %.2f m away, ", num_in, dist);
           printf("beyond max_translation\n");
         }
-        return false;
+        continue;
       }
       best_inliers = num_in;
       best = *T_pnp;
       num_matches = p_L.size();
-      return true;
-    };
-
-    // The rotations, then rendered again at the best extrinsic and matched
-    // again, a rendering more like the images, while it gains inliers
-    for (const Mat3 &C : rotations) {
-      try_at(tf(C, r));
-    }
-    for (int k = 0; k < rematch_iters && best_inliers > 0; k++) {
-      if (try_at(best) == false) {
-        break;
-      }
-      if (verbose) {
-        printf("features: rematch %d, %d inliers\n", k, best_inliers);
-      }
     }
   } catch (const cv::Exception &e) {
     return STATUS_ERROR(IO_ERROR, "OpenCV failed: %s", e.what());

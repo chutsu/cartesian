@@ -15,7 +15,6 @@
  *
  * - Feature matching:
  *   - `render_lidar_image`: Intensity image of the points seen by a camera
- *   - `shade_lidar_image`: Shaded image of the surfaces of a rendering
  *   - `extrinsic_from_matches`: Extrinsic from points matched to pixels, PnP
  *
  * - Edges:
@@ -38,7 +37,6 @@
  *     // and the index of the point of each pixel, -1 without one
  *     cv::Mat image, index;
  *     render_lidar_image(*camera, T_CL, pts, ranks, 0.5, 4, image, index);
- *     const cv::Mat shaded = shade_lidar_image(T_CL, pts, index);
  *
  *     // T_CL from the points p_L matched to the pixels z, PnP with RANSAC
  *     const auto T = extrinsic_from_matches(*camera, p_L, z, 8.0, 30);
@@ -120,19 +118,6 @@ void render_lidar_image(const CameraGeometry &camera,
                         cv::Mat &index);
 
 /**
- * A shaded image of the surfaces of the rendering `index` of the `points`
- * (LiDAR frame) at the extrinsic `T_CL`, of `render_lidar_image`, CV_8U: the
- * cosine of the angle between the normal of the surface at a pixel, from the
- * points `step` pixels away on either side, and the ray of the pixel, 0
- * where there is no surface. It shows the shape of the scene whatever its
- * reflectivity, for matching to the images where the intensities do not.
- */
-cv::Mat shade_lidar_image(const Mat4 &T_CL,
-                          const std::vector<Vec3> &points,
-                          const cv::Mat &index,
-                          const int step = 3);
-
-/**
  * The extrinsic T_CL from the LiDAR points `p_L` matched to the pixels `z` of
  * the camera: PnP with RANSAC on the rays of the pixels, a match an inlier
  * within `threshold` [px], refined on the inliers, the indices of the
@@ -207,13 +192,10 @@ struct DirectView {
  *   with ALIKED and LightGlue, OpenCV's ONNX models `aliked_model` and
  *   `lightglue_model`, and the extrinsic solved from the matches of all the
  *   views with PnP (`extrinsic_from_matches`). With `search_axes`, also from
- *   the 24 rotations of the axes, the one with the most inliers kept. The
- *   LiDAR is then rendered again at the result and matched again, up to
- *   `rematch_iters` times while that gains inliers. With `match_shading`, a
- *   shaded image of the geometry of each view (`shade_lidar_image`) is
- *   matched too. A result farther than `max_translation` from the camera is
- *   rejected. It needs the rotation of the guess within about 15 degrees,
- *   the translation is solved.
+ *   the 24 rotations of the axes, the one with the most inliers kept. A
+ *   result farther than `max_translation` from the camera is rejected. It
+ *   needs the rotation of the guess within about 15 degrees, the
+ *   translation is solved.
  * - `GUESS`: `extrinsic` as it is, within a few degrees and centimeters.
  *
  * Refinement (`refine_edges`), at each of `blurs` of the images, coarse to
@@ -264,10 +246,8 @@ struct CalibCameraLidar {
   double feature_scale = 0.5;   ///< Scale of the LiDAR images
   int feature_fill = 4;         ///< Max hole filled in the LiDAR images [px]
   double min_coverage = 0.2;    ///< Min of a LiDAR image covered, to match
-  bool match_shading = false;   ///< Also match a shaded image of the geometry
   double pnp_threshold = 8.0;   ///< Max reprojection error of an inlier [px]
   int min_inliers = 30;         ///< Min inliers of the PnP
-  int rematch_iters = 0;        ///< Renders at the PnP result, matched again
   double max_translation = 1.0; ///< Max |r| of a PnP result [m], 0 any
 
   // -- Refinement: edges

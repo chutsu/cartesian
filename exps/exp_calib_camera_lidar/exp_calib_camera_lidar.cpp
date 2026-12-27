@@ -13,8 +13,7 @@
  * - --init features: the guess improved by matching features, the default,
  *   with OpenCV's ONNX models of ALIKED and LightGlue given by --models, e.g.
  *   aliked-n16rot-top1k-640.onnx and aliked_lightglue.onnx, with
- *   --search-axes also from the rotations of the axes, with --shading a
- *   shaded image of the geometry matched too
+ *   --search-axes also from the rotations of the axes
  * - --init guess: the guess as it is
  * - --search: the rotation of the guess searched by NID, its translation
  *   kept, for a guess of the translation only
@@ -34,7 +33,7 @@
  * Usage: exp_calib_camera_lidar <config.yaml>
  *        [--init features|guess] [--search] [--refine edges|nid|ngf]
  *        [--models <aliked.onnx> <lightglue.onnx>] [--search-axes]
- *        [--shading] [--nelder-mead] [--bootstrap <n>] [--jackknife]
+ *        [--nelder-mead] [--bootstrap <n>] [--jackknife]
  *        [--viz]
  *
  * For example, features + edges, the default, and guess + NID:
@@ -188,7 +187,7 @@ static void usage(const char *exe) {
   printf("       [--init features|guess] [--search]\n");
   printf("       [--refine edges|nid|ngf]\n");
   printf("       [--models <aliked.onnx> <lightglue.onnx>] [--search-axes]\n");
-  printf("       [--shading] [--nelder-mead] [--bootstrap <n>]\n");
+  printf("       [--nelder-mead] [--bootstrap <n>]\n");
   printf("       [--jackknife] [--viz]\n");
 }
 
@@ -219,8 +218,6 @@ int main(int argc, char *argv[]) {
       calib.lightglue_model = argv[++i];
     } else if (arg == "--search-axes") {
       calib.search_axes = true;
-    } else if (arg == "--shading") {
-      calib.match_shading = true;
     } else if (arg == "--nelder-mead") {
       calib.use_gradient = false;
     } else if (arg == "--bootstrap" && has_value) {

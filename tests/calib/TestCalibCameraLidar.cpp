@@ -205,50 +205,6 @@ TEST(CalibCameraLidar, render_lidar_image) {
   ASSERT_GT(num_filled, num_pixels);
 }
 
-TEST(CalibCameraLidar, shade_lidar_image) {
-  // The wall 6 m ahead faces the camera, bright near the center, the floor
-  // 1.5 m below is seen at a grazing angle, darker
-  DirectScene scene;
-  CalibCameraLidar calib;
-  ASSERT_OK(calib.add_camera("BrownConrady5", scene.res, scene.intrinsic));
-  const LidarScan scan = scene.scan(eye(4), 200000);
-  const auto &pts = scan.points;
-  const Mat4 &T = scene.T_CL;
-  cv::Mat image;
-  cv::Mat index;
-  const auto &I = scan.intensities;
-  render_lidar_image(*calib.camera, T, pts, I, 0.5, 2, image, index);
-  const cv::Mat shaded = shade_lidar_image(T, pts, index);
-  ASSERT_EQ(shaded.type(), CV_8U);
-  ASSERT_EQ(shaded.size(), index.size());
-
-  // The mean shade of the pixels of the wall and of the floor
-  double wall = 0.0;
-  double floor = 0.0;
-  int n_wall = 0;
-  int n_floor = 0;
-  for (int v = 0; v < index.rows; v++) {
-    for (int u = 0; u < index.cols; u++) {
-      const int i = index.at<int>(v, u);
-      if (i < 0 || shaded.at<uchar>(v, u) == 0) {
-        continue;
-      }
-      const Vec3 p_C = tf_point(T, pts[i]);
-      if (std::abs(p_C.z() - 6.0) < 0.05 && std::abs(p_C.x()) < 1.0) {
-        wall += shaded.at<uchar>(v, u);
-        n_wall++;
-      } else if (std::abs(p_C.y() - 1.5) < 0.05) {
-        floor += shaded.at<uchar>(v, u);
-        n_floor++;
-      }
-    }
-  }
-  ASSERT_GT(n_wall, 100);
-  ASSERT_GT(n_floor, 100);
-  ASSERT_GT(wall / n_wall, 200.0);
-  ASSERT_LT(floor / n_floor, wall / n_wall - 50.0);
-}
-
 TEST(CalibCameraLidar, extrinsic_from_matches) {
   // The points matched to their pixels with 1 px of noise, a third of them
   // to random pixels
