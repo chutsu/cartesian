@@ -1,0 +1,57 @@
+# Camera-LiDAR calibration experiment settings, on real data
+# Usage:
+#   ./build/exp_calib_camera_lidar exps/exp_calib_camera_lidar/config.yaml
+#
+# The datasets are converted with tools/datasets, and the models are OpenCV's
+# ONNX models of ALIKED and LightGlue, see the download list of opencv_extra.
+
+# General
+output_dir: "exp_calib_camera_lidar_output" # Results are saved here
+seed: 0                                     # Random seed of the starts
+
+# Starts, random about the reference of each dataset, the same for every
+# method: a rotation about a random axis and a translation along a random
+# direction, uniform up to these
+num_starts: 5
+max_rotation: 5.0    # [deg]
+max_translation: 0.1 # [m]
+
+# Models of the feature matching
+models:
+  aliked: "/data/models/aliked-n16rot-top1k-640.onnx"
+  lightglue: "/data/models/aliked_lightglue.onnx"
+
+# Methods, "<initial guess> + <refinement>": the initial guess "features" or
+# "guess", the refinement "edges", "NID" or "NGF"
+methods:
+  - "features + edges"
+  - "features + NID"
+  - "features + NGF"
+
+# A failure, for the report: an error from the reference above these, a
+# divergence, far beyond the spread of the results that converge and the
+# uncertainty of the references
+failure:
+  translation: 0.05 # [m]
+  rotation: 2.0     # [deg]
+
+# Datasets, the config of each, its reference extrinsic T_CL, x y z qx qy qz
+# qw, and a description for the report. The references are other
+# calibrations, not a ground truth.
+datasets:
+  koide3_avia:
+    config: "/data/livox_koide/cartesian/config.yaml"
+    reference: [-0.000205, 0.049338, -0.023139, -0.0028, -0.71218, -0.0038, 0.70198]
+    description: >-
+      koide3's Livox Avia bags of direct_visual_lidar_calibration, 5 still
+      views of a room, each scan accumulated into a dense cloud. The reference
+      is koide3's own result.
+
+  fast_calib_mid360:
+    config: "/data/fast_calib/mid360/cartesian/direct.yaml"
+    reference: [-0.007240277965, -0.05426606105, -0.06083174655, 0.4937542299, -0.5027663186, 0.511065606, 0.4921836402]
+    description: >-
+      FAST-Calib's Livox Mid-360 and a camera, 4 still views of a board in a
+      room, each scan accumulated, sparser than the Avia's. The reference is
+      our calibration on the board, its translation checked against the holes
+      of the board within 2 mm.

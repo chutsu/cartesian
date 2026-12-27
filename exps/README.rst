@@ -1,9 +1,10 @@
 Experiments
 ===========
 
-Simulation experiments built on top of ``cartesian``. Each experiment simulates
-data (images of calibration targets, camera and IMU measurements), so the ground
-truth is known exactly, runs the library on it, and writes a report.
+Experiments built on top of ``cartesian``. Most simulate data (images of
+calibration targets, camera and IMU measurements), so the ground truth is known
+exactly, run the library on it, and write a report. ``exp_calib_camera_lidar``
+runs on real datasets instead, against reference calibrations.
 
 ==========================  =====================================================
 Experiment                  Question
@@ -23,6 +24,10 @@ Experiment                  Question
                             solvePnP, Ceres and Eigen on the camera model, for
                             fields of view of 90 - 180 degrees and different
                             amounts of keypoint noise?
+``exp_calib_camera_lidar``  How close to a reference calibration, how reliable
+                            and how fast are the methods of ``CalibCameraLidar``
+                            and of the NID and gradient fields, on real Livox
+                            data, from starts about the reference?
 ==========================  =====================================================
 
 The reports are checked in:
@@ -33,6 +38,11 @@ The reports are checked in:
   ``CalibCamera`` recovers the ground truth camera.
 - `Camera-IMU time delay report <exp_calib_camera_imu/report/REPORT.rst>`_: how
   well ``CalibCameraImu`` recovers the time delay, by method, delay and noise.
+- `SolvePnp report <exp_solve_pnp/report/REPORT.rst>`_: accuracy, failures and
+  time of the methods of ``SolvePnp``, by camera and noise.
+- `Camera-LiDAR report <exp_calib_camera_lidar/report/REPORT.rst>`_: errors
+  from the references, failures and time of the camera-LiDAR methods, by
+  dataset.
 
 
 Run
@@ -51,11 +61,14 @@ The reports are generated with Python 3 and need ``numpy``, ``pandas``,
   make exp_detector      # Run the detector experiment and write its report
   make exp_calib_camera  # Run the calibration experiment and write its report
   make exp_calib_camera_imu  # Run the camera-IMU time delay benchmark
-  make exp_solve_pnp     # Compare the methods of SolvePnp, a printed table
-  make all               # Run both
+  make exp_solve_pnp     # Compare the methods of SolvePnp and write the report
+  make exp_calib_camera_lidar  # Camera-LiDAR on real data, see its config
+  make all               # Run the simulation experiments
   make clean             # Remove the outputs (the reports are kept)
 
-Each experiment takes a few minutes. Raw results (CSV files, sample
+Each simulation experiment takes a few minutes. ``exp_calib_camera_lidar``
+needs the datasets and the models of its config, converted with
+``tools/datasets``, and takes about an hour. Raw results (CSV files, sample
 renders) are written to ``exps/output/``, which is not checked in, and the
 report is written over the checked in one.
 
@@ -69,6 +82,10 @@ directory:
   ./build/exp_calib_camera exps/exp_calib_camera/config.yaml
   ./build/exp_calib_camera_imu exps/exp_calib_camera_imu/config.yaml
   ./build/exp_solve_pnp exps/exp_solve_pnp/config.yaml
+  ./build/exp_calib_camera_lidar exps/exp_calib_camera_lidar/config.yaml
+
+``exp_calib_camera_lidar`` also calibrates a single dataset, given its config
+instead, with command line options of the method, see its usage.
 
 
 Settings
@@ -88,6 +105,9 @@ setting is required, so the files are the complete description of a run.
   trajectory and the initial guess of the camera-IMU extrinsic.
 - ``exp_solve_pnp/config.yaml``: target grid, cameras and their fields of
   view, keypoint noise levels, pose sampling, and the errors of a failure.
+- ``exp_calib_camera_lidar/config.yaml``: the starts about the references,
+  the models of the feature matching, the methods, the errors of a failure,
+  and the datasets, each with its reference extrinsic.
 
 The figures of the calibration report are made from the sample renders, so leave
 ``save_samples`` on if you regenerate that report.
@@ -118,6 +138,14 @@ Layout
     exp_solve_pnp/
       config.yaml                  Settings
       exp_solve_pnp.cpp            The experiment, a summary table and a CSV
+      make_report.py               Report generator (reStructuredText)
+      report/                      Checked in report
+    exp_calib_camera_lidar/
+      config.yaml                  Settings, the datasets on this machine
+      exp_calib_camera_lidar.cpp   The benchmark, or one calibration
+      CalibCameraLidarExp.*        CalibCameraLidar with the NID and NGF
+      make_report.py               Report generator (reStructuredText)
+      report/                      Checked in report
 
 The simulation is part of the library, and both experiments link against it:
 

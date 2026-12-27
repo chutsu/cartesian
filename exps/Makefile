@@ -18,6 +18,14 @@ EXP_CALIB_CAMERA_IMU_DIR := $(MKFILE_DIR)/exp_calib_camera_imu
 EXP_CALIB_CAMERA_IMU_CONFIG := $(EXP_CALIB_CAMERA_IMU_DIR)/config.yaml
 EXP_CALIB_CAMERA_IMU_REPORT := $(EXP_CALIB_CAMERA_IMU_DIR)/report
 
+EXP_SOLVE_PNP_DIR := $(MKFILE_DIR)/exp_solve_pnp
+EXP_SOLVE_PNP_CONFIG := $(EXP_SOLVE_PNP_DIR)/config.yaml
+EXP_SOLVE_PNP_REPORT := $(EXP_SOLVE_PNP_DIR)/report
+
+EXP_CALIB_CAMERA_LIDAR_DIR := $(MKFILE_DIR)/exp_calib_camera_lidar
+EXP_CALIB_CAMERA_LIDAR_CONFIG := $(EXP_CALIB_CAMERA_LIDAR_DIR)/config.yaml
+EXP_CALIB_CAMERA_LIDAR_REPORT := $(EXP_CALIB_CAMERA_LIDAR_DIR)/report
+
 .PHONY: help
 help:
 	@echo "\033[1;34m[make targets]:\033[0m"
@@ -35,7 +43,7 @@ build: ## Build the experiments
 			-DCMAKE_LIBRARY_PATH=$(PREFIX)/lib \
 			.. \
 		&& make -j$(NUM_PROCS) exp_detector exp_calib_camera exp_calib_camera_imu \
-			exp_solve_pnp
+			exp_solve_pnp exp_calib_camera_lidar
 
 .PHONY: exp_detector
 exp_detector: build ## Run the detector experiment and generate its report
@@ -65,13 +73,26 @@ exp_calib_camera_imu: build ## Run the camera-IMU time delay benchmark and gener
 		$(EXP_CALIB_CAMERA_IMU_REPORT)
 
 .PHONY: exp_solve_pnp
-exp_solve_pnp: build ## Compare the methods of SolvePnp
+exp_solve_pnp: build ## Compare the methods of SolvePnp and generate its report
 	@mkdir -p $(OUT_DIR)
-	@cd $(OUT_DIR) && $(BUILD_DIR)/exp_solve_pnp \
-		$(MKFILE_DIR)/exp_solve_pnp/config.yaml
+	@cd $(OUT_DIR) && $(BUILD_DIR)/exp_solve_pnp $(EXP_SOLVE_PNP_CONFIG)
+	@python3 $(EXP_SOLVE_PNP_DIR)/make_report.py \
+		$(OUT_DIR)/exp_solve_pnp_output \
+		$(EXP_SOLVE_PNP_CONFIG) \
+		$(EXP_SOLVE_PNP_REPORT)
+
+.PHONY: exp_calib_camera_lidar
+exp_calib_camera_lidar: build ## Camera-LiDAR on the real datasets and its report
+	@mkdir -p $(OUT_DIR)
+	@cd $(OUT_DIR) && $(BUILD_DIR)/exp_calib_camera_lidar \
+		$(EXP_CALIB_CAMERA_LIDAR_CONFIG)
+	@python3 $(EXP_CALIB_CAMERA_LIDAR_DIR)/make_report.py \
+		$(OUT_DIR)/exp_calib_camera_lidar_output \
+		$(EXP_CALIB_CAMERA_LIDAR_CONFIG) \
+		$(EXP_CALIB_CAMERA_LIDAR_REPORT)
 
 .PHONY: all
-all: exp_detector exp_calib_camera exp_calib_camera_imu ## Run all experiments
+all: exp_detector exp_calib_camera exp_calib_camera_imu exp_solve_pnp ## Run the simulation experiments
 
 .PHONY: clean
 clean: ## Remove experiment outputs (reports are kept)

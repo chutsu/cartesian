@@ -1,6 +1,17 @@
 /**
  * Camera-LiDAR calibration without a target, on real data
  *
+ * Two modes, by the config:
+ *
+ * - The benchmark, an experiment config with `datasets`, see config.yaml:
+ *   each method of `methods` calibrates each dataset from `num_starts`
+ *   random starts about its reference extrinsic, within `max_rotation` and
+ *   `max_translation`, the error of each result from the reference, the NID
+ *   after the initial guess and at the result, and the time of the solve
+ *   written to `results.csv` of `output_dir`, for make_report.py. The views
+ *   of a dataset are loaded once.
+ * - One calibration, a dataset config, with the options below.
+ *
  * Calibrates the extrinsic T_CL of a LiDAR with `CalibCameraLidarExp`, the
  * library's `CalibCameraLidar` with more refinements, from a config of the
  * camera `cam0`, the guess `lidar0.extrinsic`, and the views in
@@ -30,7 +41,8 @@
  * feature matching and at the result, and the whole scans in 3D, see `Logger`
  * for the viewer.
  *
- * Usage: exp_calib_camera_lidar <config.yaml>
+ * Usage: exp_calib_camera_lidar <experiment config.yaml>
+ *        exp_calib_camera_lidar <dataset config.yaml>
  *        [--init features|guess] [--search] [--refine edges|nid|ngf]
  *        [--models <aliked.onnx> <lightglue.onnx>] [--search-axes]
  *        [--nelder-mead] [--bootstrap <n>] [--jackknife]
@@ -42,8 +54,10 @@
  *         --models aliked-n16rot-top1k-640.onnx aliked_lightglue.onnx
  *     exp_calib_camera_lidar config.yaml --init guess --refine nid
  */
+#include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -52,6 +66,7 @@
 #include "core/LinearAlgebra.hpp"
 #include "core/Logger.hpp"
 #include "core/Transform.hpp"
+#include "core/YamlConfig.hpp"
 
 #include "CalibCameraLidarExp.hpp"
 
@@ -181,6 +196,149 @@ static int jackknife(const CalibCameraLidarExp &calib, const Mat4 &T_CL) {
   return 0;
 }
 
+/**
+ * The settings of a method of the benchmark from its name, e.g. "features +
+ * edges", "guess + NID" or "features + NGF", false if it is not one
+ */
+static bool set_method(const std::string &name, CalibCameraLidarExp &calib) {
+  using Init = CalibCameraLidar::Init;
+  using Refine = CalibCameraLidarExp::Refine;
+  const auto plus = name.find(" + ");
+  if (plus == std::string::npos) {
+    return false;
+  }
+  const std::string init = name.substr(0, plus);
+  const std::string refine = name.substr(plus + 3);
+  if (init != "features" && init != "guess") {
+    return false;
+  }
+  if (refine != "edges" && refine != "NID" && refine != "NGF") {
+    return false;
+  }
+  calib.init = (init == "guess") ? Init::GUESS : Init::FEATURES;
+  calib.refine = (refine == "NID") ? Refine::NID : Refine::EDGES;
+  calib.refine = (refine == "NGF") ? Refine::NGF : calib.refine;
+  return true;
+}
+
+/** A random start about `T_ref`, its rotation and translation uniform */
+static Mat4 random_start(const Mat4 &T_ref,
+                         const double max_rotation,
+                         const double max_translation,
+                         std::mt19937 &gen) {
+  std::uniform_real_distribution<double> uni(0.0, 1.0);
+  std::normal_distribution<double> normal(0.0, 1.0);
+  auto direction = [&]() {
+    const Vec3 d{normal(gen), normal(gen), normal(gen)};
+    return Vec3{d.normalized()};
+  };
+  const Vec3 axis = direction();
+  const double angle = uni(gen) * max_rotation;
+  const Vec3 dr = uni(gen) * max_translation * direction();
+  const Mat3 dC = Eigen::AngleAxisd(angle, axis).toRotationMatrix();
+  return tf(tf_rot(T_ref) * dC, tf_trans(T_ref) + dr);
+}
+
+/** The benchmark of an experiment config, see above */
+static int benchmark(const YamlConfig &config) {
+  // Settings
+  fs::path output_dir;
+  unsigned int seed = 0;
+  int num_starts = 0;
+  double max_rotation = 0.0;
+  double max_translation = 0.0;
+  std::string aliked;
+  std::string lightglue;
+  std::vector<std::string> methods;
+  auto check = [](const Status &status) {
+    if (status.ok() == false) {
+      printf("%s\n", status.error.c_str());
+      exit(-1);
+    }
+  };
+  check(parse(config, "output_dir", output_dir));
+  check(parse(config, "seed", seed));
+  check(parse(config, "num_starts", num_starts));
+  check(parse(config, "max_rotation", max_rotation));
+  check(parse(config, "max_translation", max_translation));
+  check(parse(config, "models.aliked", aliked));
+  check(parse(config, "models.lightglue", lightglue));
+  check(parse(config, "methods", methods));
+  for (const auto &method : methods) {
+    CalibCameraLidarExp calib;
+    if (set_method(method, calib) == false) {
+      printf("Unknown method [%s]!\n", method.c_str());
+      return -1;
+    }
+  }
+
+  fs::create_directories(output_dir);
+  const fs::path csv_path = output_dir / "results.csv";
+  FILE *csv = fopen(csv_path.c_str(), "w");
+  fprintf(csv, "dataset,method,start,start_r_mm,start_rot_deg,ok,");
+  fprintf(csv, "r_mm,rot_deg,dx_mm,dy_mm,dz_mm,nid_guess,nid_result,");
+  fprintf(csv, "time_s\n");
+
+  for (const auto &node : config.root["datasets"]) {
+    // The dataset, its views loaded once, and its reference
+    const std::string name = node.first.as<std::string>();
+    const std::string key = "datasets." + name;
+    fs::path dataset_config;
+    Vec7 reference;
+    check(parse(config, key + ".config", dataset_config));
+    check(parse(config, key + ".reference", reference));
+    CalibCameraLidarExp data;
+    check(data.load(dataset_config.string()));
+    data.aliked_model = aliked;
+    data.lightglue_model = lightglue;
+    const Mat4 T_ref = tf(reference);
+    printf("%s: %zu views\n", name.c_str(), data.views.size());
+
+    // The same starts for every method
+    std::mt19937 gen(seed);
+    std::vector<Mat4> starts;
+    const double max_rot = deg2rad(max_rotation);
+    for (int k = 0; k < num_starts; k++) {
+      starts.push_back(random_start(T_ref, max_rot, max_translation, gen));
+    }
+
+    for (const auto &method : methods) {
+      for (int k = 0; k < num_starts; k++) {
+        CalibCameraLidarExp calib = data;
+        set_method(method, calib);
+        calib.extrinsic = tf_vec(starts[k]);
+        const auto t0 = std::chrono::steady_clock::now();
+        const Status solved = calib.solve();
+        const auto t1 = std::chrono::steady_clock::now();
+        const double time = std::chrono::duration<double>(t1 - t0).count();
+
+        // The errors from the reference, of the start and of the result
+        const Vec6 d0 = tangent(T_ref, starts[k]);
+        const Vec6 d = tangent(T_ref, tf(calib.extrinsic));
+        const double r0 = 1000.0 * d0.head<3>().norm();
+        const double a0 = rad2deg(d0.tail<3>().norm());
+        const Vec3 dr = 1000.0 * d.head<3>();
+        const double a = rad2deg(d.tail<3>().norm());
+        const int ok = solved.ok() ? 1 : 0;
+        const char *m = method.c_str();
+        fprintf(csv, "%s,%s,%d,%.3f,%.4f,%d,", name.c_str(), m, k, r0, a0, ok);
+        fprintf(csv, "%.3f,%.4f,", dr.norm(), a);
+        fprintf(csv, "%.3f,%.3f,%.3f,", dr.x(), dr.y(), dr.z());
+        fprintf(csv, "%.6f,%.6f,", calib.initial_nid, calib.final_nid);
+        fprintf(csv, "%.2f\n", time);
+        fflush(csv);
+        const char *result = ok ? "ok" : solved.error.c_str();
+        printf("%s %s %2d: %s, ", name.c_str(), m, k, result);
+        printf("start %5.1f mm %.2f deg -> ", r0, a0);
+        printf("%6.1f mm %.3f deg, %.0f s\n", dr.norm(), a, time);
+      }
+    }
+  }
+  fclose(csv);
+  printf("\nresults: %s\n", csv_path.c_str());
+  return 0;
+}
+
 /** Print the usage */
 static void usage(const char *exe) {
   printf("Usage: %s <config.yaml>\n", exe);
@@ -192,6 +350,14 @@ static void usage(const char *exe) {
 }
 
 int main(int argc, char *argv[]) {
+  // The benchmark, of an experiment config
+  if (argc == 2) {
+    const auto config = YamlConfig::load(argv[1]);
+    if (config.ok() && yaml_has_key(*config, "datasets")) {
+      return benchmark(*config);
+    }
+  }
+
   using Init = CalibCameraLidar::Init;
   using Refine = CalibCameraLidarExp::Refine;
   CalibCameraLidarExp calib;
