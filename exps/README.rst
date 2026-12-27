@@ -6,41 +6,43 @@ calibration targets, camera and IMU measurements), so the ground truth is known
 exactly, run the library on it, and write a report. ``exp_calib_camera_lidar``
 runs on real datasets instead, against reference calibrations.
 
-==========================  =====================================================
-Experiment                  Question
-==========================  =====================================================
-``exp_detector``            How accurate, reliable and fast are the AprilGrid
-                            (kalibr style and plain), checkerboard and ChArUco
-                            corner detectors?
-``exp_calib_camera``        Does ``CalibCamera`` recover the ground truth camera
-                            from AprilGrid, checkerboard and ChArUco detections,
-                            for fields of view of 90 - 180 degrees and different
-                            amounts of distortion, including fisheye?
-``exp_calib_camera_imu``    How well does ``CalibCameraImu`` recover the time
-                            delay between camera and IMU, with each of its time
-                            delay methods, for different delays and amounts of
-                            noise?
-``exp_solve_pnp``           How accurate and fast is ``SolvePnp`` with OpenCV's
-                            solvePnP, Ceres and Eigen on the camera model, for
-                            fields of view of 90 - 180 degrees and different
-                            amounts of keypoint noise?
-``exp_calib_camera_lidar``  How close to a reference calibration, how reliable
-                            and how fast are the methods of ``CalibCameraLidar``
-                            and of the NID and gradient fields, on real Livox
-                            data, from starts about the reference?
-==========================  =====================================================
+==============================  ================================================
+Experiment                      Question
+==============================  ================================================
+``exp_calib_target_detector``   How accurate, reliable and fast are the
+                                AprilGrid (kalibr style and plain),
+                                checkerboard and ChArUco corner detectors?
+``exp_calib_camera``            Does ``CalibCamera`` recover the ground truth
+                                camera from AprilGrid, checkerboard and ChArUco
+                                detections, for fields of view of 90 - 180
+                                degrees and different amounts of distortion,
+                                including fisheye?
+``exp_calib_camera_imu``        How well does ``CalibCameraImu`` recover the
+                                time delay between camera and IMU, with each of
+                                its time delay methods, for different delays
+                                and amounts of noise?
+``exp_solve_pnp``               How accurate and fast is ``SolvePnp`` with
+                                OpenCV's solvePnP, Ceres and Eigen on the camera
+                                model, for fields of view of 90 - 180 degrees
+                                and different amounts of keypoint noise?
+``exp_calib_camera_lidar``      How close to a reference calibration, how
+                                reliable and how fast are the methods of
+                                ``CalibCameraLidar`` and of the NID and
+                                gradient fields, on real Livox data, from
+                                starts about the reference?
+==============================  ================================================
 
 The reports are checked in:
 
-- `Detector report <exp_detector/report/REPORT.rst>`_: accuracy, detection rate and
-  time of the corner detectors.
-- `Camera calibration report <exp_calib_camera/report/REPORT.rst>`_: how well
+- `Detector report <exp_calib_target_detector/REPORT.rst>`_: accuracy,
+  detection rate and time of the corner detectors.
+- `Camera calibration report <exp_calib_camera/REPORT.rst>`_: how well
   ``CalibCamera`` recovers the ground truth camera.
-- `Camera-IMU time delay report <exp_calib_camera_imu/report/REPORT.rst>`_: how
+- `Camera-IMU time delay report <exp_calib_camera_imu/REPORT.rst>`_: how
   well ``CalibCameraImu`` recovers the time delay, by method, delay and noise.
-- `SolvePnp report <exp_solve_pnp/report/REPORT.rst>`_: accuracy, failures and
+- `SolvePnp report <exp_solve_pnp/REPORT.rst>`_: accuracy, failures and
   time of the methods of ``SolvePnp``, by camera and noise.
-- `Camera-LiDAR report <exp_calib_camera_lidar/report/REPORT.rst>`_: errors
+- `Camera-LiDAR report <exp_calib_camera_lidar/REPORT.rst>`_: errors
   from the references, failures and time of the camera-LiDAR methods, by
   dataset.
 
@@ -58,7 +60,7 @@ The reports are generated with Python 3 and need ``numpy``, ``pandas``,
   cd exps
   make help              # List targets
   make build             # Build the experiments
-  make exp_detector      # Run the detector experiment and write its report
+  make exp_calib_target_detector  # Run the detector experiment and its report
   make exp_calib_camera  # Run the calibration experiment and write its report
   make exp_calib_camera_imu  # Run the camera-IMU time delay benchmark
   make exp_solve_pnp     # Compare the methods of SolvePnp and write the report
@@ -78,7 +80,7 @@ directory:
 
 .. code-block::
 
-  ./build/exp_detector exps/exp_detector/config.yaml
+  ./build/exp_calib_target_detector exps/exp_calib_target_detector/config.yaml
   ./build/exp_calib_camera exps/exp_calib_camera/config.yaml
   ./build/exp_calib_camera_imu exps/exp_calib_camera_imu/config.yaml
   ./build/exp_solve_pnp exps/exp_solve_pnp/config.yaml
@@ -94,8 +96,9 @@ Settings
 All settings are read from YAML files, there are no command line options. Every
 setting is required, so the files are the complete description of a run.
 
-- ``exp_detector/config.yaml``: number of poses, seed, AprilGrid detectors,
-  camera field of view, pose sampling range and image blur and noise.
+- ``exp_calib_target_detector/config.yaml``: number of poses, seed, AprilGrid
+  detectors, camera field of view, pose sampling range and image blur and
+  noise.
 - ``exp_calib_camera/config.yaml``: views per camera, calibration targets,
   initial guesses, fields of view, distortion levels per camera model, and pose
   sampling.
@@ -120,32 +123,37 @@ Layout
 
   exps/
     Makefile                       Build, run and report targets
-    exp_detector/
+    exp_calib_target_detector/
       config.yaml                  Settings
-      ExpDetector.cpp              The experiment
+      exp_calib_target_detector.cpp  The experiment
       make_report.py               Report generator (reStructuredText)
-      report/                      Checked in report
+      REPORT.rst                   Checked in report
+      images/                      Its figures
     exp_calib_camera/
       config.yaml                  Settings
-      ExpCalibCamera.cpp           The experiment
+      exp_calib_camera.cpp         The experiment
       make_report.py               Report generator (reStructuredText)
-      report/                      Checked in report
+      REPORT.rst                   Checked in report
+      images/                      Its figures
     exp_calib_camera_imu/
       config.yaml                  Settings
-      ExpCalibCameraImu.cpp        The benchmark, and its errors
+      exp_calib_camera_imu.cpp     The benchmark, and its errors
       make_report.py               Report generator (reStructuredText)
-      report/                      Checked in report
+      REPORT.rst                   Checked in report
+      images/                      Its figures
     exp_solve_pnp/
       config.yaml                  Settings
       exp_solve_pnp.cpp            The experiment, a summary table and a CSV
       make_report.py               Report generator (reStructuredText)
-      report/                      Checked in report
+      REPORT.rst                   Checked in report
+      images/                      Its figures
     exp_calib_camera_lidar/
       config.yaml                  Settings, the datasets on this machine
       exp_calib_camera_lidar.cpp   The benchmark, or one calibration
       CalibCameraLidarExp.*        CalibCameraLidar with the NID and NGF
       make_report.py               Report generator (reStructuredText)
-      report/                      Checked in report
+      REPORT.rst                   Checked in report
+      images/                      Its figures
 
 The simulation is part of the library, and both experiments link against it:
 
@@ -214,7 +222,8 @@ Things to know
 - ``exp_calib_camera_imu`` has its own camera error with the pixel velocity
   (``CalibCameraImuFactorPixelVelocity``), imu error with a time delay
   (``ImuFactorTimeDelay``) and a ``CalibCameraImu`` that uses them
-  (``ExpCalibCameraImu``), all in ``ExpCalibCameraImu.cpp``, none in ``lib``.
+  (``ExpCalibCameraImu``), all in ``exp_calib_camera_imu.cpp``, none in
+  ``lib``.
   It turns off ``estimate_time_delay`` of ``CalibCameraImu``, and overrides its
   ``create_camera_error()`` and ``add_imu_error()``. The imu error needs the
   measurements after its window, so it is added late, feed the measurements

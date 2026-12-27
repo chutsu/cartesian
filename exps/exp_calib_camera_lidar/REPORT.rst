@@ -82,7 +82,7 @@ errors beyond the plot are drawn at its top.
 koide3_avia
 ~~~~~~~~~~~
 
-.. image:: errors_koide3_avia.png
+.. image:: images/errors_koide3_avia.png
    :width: 100%
    :alt: Errors from the reference of koide3_avia, by method
 
@@ -120,7 +120,7 @@ spread, whatever its offset.
 fast_calib_mid360
 ~~~~~~~~~~~~~~~~~
 
-.. image:: errors_fast_calib_mid360.png
+.. image:: images/errors_fast_calib_mid360.png
    :width: 100%
    :alt: Errors from the reference of fast_calib_mid360, by method
 

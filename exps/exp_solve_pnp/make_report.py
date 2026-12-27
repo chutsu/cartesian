@@ -194,16 +194,18 @@ def main():
     return 1
   out_dir, config_file, report_dir = (Path(a) for a in sys.argv[1:])
   report_dir.mkdir(parents=True, exist_ok=True)
+  image_dir = report_dir / "images"
+  image_dir.mkdir(exist_ok=True)
   cfg = yaml.safe_load(open(config_file))
   df = mark_failures(pd.read_csv(out_dir / "results.csv"), cfg)
   cameras = cameras_of(df)
   noises = sorted(df["noise"].unique())
 
   plot_errors(df, cameras, "rotation_deg", "Rotation error [deg]",
-              report_dir / "rotation_error.png")
+              image_dir / "rotation_error.png")
   plot_errors(df, cameras, "translation_mm", "Translation error [mm]",
-              report_dir / "translation_error.png")
-  plot_times(df, cameras, report_dir / "time.png")
+              image_dir / "translation_error.png")
+  plot_times(df, cameras, image_dir / "time.png")
 
   r = []
   r.append("SolvePnp methods")
@@ -334,7 +336,7 @@ def main():
       "and in brackets the 90th percentile, of %d poses per camera, by the "
       "field of view of the camera [deg] and the keypoint noise [px]."
       % cfg["num_poses"]) + "\n")
-  r.append(".. image:: rotation_error.png")
+  r.append(".. image:: images/rotation_error.png")
   r.append("   :width: 100%")
   r.append("   :alt: Rotation error against keypoint noise, by camera\n")
   r.append(error_table("rotation_deg", "%.3f"))
@@ -345,7 +347,7 @@ def main():
   r.append(para(
       "Translation error [mm] of each method, the median of the estimates "
       "and in brackets the 90th percentile.") + "\n")
-  r.append(".. image:: translation_error.png")
+  r.append(".. image:: images/translation_error.png")
   r.append("   :width: 100%")
   r.append("   :alt: Translation error against keypoint noise, by camera\n")
   r.append(error_table("translation_mm", "%.2f"))
@@ -371,7 +373,7 @@ def main():
   r.append(para(
       "Median time of an estimate [us], of the noisy keypoints, on one "
       "core.") + "\n")
-  r.append(".. image:: time.png")
+  r.append(".. image:: images/time.png")
   r.append("   :width: 100%")
   r.append("   :alt: Time of an estimate, by camera and method\n")
   rows = []

@@ -27,6 +27,8 @@
 #include "calib/CalibCamera.hpp"
 #include "calib/charuco/CharucoDetector.hpp"
 #include "calib/checkerboard/CheckerboardDetector.hpp"
+#include "camera/Mei4.hpp"
+#include "camera/Pinhole.hpp"
 #include "core/DataType.hpp"
 #include "core/Geometry.hpp"
 #include "core/LinearAlgebra.hpp"

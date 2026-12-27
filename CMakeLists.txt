@@ -296,15 +296,15 @@ target_link_libraries(unittests ${TEST_DEPS})
 ###############################################################################
 
 # Detector experiment
-add_executable(exp_detector exps/exp_detector/ExpDetector.cpp)
-target_link_libraries(exp_detector ${PROJECT_NAME} ${DEPS})
+add_executable(exp_calib_target_detector exps/exp_calib_target_detector/exp_calib_target_detector.cpp)
+target_link_libraries(exp_calib_target_detector ${PROJECT_NAME} ${DEPS})
 
 # Camera calibration experiment
-add_executable(exp_calib_camera exps/exp_calib_camera/ExpCalibCamera.cpp)
+add_executable(exp_calib_camera exps/exp_calib_camera/exp_calib_camera.cpp)
 target_link_libraries(exp_calib_camera ${PROJECT_NAME} ${DEPS})
 
 # Camera-IMU calibration benchmark
-add_executable(exp_calib_camera_imu exps/exp_calib_camera_imu/ExpCalibCameraImu.cpp)
+add_executable(exp_calib_camera_imu exps/exp_calib_camera_imu/exp_calib_camera_imu.cpp)
 target_link_libraries(exp_calib_camera_imu ${PROJECT_NAME} ${DEPS})
 
 # SolvePnp experiment, OpenCV against Ceres and Eigen

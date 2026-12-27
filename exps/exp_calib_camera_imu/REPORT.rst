@@ -64,7 +64,7 @@ Time delay error (estimate minus truth) against the true delay. Dots are single
 datasets, lines are the mean and standard deviation, the shaded band is the
 failure tolerance.
 
-.. image:: time_delay_error.png
+.. image:: images/time_delay_error.png
    :width: 100%
    :alt: Time delay error against true delay, by noise level
 

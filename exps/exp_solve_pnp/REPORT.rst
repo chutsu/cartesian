@@ -90,7 +90,7 @@ Rotation error [deg] of each method, the median of the estimates and in brackets
 the 90th percentile, of 300 poses per camera, by the field of view of the camera
 [deg] and the keypoint noise [px].
 
-.. image:: rotation_error.png
+.. image:: images/rotation_error.png
    :width: 100%
    :alt: Rotation error against keypoint noise, by camera
 
@@ -120,7 +120,7 @@ Translation error
 Translation error [mm] of each method, the median of the estimates and in
 brackets the 90th percentile.
 
-.. image:: translation_error.png
+.. image:: images/translation_error.png
    :width: 100%
    :alt: Translation error against keypoint noise, by camera
 
@@ -167,7 +167,7 @@ Time
 
 Median time of an estimate [us], of the noisy keypoints, on one core.
 
-.. image:: time.png
+.. image:: images/time.png
    :width: 100%
    :alt: Time of an estimate, by camera and method
 

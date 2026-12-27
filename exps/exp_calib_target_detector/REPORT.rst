@@ -161,13 +161,13 @@ precision\ :sup:`2`.
      - 0.552
      - 1.402
 
-.. figure:: error_cdf.png
+.. figure:: images/error_cdf.png
    :width: 80%
    :align: center
 
    Corner error distribution (cumulative).
 
-.. figure:: rmse_vs_distance.png
+.. figure:: images/rmse_vs_distance.png
    :width: 80%
    :align: center
 
@@ -216,7 +216,7 @@ RMSE [px] by distance [m]:
      - 0.306
      - 0.316
 
-.. figure:: rmse_vs_tilt.png
+.. figure:: images/rmse_vs_tilt.png
    :width: 80%
    :align: center
 
@@ -321,7 +321,7 @@ Detection
 Detected: poses with at least one correct corner. Corner recall: share of the
 visible corners found. Outliers: corners with an error above the threshold.
 
-.. figure:: recall_vs_tilt.png
+.. figure:: images/recall_vs_tilt.png
    :width: 80%
    :align: center
 
@@ -374,7 +374,7 @@ images where nothing was detected.
      - **6.1**
      - **4.8**
 
-.. figure:: detect_time.png
+.. figure:: images/detect_time.png
    :width: 80%
    :align: center
 

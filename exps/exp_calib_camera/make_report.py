@@ -235,7 +235,7 @@ def rst_table(header, rows, widths=None):
 
 
 def figure(path, caption):
-  return "\n".join([f".. figure:: {path}", "   :width: 80%", "   :align: center",
+  return "\n".join([f".. figure:: images/{path}", "   :width: 80%", "   :align: center",
                     "", f"   {caption}", ""])
 
 
@@ -661,6 +661,8 @@ def quick_summary(df, init="default"):
 def main():
   out_dir, config_file, report_dir = map(Path, sys.argv[1:4])
   report_dir.mkdir(parents=True, exist_ok=True)
+  image_dir = report_dir / "images"
+  image_dir.mkdir(exist_ok=True)
   samples = out_dir / "samples"
   df_all = pd.read_csv(out_dir / "results.csv")
   # Calibrations with the model that rendered the images, for most sections
@@ -676,24 +678,24 @@ def main():
   FIT_MODELS[:] = [m for m in FIT_MODELS if m in cfg["fit_models"]]
 
   # Figures
-  fig_targets(samples, report_dir / "targets.png")
+  fig_targets(samples, image_dir / "targets.png")
   for model in LENS_MODELS:
     fig_camera_views(samples, model, fovs,
-                     report_dir / f"camera_views_{model}.png")
+                     image_dir / f"camera_views_{model}.png")
   fig_views(samples, "KannalaBrandt4_120_strong",
-            report_dir / "calibration_views.png")
+            image_dir / "calibration_views.png")
   cov_cases = [(f"BrownConrady4_{f}_mild", f"pinhole {f} deg")
                for f in fovs if f in (90, 120)]
   cov_cases += [(f"KannalaBrandt4_{f}_mild", f"fisheye {f} deg")
                 for f in fovs if f in (120, 180)]
   cov_cases += [(f"Mei4_{f}_mild", f"Mei4 {f} deg")
                 for f in fovs if f in (120, 180)]
-  fig_coverage(corners, cov_cases, res, report_dir / "coverage.png")
-  fig_model_fit(df_all, fovs, report_dir / "model_fit.png", inits[0])
+  fig_coverage(corners, cov_cases, res, image_dir / "coverage.png")
+  fig_model_fit(df_all, fovs, image_dir / "model_fit.png", inits[0])
   for init in inits:
     fig_metric(df, init, "model_rmse_px",
                "Projection error [px rms, log]", fovs,
-               report_dir / f"model_error_{init}.png")
+               image_dir / f"model_error_{init}.png")
 
   r_models = cfg["models"]
   kb4 = r_models["KannalaBrandt4"]

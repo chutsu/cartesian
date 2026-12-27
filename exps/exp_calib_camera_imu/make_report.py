@@ -177,6 +177,8 @@ def main():
     return 1
   out_dir, config_file, report_dir = (Path(a) for a in sys.argv[1:])
   report_dir.mkdir(parents=True, exist_ok=True)
+  image_dir = report_dir / "images"
+  image_dir.mkdir(exist_ok=True)
   cfg = yaml.safe_load(open(config_file))
   df = pd.read_csv(out_dir / "results.csv")
 
@@ -184,7 +186,7 @@ def main():
   noise_levels = list(cfg["noise_levels"].keys())
   methods = list(cfg["td_methods"])
   stats = summarize(df, tolerance)
-  plot_errors(df, noise_levels, methods, tolerance, report_dir / "time_delay_error.png")
+  plot_errors(df, noise_levels, methods, tolerance, image_dir / "time_delay_error.png")
 
   r = []
   r.append("Camera-IMU time delay benchmark")
@@ -240,7 +242,7 @@ def main():
       "Time delay error (estimate minus truth) against the true delay. Dots "
       "are single datasets, lines are the mean and standard deviation, the "
       "shaded band is the failure tolerance.") + "\n")
-  r.append(".. image:: time_delay_error.png")
+  r.append(".. image:: images/time_delay_error.png")
   r.append("   :width: 100%")
   r.append("   :alt: Time delay error against true delay, by noise level\n")
 

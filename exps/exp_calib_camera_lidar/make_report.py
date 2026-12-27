@@ -172,6 +172,8 @@ def main():
     return 1
   out_dir, config_file, report_dir = (Path(a) for a in sys.argv[1:])
   report_dir.mkdir(parents=True, exist_ok=True)
+  image_dir = report_dir / "images"
+  image_dir.mkdir(exist_ok=True)
   cfg = yaml.safe_load(open(config_file))
   df = mark_failures(pd.read_csv(out_dir / "results.csv"), cfg)
   methods = list(cfg["methods"])
@@ -237,8 +239,8 @@ def main():
     r.append(dataset)
     r.append("~" * len(dataset) + "\n")
     image = "errors_%s.png" % dataset
-    plot_dataset(d, methods, cfg, dataset, report_dir / image)
-    r.append(".. image:: %s" % image)
+    plot_dataset(d, methods, cfg, dataset, image_dir / image)
+    r.append(".. image:: images/%s" % image)
     r.append("   :width: 100%")
     r.append("   :alt: Errors from the reference of %s, by method\n" % dataset)
     starts = d.drop_duplicates("start")

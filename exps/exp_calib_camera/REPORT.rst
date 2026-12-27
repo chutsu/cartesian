@@ -72,7 +72,7 @@ degrees or more off the optical axis. KannalaBrandt4 and UnifiedCameraModel can,
 but the same limit (``poses.max_theta``) is applied to all models so that they
 are fitted to the same corners.
 
-.. figure:: targets.png
+.. figure:: images/targets.png
    :width: 80%
    :align: center
 
@@ -83,19 +83,19 @@ Camera views
 
 A view of the board, looking straight at it, for each camera.
 
-.. figure:: camera_views_BrownConrady4.png
+.. figure:: images/camera_views_BrownConrady4.png
    :width: 80%
    :align: center
 
    Pinhole + radial-tangential (BrownConrady4): rows are distortion levels, columns are fields of view.
 
-.. figure:: camera_views_KannalaBrandt4.png
+.. figure:: images/camera_views_KannalaBrandt4.png
    :width: 80%
    :align: center
 
    Equidistant fisheye (KannalaBrandt4): rows are distortion levels, columns are fields of view.
 
-.. figure:: camera_views_UnifiedCameraModel.png
+.. figure:: images/camera_views_UnifiedCameraModel.png
    :width: 80%
    :align: center
 
@@ -106,13 +106,13 @@ Calibration data
 
 Detected corners (green) in three views of a 120 degree fisheye camera with strong distortion, and over all views (mild distortion).
 
-.. figure:: calibration_views.png
+.. figure:: images/calibration_views.png
    :width: 80%
    :align: center
 
    Three calibration views per target.
 
-.. figure:: coverage.png
+.. figure:: images/coverage.png
    :width: 80%
    :align: center
 
@@ -415,7 +415,7 @@ Every dataset is calibrated with all three models from the default initial guess
 
 - **Fisheye against UCM:** on a fisheye lens the UnifiedCameraModel reaches a median error of 0.27 px (KannalaBrandt4: 0.28 px), on a UnifiedCameraModel lens the KannalaBrandt4 reaches 0.76 px (UnifiedCameraModel: 0.29 px).
 
-.. figure:: model_fit.png
+.. figure:: images/model_fit.png
    :width: 80%
    :align: center
 
@@ -730,7 +730,7 @@ Initial guess near the ground truth
 Default initial guess
 ---------------------
 
-.. figure:: model_error_default.png
+.. figure:: images/model_error_default.png
    :width: 80%
    :align: center
 
@@ -1108,7 +1108,7 @@ UnifiedCameraModel
 Initial guess near the ground truth
 -----------------------------------
 
-.. figure:: model_error_near_truth.png
+.. figure:: images/model_error_near_truth.png
    :width: 80%
    :align: center
 

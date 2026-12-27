@@ -2,10 +2,10 @@
 """
 Generate the detector experiment accuracy report.
 
-Reads results.csv and errors.csv written by exp_detector, and writes REPORT.rst
-and figures to the report directory.
+Reads results.csv and errors.csv written by exp_calib_target_detector, and
+writes REPORT.rst and figures to the report directory.
 
-Usage: make_report.py <exp_detector_output_dir> <config.yaml> <report_dir>
+Usage: make_report.py <output_dir> <config.yaml> <report_dir>
 """
 import sys
 from pathlib import Path
@@ -218,7 +218,7 @@ def rst_table(header, rows, widths=None):
 
 
 def figure(path, caption):
-  return "\n".join([f".. figure:: {path}", "   :width: 80%", "   :align: center",
+  return "\n".join([f".. figure:: images/{path}", "   :width: 80%", "   :align: center",
                     "", f"   {caption}", ""])
 
 
@@ -233,18 +233,20 @@ def refine_text(cfg):
 def main():
   out_dir, config_file, report_dir = map(Path, sys.argv[1:4])
   report_dir.mkdir(parents=True, exist_ok=True)
+  image_dir = report_dir / "images"
+  image_dir.mkdir(exist_ok=True)
   results = pd.read_csv(out_dir / "results.csv")
   errors = pd.read_csv(out_dir / "errors.csv")
   cfg = yaml.safe_load(open(config_file))
 
-  fig_error_cdf(errors, report_dir / "error_cdf.png")
+  fig_error_cdf(errors, image_dir / "error_cdf.png")
   fig_error_vs(errors, "dist_m", DIST_EDGES, "Distance to board center [m]",
-               "Accuracy by distance", report_dir / "rmse_vs_distance.png")
+               "Accuracy by distance", image_dir / "rmse_vs_distance.png")
   fig_error_vs(errors, "tilt_deg", TILT_EDGES,
                "Tilt: angle between optical axis and board normal [deg]",
-               "Accuracy by viewing angle", report_dir / "rmse_vs_tilt.png")
-  fig_recall_vs_tilt(results, report_dir / "recall_vs_tilt.png")
-  fig_time(results, report_dir / "detect_time.png")
+               "Accuracy by viewing angle", image_dir / "rmse_vs_tilt.png")
+  fig_recall_vs_tilt(results, image_dir / "recall_vs_tilt.png")
+  fig_time(results, image_dir / "detect_time.png")
 
   # Statistics per target
   stats = {}

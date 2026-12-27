@@ -1,8 +1,10 @@
 # Detector experiment settings
-# Usage: ./build/exp_detector exps/exp_detector/config.yaml
+# Usage:
+#   ./build/exp_calib_target_detector \
+#     exps/exp_calib_target_detector/config.yaml
 
 # General
-output_dir: "exp_detector_output" # Results are saved here
+output_dir: "exp_calib_target_detector_output" # Results are saved here
 save_images: false                # Save target textures and every rendered image
 num_poses: 500                    # Number of camera poses to sample
 seed: 42                          # Random seed (poses and image noise)

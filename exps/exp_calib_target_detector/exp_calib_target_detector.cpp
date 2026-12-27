@@ -15,7 +15,7 @@
  *
  * Settings are read from a YAML file, see config.yaml.
  *
- * Usage: exp_detector <config.yaml>
+ * Usage: exp_calib_target_detector <config.yaml>
  */
 #include <algorithm>
 #include <chrono>
